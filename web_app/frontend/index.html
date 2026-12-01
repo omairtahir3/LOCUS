@@ -4,7 +4,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="no-referrer" />
-  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <!-- The LOCUS mark in white on a teal tile, rebuilt by
+       scripts/build_favicon.py -- the tile is what lets the icon fill a square
+       tab slot and stay visible on a light strip and a dark one alike. The SVG
+       comes first so browsers that take one render it at whatever size the
+       slot actually is, with no resampling; Safari still will not, and falls
+       through to the 512px PNG. -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOCUS - Cognitive Care Assistant</title>
 </head>

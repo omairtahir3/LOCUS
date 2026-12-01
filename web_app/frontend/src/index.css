@@ -40,21 +40,35 @@
   /* #64748B measured 4.55:1 on the OLD near-white ground and drops below 4.5
      on the tinted one. This clears it with room to spare. */
   --text-secondary: #4D5A66;    /*  7.4:1 */
-  --text-muted: #5F6B76;        /*  5.6:1 on the ground -- was #94A3B8 at 2.45:1,
+  --text-muted: #59646F;        /*  4.9:1 on the ground -- was #94A3B8 at 2.45:1,
                                    which fails WCAG AA even at large sizes.
                                    Readers here often have reduced contrast
-                                   sensitivity; muted must still be readable. */
+                                   sensitivity; muted must still be readable.
+                                   Darkened from #5F6B76 when the page ground
+                                   was tinted: that left it at 4.44:1, just
+                                   under the floor. */
   --text-inverse: #FFFFFF;
 
   /* Semantic colours as TEXT. The bright values above are mark and fill
      colours: measured on --bg they are 2.42:1 (success), 2.05:1 (warning)
      and 3.60:1 (danger), so none of them is legible as a label. Use these
      when the colour is carrying words; use the bright ones for fills, icons
-     and marks. Each clears 4.6:1 on --bg. */
-  --primary-text: #0b7f75;
-  --success-text: #0b825a;
-  --warning-text: #9d6507;
-  --danger-text:  #ce3a3a;
+     and marks.
+
+     All four darkened when the page ground was tinted. The old values were
+     tuned against a near-white ground and cleared the 4.5 floor only just --
+     4.8-4.9:1 on white -- so on the tinted ground they fell to 3.9-4.0:1.
+     Each now holds above 4.5:1 on the ground, on a card and on white. */
+  /* Darkened from #0b7f75. That value cleared 4.5:1 ONLY against pure white
+     -- it measured 4.88:1 there and 4.4:1 on the old ground, so every ghost
+     link drawn on the page rather than on a card was already under the floor
+     before the ground was tinted, and tinting took it to 3.97:1. At #0c6f66
+     it is 6.03:1 on white, 5.70:1 on a card and 4.91:1 on the ground, so it
+     holds on all three. */
+  --primary-text: #0c6f66;
+  --success-text: #09704d;
+  --warning-text: #875706;
+  --danger-text:  #be3535;
   /* #3B82F6 measures 3.68:1 on --info-light, so an informational heading was
      the least readable line in its own banner. */
   --info-text:    #1d4ed8;
@@ -242,16 +256,36 @@ img {
 .dock-left  { display: flex; align-items: center; gap: 10px; justify-self: start; }
 .dock-right { display: flex; align-items: center; gap: 6px;  justify-self: end; }
 
-.dock-mark { display: flex; align-items: center; }
+/* The wordmark at the left of the bar. No chip, no glass, no border -- a
+   container around a wordmark read as a stray button next to the
+   person-switcher.
+
+   The artwork is black on transparency and this bar is transparent above
+   900px, so once the page scrolls the mark sits directly on whatever passes
+   under it. On the light ground that is fine; on the dark teal day header it
+   is not, and nothing here can fix that without giving the mark or the bar a
+   ground of its own. */
+.dock-mark {
+  display: flex;
+  align-items: center;
+  transition: transform var(--transition-base), opacity var(--transition-base);
+}
 
 .dock-mark img {
-  height: 30px;
+  display: block;
+  height: 28px;
   width: auto;
-  object-fit: contain;
+  /* The global `img { max-width: 100% }` collapses an image whose container
+     is sized by its content -- the same trap documented on that rule for
+     Leaflet tiles. Measured once already: the mark rendered 0px wide with
+     the file loaded, decoded and 200 OK. */
+  max-width: none;
   transition: height var(--transition-base);
 }
 
-.is-shrunk .dock-mark img { height: 24px; }
+.dock-mark:hover { opacity: .78; }
+
+.is-shrunk .dock-mark img { height: 23px; }
 
 /* ── The pill ────────────────────────────────────────────────────────────── */
 
@@ -347,6 +381,18 @@ img {
   }
 
   .dock a { padding: 9px 11px; }
+}
+
+/* Tighter nav spacing whenever the bar carries the wordmark AND a
+   person-chip, at every width rather than in a band.
+   .dock-bar is capped at max-width 1400px, so a wider screen gives the bar
+   no more room -- measured at a 1418px viewport the three clusters came to
+   1413px inside 1336px of bar and the right-hand actions were pushed 44px
+   past its edge, clipping the avatar. Ten pixels per item over eight items
+   is what closes that gap, and it keeps the labels, which hiding them to
+   make room would not. */
+@media (min-width: 1241px) {
+  .dock-bar:has(.person-chip) .dock a { padding: 8px 9px; gap: 6px; }
 }
 
 /* The person-chip is the tell: only a caregiver's bar has one. 1360 rather
@@ -2282,6 +2328,240 @@ img {
 
 .bento-head { padding: 4px 0 2px; }
 
+/* ── The one surface that is allowed to be loud ──────────────────────────
+   The page is a field of white cards that all look alike -- same radius,
+   same shadow, same head -- so nothing in it is the thing to read first,
+   and the sentence answering "is everything alright" was grey text floating
+   above the grid. This gives the page a single anchor and leaves everything
+   below it flat, rather than tinting every card and losing the hierarchy
+   again.
+
+   The gradient is not new. It was written for `.today` in Dashboard.jsx,
+   contrast worked out stop by stop, and then never rendered -- the element
+   it styled does not exist. It lives here now, where both dashboards reach
+   it: the wearer's page is this component and nothing else.
+
+   Every stop is dark enough that white clears 4.5:1 -- darkest 7.4:1,
+   lightest 4.9:1. An earlier attempt ran up to #0D9488, where white is
+   3.74:1 and the labels failed outright. */
+.bento-head.is-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 30px 24px;
+  border-radius: var(--radius-xl);
+  color: #EAFBF7;
+  background:
+    radial-gradient(118% 140% at 88% -18%, rgba(94, 234, 212, .22) 0%, rgba(94, 234, 212, 0) 58%),
+    linear-gradient(152deg, #085952 0%, #0a766d 52%, #0b7e74 100%);
+  box-shadow: var(--lift-3);
+}
+
+/* A lit edge rather than a printed one. */
+.bento-head.is-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18),
+              inset 0 0 0 1px rgba(255, 255, 255, .07);
+  pointer-events: none;
+}
+
+.bento-head.is-hero > * { position: relative; }
+
+/* ── One moment of motion, on the panel that earns it ────────────────────
+   The hero's own lines arrive in reading order -- date, name, the sentence,
+   the pills, the day, the figures -- over about a fifth of a second.
+
+   Deliberately only here. Giving every section a fade-and-rise is the
+   generic default and reads as decoration; one orchestrated entrance on the
+   surface the eye lands on first does not. The cards below already have
+   their own single rise, and nothing animates again after load.
+
+   The global prefers-reduced-motion rule collapses these durations, which
+   leaves the lines simply present. */
+@keyframes hero-line {
+  from { opacity: 0; transform: translateY(7px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.bento-head.is-hero > * {
+  animation: hero-line 440ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.bento-head.is-hero > *:nth-child(1) { animation-delay: 40ms; }
+.bento-head.is-hero > *:nth-child(2) { animation-delay: 90ms; }
+.bento-head.is-hero > *:nth-child(3) { animation-delay: 140ms; }
+.bento-head.is-hero > *:nth-child(4) { animation-delay: 185ms; }
+.bento-head.is-hero > *:nth-child(5) { animation-delay: 225ms; }
+
+/* The panel itself must not fade with its contents -- it is the ground they
+   arrive on. */
+.bento-head.is-hero::after { animation: none; }
+
+
+.bento-head.is-hero .bento-date   { color: rgba(233, 252, 248, .82); }  /* 5.4:1 */
+.bento-head.is-hero .bento-status { color: rgba(233, 252, 248, .92); }
+.bento-head.is-hero .bento-greeting {
+  color: #FFFFFF;
+  font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.3rem);
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+/* The avatar was a teal gradient disc, which on teal is a disc-shaped smudge.
+   Here it is a glass well instead. */
+.bento-head.is-hero .bento-avatar {
+  background: rgba(255, 255, 255, .14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+  color: #FFFFFF;
+}
+
+/* ── The day as a line ───────────────────────────────────────────────────
+   Midnight to midnight across the panel, filled to the current minute, a
+   node where each thing happened. It uses the width the hero had going
+   spare, and it says something no list can: whether the day was busy early,
+   busy late, or quiet all through. */
+
+.day-rail { display: block; margin: 20px 0 0; }
+
+.day-rail-track {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, .17);
+}
+
+/* How much of the day has gone. */
+.day-rail-done {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: rgba(153, 246, 228, .42);
+}
+
+.day-rail-node {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: var(--radius-full);
+  background: #CCFBF1;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 2.5px rgba(8, 89, 82, .55);
+}
+
+/* Now: taller than the nodes rather than a different colour, so it reads as
+   a position on the line and not as another event. */
+.day-rail-now {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 15px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #FFFFFF;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 2px rgba(8, 89, 82, .4);
+}
+
+.day-rail-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  font-size: var(--text-xs);
+  color: rgba(233, 252, 248, .62);
+}
+
+/* The end labels sit under the ends of the track, not centred on them. */
+.day-rail-scale span:first-child { margin-left: -2px; }
+.day-rail-scale span:last-child  { margin-right: -2px; }
+
+@media (max-width: 560px) {
+  .day-rail-scale span:nth-child(2),
+  .day-rail-scale span:nth-child(4) { display: none; }
+}
+
+/* ── The figures ──────────────────────────────────────────────────────── */
+
+.hero-figures {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 20px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, .16);
+}
+
+.hero-figures > div {
+  padding-right: 30px;
+  margin-right: 30px;
+  border-right: 1px solid rgba(255, 255, 255, .13);
+}
+
+.hero-figures > div:last-child {
+  padding-right: 0;
+  margin-right: 0;
+  border-right: 0;
+}
+
+.hero-figures dt {
+  font-size: var(--text-sm);
+  color: rgba(233, 252, 248, .88);   /* 6.0:1 on the mid stop */
+  margin-bottom: 6px;
+}
+
+.hero-figures dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The pills, on teal ───────────────────────────────────────────────────
+   DARKER than the surface, not lighter. The obvious move is a white glass
+   pill like the ones in the dock, but lightening the ground is what kills
+   this: white at 12% over the gradient's lightest stop leaves #EAFBF7 at
+   3.75:1, under the 4.5 floor, and dropping the opacity does not save it
+   because the stop itself is too light. Sinking the pill instead puts every
+   state over 5.3:1 at the worst stop.
+
+   State is carried by the icon and the words. The tinted BACKGROUNDS the
+   light-theme pills use are dropped here -- an amber fill over teal lands at
+   3.7:1 however the text is coloured. */
+.bento-head.is-hero .pill {
+  background: rgba(6, 60, 56, .35);
+  border-color: rgba(255, 255, 255, .20);
+  box-shadow: none;
+  color: #EAFBF7;                                  /* 6.30:1 at the worst stop */
+}
+
+.bento-head.is-hero .pill svg     { color: rgba(233, 252, 248, .82); }
+.bento-head.is-hero .pill-sub     { border-left-color: rgba(255, 255, 255, .22);
+                                     color: rgba(233, 252, 248, .74); }
+
+.bento-head.is-hero .pill.is-on      { border-color: rgba(94, 234, 212, .45);
+                                        color: #99F6E4; }               /* 5.34:1 */
+.bento-head.is-hero .pill.is-on svg  { color: #5EEAD4; }
+
+.bento-head.is-hero .pill.is-off     { color: rgba(233, 252, 248, .86); }
+
+.bento-head.is-hero .pill.is-away,
+.bento-head.is-hero .pill.is-alert   { background: rgba(6, 60, 56, .35);
+                                        border-color: rgba(253, 230, 138, .45);
+                                        color: #FEF3C7; }               /* 6.05:1 */
+.bento-head.is-hero .pill.is-away svg,
+.bento-head.is-hero .pill.is-alert svg { color: #FDE68A; }
+
+@media (max-width: 640px) {
+  .bento-head.is-hero { padding: 22px 20px 20px; }
+  .hero-figures > div { padding-right: 18px; margin-right: 18px; }
+}
+
 .bento-date {
   font-size: var(--text-sm);
   color: var(--text-secondary);
@@ -2364,6 +2644,28 @@ img {
 .bento-card .empty-state svg { width: 32px; height: 32px; margin-bottom: 10px; }
 .bento-card .empty-state h3 { font-size: var(--text-base); }
 .bento-card .empty-state p { font-size: var(--text-sm); }
+
+/* ── A card with nothing in it steps back ────────────────────────────────
+   Every card was drawn identically whether it held the day's events or the
+   sentence "nothing yet": same white, same border, same lift. On a quiet day
+   that is six or seven containers of equal weight and nothing to look at
+   first, which is most of why the page read as vague.
+
+   So a card whose body is an empty state loses its ground and its shadow and
+   keeps only a dashed edge. Nothing is hidden and nothing moves -- the card
+   is still there, still says what it is for, still offers its action. It just
+   stops competing with the cards that have something to say. */
+.bento-card:has(.card-empty) {
+  background: rgba(255, 255, 255, .45);
+  border-style: dashed;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.bento-card:has(.card-empty):hover {
+  box-shadow: none;
+  transform: none;
+}
 
 /* ── The day timeline ────────────────────────────────────────────────────── */
 
@@ -2790,10 +3092,11 @@ img {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(760px 420px at 12% -6%,  rgba(13, 148, 136, .085), transparent 70%),
-    radial-gradient(620px 380px at 92% 2%,   rgba(99, 102, 241, .055), transparent 72%),
-    var(--bg);
+  /* No background here, deliberately. "Item 2: depth and colour" further down
+     declares .app-shell::before a SECOND time, and that one wins on source
+     order -- so a background written here is dead and silently does nothing.
+     This rule owns only the geometry that parks the layer behind the page;
+     the ground itself is in that later rule. */
 }
 
 /* Cards arrive once, on mount, in reading order. The global reduced-motion
@@ -2818,11 +3121,30 @@ img {
 .bento > *:nth-child(9) { animation-delay: 305ms; }
 .bento > *:nth-child(n + 10) { animation-delay: 330ms; }
 
+/* ── The cards stop being pure white ─────────────────────────────────────
+   --surface is #FFFFFF and the cards cover most of the page, so however much
+   colour went into the ground the dashboard still read as white rectangles.
+
+   Two layers. A mint band down from the top edge, which puts the colour where
+   the title and its chip are and ties the card to the palette; and a very
+   slight tint over the whole surface so the large empty middles are not dead
+   white. The TOP stays near-white on purpose -- that is the edge that has to
+   separate from the ground, and tinting a card as far as its ground is how a
+   raised surface stops reading as raised.
+
+   --surface itself is left alone: it is also the ground of inputs, menus and
+   the dock pills, where a tint would be wrong. */
+.bento-card {
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+}
+
 /* The hero card earns a little more presence than the rest. */
 .bento-card.is-wide {
   background:
-    linear-gradient(180deg, rgba(204, 251, 241, .22), rgba(255, 255, 255, 0) 120px),
-    var(--surface);
+    linear-gradient(180deg, rgba(153, 246, 228, .55) 0%, rgba(153, 246, 228, 0) 190px),
+    linear-gradient(178deg, #FBFEFD 0%, #F2FAF8 42%, #E8F4F1 100%);
   box-shadow: var(--lift-2);
 }
 
@@ -3105,15 +3427,37 @@ img {
    two percent of lightness, so nothing read as sitting on anything.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* The ground is now teal-tinted rather than blue-grey, and the washes are
-   strong enough to see: ~7% at the corners over a base that is itself tinted.
-   Fixed, so nothing repaints while reading. */
+/* The ground. THIS is the rule that renders -- the earlier .app-shell::before
+   sets only geometry.
+
+   It was still reading as plain grey: measured off a screenshot, the page
+   ground sat 13 points of 8-bit value from white, and the white cards on it
+   spanned about two percent of lightness. So the base gradient is deepened
+   and carried the full height, and the corner washes roughly doubled. The
+   cards are unchanged and now have something to sit ON, which is the whole
+   point -- the ground is what makes a white card read as raised.
+
+   The second wash used to be indigo (99,102,241). That was the last indigo
+   in the dashboard: the palette is teal, and an indigo cast on the ground
+   fought the teal on every card and on the day header. */
 .app-shell::before {
   background:
-    radial-gradient(900px 520px at 10% -8%, rgba(13, 148, 136, .14), transparent 68%),
-    radial-gradient(760px 460px at 94% 0%, rgba(99, 102, 241, .085), transparent 70%),
-    radial-gradient(1100px 700px at 50% 108%, rgba(13, 148, 136, .07), transparent 72%),
-    linear-gradient(180deg, #EEF5F3 0%, #F4F8F7 46%, #F7FAF9 100%);
+    /* Contour lines, from scripts/build_ground.py. LOCUS is a product about
+       where somebody is -- its mark is a map pin and its pages are a day's
+       worth of places -- so the ground carries the oldest drawing for that
+       instead of another wash. At 5.5% it is paper texture, not a picture.
+       It is here because the alternative, a darker ground, was spent: the
+       page ink is already tuned to the AA floor and one more step down put
+       the semantic colours back under it. */
+    url('/ground-topo.svg') center / cover no-repeat,
+    radial-gradient(1000px 560px at 6% -8%,   rgba(13, 148, 136, .30), transparent 66%),
+    radial-gradient(860px 480px at 97% -2%,   rgba(45, 212, 191, .26), transparent 68%),
+    radial-gradient(1200px 720px at 50% 108%, rgba(13, 148, 136, .20), transparent 72%),
+    /* Deepened again when the cards stopped being pure white: a raised
+       surface only reads as raised against a ground darker than it is, so
+       tinting the cards without tinting this further would have flattened
+       both into one wash. */
+    linear-gradient(168deg, #DCEBE7 0%, #E6F2EF 40%, #ECF5F3 74%, #E2EFEB 100%);
 }
 
 /* Layered elevation: a teal-tinted cast plus a 1px inner highlight along the
@@ -3342,6 +3686,35 @@ img {
 
 @media (max-width: 1024px) {
   .dock-bar { padding: 0 24px; }
+}
+
+/* ── The mark in the screen's corner, the person-chip left where it was ──
+   Making the whole bar full-bleed put the mark in the corner but dragged the
+   person-chip with it: on a 1920 screen the family member jumped about 260px
+   left, away from the cards it belongs beside. So the bar keeps the content
+   column above, and ONLY the mark escapes -- fixed to the viewport, which is
+   the one way to reach a corner the centred bar never touches.
+
+   1572px is where the two stop being the same place. Below it the bar is
+   already at or near full width, so its left edge and the screen's corner are
+   within about twelve pixels and the mark can just sit in flow; the media
+   query is what keeps a corner-pinned mark from landing on top of the chip at
+   those widths.
+
+   The padding on .dock-left is the gap the mark left behind, so the chip
+   stays exactly where it sat before any of this. */
+@media (min-width: 1572px) {
+  .dock-mark {
+    position: fixed;
+    left: 20px;
+    top: 14px;
+    height: var(--dock-height);
+    align-items: center;
+  }
+
+  .dock-bar.is-shrunk .dock-mark { top: 6px; height: 52px; }
+
+  .dock-left { padding-left: 110px; }
 }
 
 @media (max-width: 900px) {
@@ -3710,3 +4083,284 @@ img {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   One person's interaction history  (pages/PastInteractions.jsx)
+
+   The page used to be a column of identical cards reading "Social
+   Interaction", each one a box with a border inside a box with a border. The
+   rewrite drops a level of nesting: the day is the card, each meeting is a row
+   on a hairline rail inside it, and the only thing with weight is the sentence
+   describing what was said. Teal throughout -- the old indigo (#4F46E5,
+   rgba(99,102,241,…)) was hard-coded past the tokens and was the only indigo
+   left in the dashboard.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ix-page { max-width: 720px; margin: 0 auto; }
+
+.ix-title { display: flex; align-items: center; gap: 12px; }
+.ix-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 1.05rem;
+  background: var(--primary);
+}
+
+/* Three facts that answer the page's real question -- when did they last
+   meet, and how often -- before any scrolling happens. */
+.ix-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin: 0 0 18px;
+  padding: 0;
+  background: var(--border);
+  border: var(--rule);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ix-stats > div { padding: 13px 16px; background: var(--surface); }
+
+.ix-stats dt {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ix-stats dd {
+  margin: 3px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 560px) {
+  .ix-stats { grid-template-columns: 1fr; }
+}
+
+/* ── A day ──────────────────────────────────────────────────────────────── */
+
+.ix-day {
+  margin-bottom: 14px;
+  padding: 16px 18px 6px;
+  background: var(--surface);
+  border: var(--rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.ix-day-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ix-day-head svg { color: var(--primary); flex-shrink: 0; }
+
+.ix-day-count {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ── One meeting ────────────────────────────────────────────────────────── */
+
+.ix-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ix {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 0 0 16px 0;
+}
+
+/* The rail is drawn by the row, not by a wrapper, so the last row can stop it
+   rather than leaving a stub hanging below the final dot. */
+.ix::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 14px;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.ix:last-child { padding-bottom: 10px; }
+.ix:last-child::before { display: none; }
+
+.ix-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  z-index: 1;
+}
+
+.ix-body { min-width: 0; flex: 1; }
+
+.ix-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 3px;
+}
+
+.ix-when {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ix-marks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.ix-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ix-mark-link {
+  background: var(--primary-light);
+  color: var(--primary-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ix-mark-link:hover { background: #BEF0EA; }
+
+/* The headline of the entry: what was actually said. Nothing else on the row
+   competes with it. */
+.ix-summary {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Why there is no summary -- not the same as nothing having happened. Italic,
+   so it reads as the app speaking about its own record. */
+.ix-quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ix-topics {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ix-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--primary-text);
+  cursor: pointer;
+}
+
+.ix-more:hover:not(:disabled) { color: var(--primary-dark); }
+.ix-more:disabled { color: var(--text-muted); cursor: default; }
+
+.ix-transcript {
+  display: block;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid rgba(13, 148, 136, .3);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface-hover);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.ix-note {
+  display: block;
+  margin-top: 7px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* Evidence, not decoration: small, so it supports the sentence above instead
+   of being the thing the eye lands on. The old 192px-tall black box was the
+   loudest element on a page about conversations. */
+.ix-thumb {
+  margin: 10px 0 0;
+  max-width: 260px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: var(--rule);
+  background: var(--surface-hover);
+  line-height: 0;
+}
+
+.ix-thumb img { width: 100%; height: 146px; object-fit: cover; }
+
+/* ── Nothing yet, and page-level states ─────────────────────────────────── */
+
+.ix-empty {
+  padding: 44px 28px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.ix-empty-head {
+  margin: 12px 0 5px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ix-empty-sub {
+  margin: 0 auto;
+  max-width: 42ch;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* These two were `p-4 text-gray-500` and `p-4 text-red-500` -- Tailwind class
+   names in a project with no Tailwind, so the loading and not-found states
+   rendered as unstyled black text in the top-left corner. */
+.page-note {
+  padding: 32px 4px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.page-note-bad { color: var(--danger-text); }

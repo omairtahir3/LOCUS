@@ -345,7 +345,9 @@ router.get('/last-seen', auth, async (req, res) => {
 
     const items = await UserItem.find({ user_id: userId, is_active: true })
       .select('item_name').lean();
-    if (!items.length) return res.json({ items: [] });
+    // Same shape as the answer below, so a caller never has to tell "no items"
+    // apart from "an older build that did not send these".
+    if (!items.length) return res.json({ items: [], unseen: [], enrolled: 0 });
     const nameOf = new Map(items.map(i => [String(i._id), i.item_name]));
 
     // Only sightings that carry a fix: without one there is nothing to pin.
@@ -380,7 +382,20 @@ router.get('/last-seen', auth, async (req, res) => {
 
     // Newest first, so the list beside the map reads in the same order.
     const out = [...latest.values()].sort((a, b) => new Date(b.at) - new Date(a.at));
-    res.json({ items: out, window_hours: hours });
+
+    // Everything enrolled that this window has nothing to say about: never
+    // sighted, sighted longer ago than `hours`, or sighted somewhere the phone
+    // had no fix to attach. `items` above is deliberately only the pinnable
+    // ones -- the map cannot draw a marker without a position -- but a caller
+    // that is drawing a LIST rather than a map needs to know these exist.
+    // Without them an empty `items` is indistinguishable from an empty
+    // cupboard, and the dashboard card read "Nothing enrolled yet" to people
+    // who had enrolled things.
+    const unseen = items
+      .filter(i => !latest.has(String(i._id)))
+      .map(i => ({ item_id: String(i._id), name: i.item_name }));
+
+    res.json({ items: out, unseen, enrolled: items.length, window_hours: hours });
   } catch (err) {
     console.error('Error fetching item last-seen:', err);
     res.status(500).json({ error: 'Server error' });

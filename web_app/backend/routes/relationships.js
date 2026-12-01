@@ -1,5 +1,6 @@
 const express = require('express');
 const { scopedUserId } = require('../utils/scope');
+const { conversationFields } = require('../utils/conversationView');
 const router = express.Router();
 const EventLog = require('../models/EventLog');
 const Relationship = require('../models/Relationship');
@@ -253,10 +254,32 @@ router.get('/:id/interactions', auth, async (req, res) => {
 
     const interactions = await EventLog.find({
       person_id: req.params.id,
-      event_type: 'social_interaction'
-    }).sort({ timestamp: -1 });
+      event_type: 'social_interaction',
+      // A recognition the household rejected is not a time they met, and it
+      // has no business in this person's history. Every other route that
+      // reads events already excludes them; this one did not.
+      verification_status: { $ne: 'rejected' },
+    }).sort({ timestamp: -1 }).limit(200).lean();
 
-    res.json({ relationship, interactions });
+    res.json({
+      relationship,
+      // Shaped, not the raw documents. The stored event carries
+      // details.conversation.transcript -- the verbatim words -- and this
+      // list was handing them over unasked. What the page needs is the
+      // SUMMARY, plus whether the words can still be fetched; the words
+      // themselves stay behind /event-logs/conversations/:id/transcript.
+      interactions: interactions.map(e => ({
+        _id: String(e._id),
+        timestamp: e.timestamp,
+        keyframe_id: e.keyframe_id || null,
+        // An empty location subdocument is not a place. Served as-is it
+        // became a "Location logged" badge linking to undefined,undefined.
+        location: Number.isFinite(e.location?.lat) && Number.isFinite(e.location?.lng)
+          ? { lat: e.location.lat, lng: e.location.lng } : null,
+        confidence: e.confidence ?? null,
+        ...conversationFields(e.details?.conversation),
+      })),
+    });
   } catch (error) {
     console.error('Error fetching interactions:', error);
     res.status(500).json({ error: 'Server error' });

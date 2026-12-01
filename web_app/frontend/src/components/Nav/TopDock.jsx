@@ -51,6 +51,12 @@ export default function TopDock({ socket }) {
   return (
     <header className={`dock-bar${shrunk ? ' is-shrunk' : ''}`}>
       <div className="dock-left">
+        {/* The full wordmark, in its own black artwork, at the left of the
+            bar. Note the bar is transparent above 900px, so once the page
+            scrolls the mark sits over whatever passes beneath it -- and the
+            day header is dark teal, which black does not read on. No chip
+            around it: that was tried and looked like a stray button beside
+            the person-switcher. */}
         <Link to={home} className="dock-mark" aria-label="LOCUS home">
           <img src="/logo.png" alt="LOCUS" />
         </Link>

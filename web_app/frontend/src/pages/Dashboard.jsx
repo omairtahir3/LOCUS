@@ -109,95 +109,15 @@ export default function Dashboard() {
           .dashboard-wrapper { animation: none; }
         }
 
-        /* ── Today ──────────────────────────────────────────────────────
-           One feature surface carrying the answer, then the figures. The depth
-           and the teal belong to this surface alone -- everything below it
-           stays flat, so the eye lands here first and only once. */
-        .today {
-          position: relative;
-          overflow: hidden;
-          padding: 30px 34px 26px;
-          margin-bottom: 28px;
-          border-radius: var(--radius-xl);
-          color: #EAFBF7;
-          /* Every stop is dark enough that white clears 4.5:1 on it -- the
-             first attempt ran up to #0D9488, where white is 3.74:1 and the
-             labels failed outright. Darkest teal 7.4:1, lightest 4.9:1. */
-          background:
-            radial-gradient(118% 140% at 88% -18%, rgba(94, 234, 212, .22) 0%, rgba(94, 234, 212, 0) 58%),
-            linear-gradient(152deg, #085952 0%, #0a766d 52%, #0b7e74 100%);
-          box-shadow: var(--lift-3);
-        }
-        /* A soft inner edge so the surface reads as lit rather than printed. */
-        .today::after {
-          content: '';
-          position: absolute; inset: 0;
-          border-radius: inherit;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.07);
-          pointer-events: none;
-        }
-        .today-line {
-          position: relative;
-          font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.3rem);
-          line-height: 1.14;
-          letter-spacing: -0.025em;
-          font-weight: 600;
-          color: #FFFFFF;
-          max-width: 22ch;
-          margin: 0 0 24px;
-          text-wrap: balance;
-        }
-        .today-figures {
-          position: relative;
-          display: flex; flex-wrap: wrap; margin: 0;
-          padding-top: 20px;
-          border-top: 1px solid rgba(255,255,255,.16);
-        }
-        .today-figures > div { padding-right: 30px; margin-right: 30px; border-right: 1px solid rgba(255,255,255,.13); }
-        .today-figures > div:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
-        .today-figures dt {
-          font-size: var(--text-sm);
-          color: rgba(233, 252, 248, .88);  /* 6.0:1 on the mid stop */
-          margin-bottom: 6px;
-        }
-        .today-figures dd {
-          margin: 0;
-          font-size: var(--text-2xl);
-          font-weight: 700;
-          line-height: 1;
-          color: #FFFFFF;
-          font-variant-numeric: tabular-nums;
-          font-feature-settings: 'tnum' 1;
-        }
-        /* Light enough to clear the teal: the danger token is a text colour for
-           white surfaces and would sink into this one. */
-                /* No red here. Any red pale enough to sit on this teal falls under
-           4.5:1, and tinting the number would make colour the only signal.
-           The figure stays white and a mark beside it carries the state --
-           the same rule the strip follows. */
-        .today-figures .is-bad { color: #FFFFFF; }
-        .today-figures .is-bad::after {
-          content: '';
-          display: inline-block;
-          width: 7px; height: 7px;
-          margin-left: 8px;
-          vertical-align: 0.34em;
-          border-radius: var(--radius-full);
-          background: #FF8A8A;
-          box-shadow: 0 0 0 3px rgba(255, 138, 138, .22);
-        }
-        .today-figures .unit { font-size: var(--text-lg); font-weight: 500; color: rgba(233,252,248,.8); }
-        .today-scope {
-          position: relative;
-          margin: 20px 0 0;
-          font-size: var(--text-sm);
-          color: rgba(233, 252, 248, .82);  /* 5.4:1 */
-          max-width: 62ch;
-        }
-        @media (max-width: 640px) {
-          .today { padding: 24px 22px 20px; }
-          .today-figures > div { padding-right: 18px; margin-right: 18px; }
-        }
+        /* The .today feature surface that used to be described here styled an
+           element this file does not render -- 95 lines of dead CSS. Its
+           gradient was the one good thing in it and now dresses the day
+           header in index.css (.bento-head.is-hero), where BOTH dashboards
+           reach it instead of neither.
+
+           No backticks in this block: it lives inside a template literal, so
+           one would close the string early and the CSS would be parsed as a
+           tagged template. */
 
         .dashboard-grid {
           display: grid;

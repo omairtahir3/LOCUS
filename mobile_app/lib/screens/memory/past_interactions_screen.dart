@@ -3,6 +3,16 @@ import 'package:intl/intl.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 
+/// One person's history: every time the camera recognised them, and what was
+/// said.
+///
+/// This screen used to print "Social Interaction" and a timestamp on every
+/// card. That is the event's type, not what happened -- it told the reader
+/// nothing they did not already know from opening the screen. The substance of
+/// a meeting is what was talked about, so the summary is the headline of each
+/// entry now and the type is gone. Where there is no summary the screen says
+/// WHY: "nothing was audible" and "the summary is still being written" are
+/// different facts and both are worth knowing.
 class PastInteractionsScreen extends StatefulWidget {
   final String relationshipId;
 
@@ -11,6 +21,17 @@ class PastInteractionsScreen extends StatefulWidget {
   @override
   State<PastInteractionsScreen> createState() => _PastInteractionsScreenState();
 }
+
+/// The same sentences the web and the Today card use, for the same reason: the
+/// reader should not have to learn two vocabularies for one thing.
+const _noSummaryReason = {
+  'collecting': 'Still listening — they are together now.',
+  'pending': 'Heard. The summary is being written.',
+  'skipped_silent': 'Seen, but nothing was audible.',
+  'skipped_thin': 'Too little was said to summarise.',
+  'skipped_unconfigured': 'No summariser is configured on this deployment.',
+  'failed': 'This one could not be summarised.',
+};
 
 class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
   bool _isLoading = true;
@@ -41,18 +62,36 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
     }
   }
 
-  String _formatDate(String timestamp) {
-    final dt = DateTime.parse(timestamp).toLocal();
+  static String _clock(String timestamp) =>
+      DateFormat('h:mm a').format(DateTime.parse(timestamp).toLocal());
+
+  /// "Today", "Yesterday", "Tuesday 18 November" -- the heading a day of
+  /// meetings sits under.
+  static String _dayLabel(String timestamp) {
+    final d = DateTime.parse(timestamp).toLocal();
     final now = DateTime.now();
-    final timeStr = DateFormat('h:mm a').format(dt);
-    
-    if (now.year == dt.year && now.month == dt.month && now.day == dt.day) {
-      return timeStr;
-    } else if (now.year == dt.year && now.month == dt.month && now.day - 1 == dt.day) {
-      return 'Yesterday, $timeStr';
-    } else {
-      return '${DateFormat('MMM d').format(dt)}, $timeStr';
+    final today = DateTime(now.year, now.month, now.day);
+    final that = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(that).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    if (d.year == now.year) return DateFormat('EEEE d MMMM').format(d);
+    return DateFormat('d MMMM y').format(d);
+  }
+
+  /// Groups the list, which arrives newest first, into runs of one day.
+  List<List<dynamic>> get _days {
+    final out = <List<dynamic>>[];
+    String? key;
+    for (final e in _interactions) {
+      final k = DateTime.parse(e['timestamp']).toLocal().toString().substring(0, 10);
+      if (k != key) {
+        out.add(<dynamic>[]);
+        key = k;
+      }
+      out.last.add(e);
     }
+    return out;
   }
 
   @override
@@ -67,178 +106,439 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
     if (_relationship == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Person Not Found')),
-        body: const Center(child: Text('Could not load relationship details.')),
+        appBar: AppBar(title: const Text('Person not found')),
+        body: const Center(child: Text('That person could not be loaded.')),
       );
     }
 
-    final name = _relationship!['person_name'] ?? 'Unknown';
+    final name = (_relationship!['person_name'] ?? 'Someone').toString();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    final type = _relationship!['relationship_type'] ?? '';
+    final type = (_relationship!['relationship_type'] ?? '').toString();
+    final subjectId = _relationship!['user_id']?.toString();
+    final spoken = _interactions
+        .where((e) => (e['conversation']?['summary'] ?? '').toString().isNotEmpty)
+        .length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Interaction History'),
+        title: const Text('Interaction history'),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: AppColors.primary,
-                    child: Text(
-                      initial,
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                        if (type.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text('Relation: $type', style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-
-              // Timeline Header
-              Row(
-                children: [
-                  const Icon(Icons.calendar_today, color: AppColors.primary, size: 20),
-                  const SizedBox(width: 8),
-                  Text('Interaction Timeline', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                ],
-              ),
+      body: RefreshIndicator(
+        onRefresh: _loadData,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          children: [
+            _header(name, initial, type),
+            const SizedBox(height: 20),
+            if (_interactions.isNotEmpty) ...[
+              _stats(spoken),
               const SizedBox(height: 16),
+            ],
+            if (_interactions.isEmpty)
+              _empty(name)
+            else
+              for (final day in _days) _dayCard(day, subjectId),
+          ],
+        ),
+      ),
+    );
+  }
 
-              if (_interactions.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+  Widget _header(String name, String initial, String type) => Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: AppColors.primary,
+            child: Text(initial,
+                style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.onPrimary)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: const TextStyle(
+                        fontSize: 21, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                const SizedBox(height: 2),
+                Text(
+                  type.isEmpty
+                      ? 'Every time the camera has recognised them'
+                      : '$type · every time the camera has recognised them',
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  /// The three facts that answer the question the screen is opened with --
+  /// when did they last meet, and how often -- without any scrolling.
+  Widget _stats(int spoken) {
+    Widget cell(String label, String value) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label.toUpperCase(),
+                    style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .5,
+                        color: AppColors.textMuted)),
+                const SizedBox(height: 3),
+                Text(value,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              ],
+            ),
+          ),
+        );
+
+    final last = _interactions.first['timestamp'];
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cell('Times seen', '${_interactions.length}'),
+          const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+          cell('Last seen', '${_dayLabel(last)}, ${_clock(last)}'),
+          const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+          cell('Kept', '$spoken'),
+        ],
+      ),
+    );
+  }
+
+  /// A day is the card; each meeting is a row on a hairline rail inside it.
+  /// Previously every meeting was its own bordered card with its own shadow,
+  /// which is a level of nesting the content never justified.
+  Widget _dayCard(List<dynamic> day, String? subjectId) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+          boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 4, offset: Offset(0, 2))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.forum_outlined, size: 15, color: AppColors.primary),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(_dayLabel(day.first['timestamp']),
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                ),
+                Text(day.length == 1 ? 'once' : '${day.length} times',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (int i = 0; i < day.length; i++)
+              _InteractionRow(
+                key: ValueKey(day[i]['_id']),
+                event: day[i],
+                subjectId: subjectId,
+                isLast: i == day.length - 1,
+              ),
+          ],
+        ),
+      );
+
+  Widget _empty(String name) {
+    final first = name.trim().split(' ').first;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.person_off_outlined, size: 32, color: AppColors.textMuted.withOpacity(0.6)),
+          const SizedBox(height: 12),
+          const Text('No meetings recorded yet.',
+              style: TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+          const SizedBox(height: 6),
+          Text(
+            'The next time the camera recognises $first, it will appear here — '
+            'with a summary of what was said, if anything was audible.',
+            style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One meeting.
+///
+/// Stateful only because of the transcript: it is fetched on request and never
+/// shown beside the summary, since these are the verbatim words of a private
+/// conversation and they expire on the keyframe clock. has_transcript decides
+/// whether the control exists at all.
+class _InteractionRow extends StatefulWidget {
+  final Map<dynamic, dynamic> event;
+  final String? subjectId;
+  final bool isLast;
+
+  const _InteractionRow({
+    super.key,
+    required this.event,
+    required this.subjectId,
+    required this.isLast,
+  });
+
+  @override
+  State<_InteractionRow> createState() => _InteractionRowState();
+}
+
+class _InteractionRowState extends State<_InteractionRow> {
+  String? _text;
+  // idle | loading | open | gone
+  String _state = 'idle';
+
+  Future<void> _showWords() async {
+    if (_text != null) {
+      setState(() => _state = 'open');
+      return;
+    }
+    setState(() => _state = 'loading');
+    final words = await ApiService.getConversationTranscript(
+      widget.event['_id'].toString(),
+      userId: widget.subjectId,
+    );
+    if (!mounted) return;
+    // null is the ordinary 410, not a fault: the words aged out between the
+    // list being drawn and the button being pressed.
+    setState(() {
+      _text = words;
+      _state = words == null ? 'gone' : 'open';
+    });
+  }
+
+  /// "40s of talking", "4 min of talking" -- heard_seconds is a measurement,
+  /// so it is reported as one.
+  String? _heardFor(num? seconds) {
+    if (seconds == null || seconds <= 0) return null;
+    if (seconds < 90) return '${seconds.round()}s of talking';
+    return '${(seconds / 60).round()} min of talking';
+  }
+
+  Widget _chip(String text, {IconData? icon, bool teal = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: teal ? AppColors.primaryLight : AppColors.surface2,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 11, color: teal ? AppColors.primaryText : AppColors.textMuted),
+              const SizedBox(width: 3),
+            ],
+            Text(text,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: teal ? FontWeight.w600 : FontWeight.normal,
+                    color: teal ? AppColors.primaryText : AppColors.textMuted)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.event;
+    final c = e['conversation'] as Map?;
+    final summary = (c?['summary'] ?? '').toString();
+    final topics = (c?['topics'] ?? '').toString();
+    final heard = _heardFor(c?['heard_seconds'] as num?);
+    final hasWords = c?['has_transcript'] == true;
+    final time = DateFormat('h:mm a').format(DateTime.parse(e['timestamp']).toLocal());
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The rail, drawn by the row so the last one can stop it rather than
+          // leaving a stub hanging below the final dot.
+          SizedBox(
+            width: 9,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                if (!widget.isLast)
+                  const Positioned(
+                    top: 14,
+                    bottom: 0,
+                    child: SizedBox(width: 1, child: ColoredBox(color: AppColors.border)),
                   ),
-                  child: Column(
+                Positioned(
+                  top: 5,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.primary, width: 2),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: widget.isLast ? 10 : 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 5,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(Icons.person_outline, size: 48, color: AppColors.textSecondary.withOpacity(0.5)),
-                      const SizedBox(height: 16),
-                      Text('No past interactions found.', style: const TextStyle(fontSize: 16, color: AppColors.textPrimary)),
-                      const SizedBox(height: 8),
-                      Text(
-                        'When the AI spots $name again, it will appear here.',
-                        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                        textAlign: TextAlign.center,
-                      ),
+                      Text(time,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textSecondary)),
+                      if (heard != null) _chip(heard),
+                      // The wearer's phone is the only thing that reports a
+                      // position, so that is what the badge says.
+                      if (e['location'] != null)
+                        _chip('Location logged from app', icon: Icons.place_outlined, teal: true),
                     ],
                   ),
-                )
-              else
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _interactions.length,
-                  itemBuilder: (context, index) {
-                    final interaction = _interactions[index];
-                    final isLast = index == _interactions.length - 1;
-                    
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                  const SizedBox(height: 4),
+
+                  // The headline: what was actually said. Nothing else on the
+                  // row competes with it.
+                  if (summary.isNotEmpty)
+                    Text(summary,
+                        style: const TextStyle(
+                            fontSize: 15, color: AppColors.textPrimary, height: 1.45))
+                  else
+                    Text(
+                      _noSummaryReason[c?['status']] ?? 'They were seen together.',
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.textMuted,
+                          height: 1.45),
+                    ),
+
+                  if (topics.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(topics,
+                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  ],
+
+                  if (hasWords && _state != 'open') ...[
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: _state == 'loading' ? null : _showWords,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.expand_more,
+                                size: 14,
+                                color: _state == 'loading'
+                                    ? AppColors.textMuted
+                                    : AppColors.primaryText),
+                            const SizedBox(width: 3),
+                            Text(
+                              _state == 'loading'
+                                  ? 'Fetching…'
+                                  : _state == 'gone'
+                                      ? 'The words have gone'
+                                      : 'Show what was heard',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: _state == 'idle'
+                                      ? AppColors.primaryText
+                                      : AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (_state == 'open' && _text != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface2,
+                        border: Border(
+                            left: BorderSide(color: AppColors.primary, width: 3)),
+                        borderRadius: BorderRadius.horizontal(right: Radius.circular(8)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Timeline Line and Dot
-                          SizedBox(
-                            width: 24,
-                            child: Stack(
-                              alignment: Alignment.topCenter,
-                              children: [
-                                if (!isLast)
-                                  Positioned(
-                                    top: 12,
-                                    bottom: -24,
-                                    child: Container(width: 2, color: AppColors.primary.withOpacity(0.3)),
-                                  ),
-                                Positioned(
-                                  top: 6,
-                                  child: Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      border: Border.all(color: AppColors.primary, width: 2),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          // Content Card
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 24.0),
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
-                                  boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 4, offset: Offset(0, 2))],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Social Interaction', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                                    const SizedBox(height: 4),
-                                    Text(_formatDate(interaction['timestamp']), style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                                    
-                                    if (interaction['keyframe_id'] != null) ...[
-                                      const SizedBox(height: 12),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(
-                                          '${ApiService.baseUrl}/detection/keyframes/${interaction['keyframe_id']}/image',
-                                          height: 180,
-                                          width: double.infinity,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (context, error, stackTrace) {
-                                            // Image no longer available — show nothing
-                                            return const SizedBox.shrink();
-                                          },
-                                        ),
-                                      ),
-                                    ]
-                                  ],
-                                ),
-                              ),
-                            ),
+                          Text(_text!,
+                              style: const TextStyle(
+                                  fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
+                          const SizedBox(height: 7),
+                          const Text(
+                            'Machine transcription, kept for 36 hours. The summary stays.',
+                            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                           ),
                         ],
                       ),
-                    );
-                  },
-                ),
-            ],
+                    ),
+                  ],
+
+                  // Evidence, not decoration: small, so it supports the
+                  // sentence above instead of being the thing the eye lands
+                  // on. The old 180px black box was the loudest element on a
+                  // screen about conversations.
+                  if (e['keyframe_id'] != null) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        '${ApiService.baseUrl}/detection/keyframes/${e['keyframe_id']}/image',
+                        height: 120,
+                        width: 190,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

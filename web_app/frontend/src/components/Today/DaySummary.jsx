@@ -158,6 +158,44 @@ function Conversation({ c }) {
   );
 }
 
+/**
+ * The day as a line: midnight to midnight, filled as far as now, with a node
+ * where each thing happened.
+ *
+ * The card below lists the same events and is the thing to read; this answers
+ * a different question in one glance -- how much of the day has gone, and
+ * whether it was busy early, busy late or quiet throughout. A list cannot
+ * show that shape, which is why it is worth the space.
+ *
+ * aria-hidden on purpose: every node here is an entry in the timeline card,
+ * with its own time and its own words. A screen reader meeting the same day
+ * twice, the second time as unlabelled dots, is worse served than by the
+ * card alone.
+ */
+function DayRail({ items }) {
+  const minutesInto = (d) => {
+    const t = new Date(d);
+    return t.getHours() * 60 + t.getMinutes();
+  };
+  const pct = (d) => (minutesInto(d) / 1440) * 100;
+  const nowPct = (minutesInto(new Date()) / 1440) * 100;
+
+  return (
+    <div className="day-rail" aria-hidden="true">
+      <span className="day-rail-track">
+        <span className="day-rail-done" style={{ width: `${nowPct}%` }} />
+        {items.map((it, i) => (
+          <span key={i} className="day-rail-node" style={{ left: `${pct(it.at)}%` }} />
+        ))}
+        <span className="day-rail-now" style={{ left: `${nowPct}%` }} />
+      </span>
+      <span className="day-rail-scale">
+        <span>midnight</span><span>6am</span><span>noon</span><span>6pm</span><span>midnight</span>
+      </span>
+    </div>
+  );
+}
+
 /** Local clock, so it matches the day the rest of the page is describing. */
 function greeting() {
   const h = new Date().getHours();
@@ -185,6 +223,11 @@ const FIX_MAX_AGE_MIN = 10;
 export default function DaySummary({ userId, name, homeLocation, canAct = false, self = false }) {
   const [day, setDay] = useState(null);
   const [items, setItems] = useState([]);
+  // Enrolled belongings this window has no sighting for. They are NOT in
+  // `items` because that list feeds the map too and a marker needs a position
+  // -- but this card draws a list, and an enrolled thing that has not been
+  // spotted still belongs on it.
+  const [unseenItems, setUnseenItems] = useState([]);
   const [fix, setFix] = useState(null);
   // Judged when the reading arrives rather than during render: Date.now() in
   // render is impure, and "is this fresh" is a question about the moment the
@@ -214,6 +257,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       if (!alive) return;
       setDay(t.status === 'fulfilled' ? t.value.data : null);
       setItems(b.status === 'fulfilled' ? (b.value.data?.items || []) : []);
+      setUnseenItems(b.status === 'fulfilled' ? (b.value.data?.unseen || []) : []);
       const theFix = l.status === 'fulfilled' ? l.value.data : null;
       setFix(theFix);
       setFixStale(!theFix?.timestamp
@@ -337,6 +381,15 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
     return bits.length ? `All calm — ${bits.join(', ')} so far.` : 'All calm.';
   })();
 
+  // Only what actually happened. A figure with nothing behind it is dropped
+  // rather than shown as a zero, so the row is short on a quiet day instead
+  // of being a wall of noughts.
+  const figures = [
+    summary.rooms?.length && ['Rooms', summary.rooms.length],
+    summary.activities && ['Activities', summary.activities],
+    summary.social && ['People', summary.social],
+  ].filter(Boolean);
+
   if (loading) return <Loading rows={6} label="Loading the day" />;
 
   return (
@@ -382,7 +435,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       {/* Was four stacked grey lines. Each pill below appears only when the
           data behind it exists -- an absent camera, room or fix shows no pill
           rather than a pill reading "unknown". */}
-      <section className="bento-head">
+      <section className="bento-head is-hero">
         <p className="bento-date">
           {new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
@@ -439,6 +492,28 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             </li>
           )}
         </ul>
+
+        {/* The day in figures, under a rule. Deliberately not the headline:
+            the headline is the SENTENCE, because "is everything alright" is
+            the question this page is opened with and a row of counts does not
+            answer it. Nothing here is fetched -- every number is one the
+            status line above already reads.
+
+            Absent entirely on a day with nothing in it. Three zeroes look
+            like a broken page rather than a quiet morning, and the empty
+            cards below already say what is missing. */}
+        {timeline.length > 0 && <DayRail items={timeline} />}
+
+        {figures.length > 0 && (
+          <dl className="hero-figures">
+            {figures.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
 
       {/* ── Day timeline: the hero ─────────────────────────────────────── */}
@@ -569,7 +644,11 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           </p>
         )}
 
-        {items.length === 0 ? (
+        {/* Only when the cupboard is genuinely empty. This used to key off the
+            SIGHTINGS, so anything enrolled but not spotted in the last three
+            days -- including everything just enrolled and never seen -- was
+            reported as nothing being enrolled at all. */}
+        {items.length === 0 && unseenItems.length === 0 ? (
           <CardEmpty icon={Package} action="Enrol an item" to="/belongings">
             Nothing enrolled yet. Once an item is enrolled, this shows where it
             was last seen.
@@ -585,6 +664,19 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
                     {it.placement ? `${titleCase(it.placement)} · ` : ''}
                     {formatSmartDate(it.at)}
                   </span>
+                </span>
+              </li>
+            ))}
+
+            {/* Sighted items first -- they answer "where is it" -- then the
+                rest, so the card lists what the Belongings page lists. Says
+                what it does not know rather than leaving the item out. */}
+            {unseenItems.slice(0, Math.max(0, 4 - items.length)).map(it => (
+              <li key={it.item_id}>
+                <Package size={14} aria-hidden="true" />
+                <span>
+                  <strong>{it.name}</strong>
+                  <span className="bento-sub">Not spotted in the last few days</span>
                 </span>
               </li>
             ))}

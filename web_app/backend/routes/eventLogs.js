@@ -304,19 +304,9 @@ async function buildInsights({ idForms, start, end, items, anomalies, steps, min
  * about TIME: the transcript expires on the keyframe clock while the summary
  * does not, so this goes false 36 hours in and the UI stops offering it.
  */
-function conversationFields(convo) {
-  if (!convo) return {};
-  return {
-    conversation: {
-      summary: convo.summary || null,
-      topics: convo.topics || null,
-      status: convo.summary_status || null,
-      heard_seconds: convo.heard_seconds || 0,
-      has_transcript: Boolean(convo.transcript),
-      transcript_expired: Boolean(convo.transcript_expired_at),
-    },
-  };
-}
+// Moved to utils/conversationView.js, now that one person's interaction
+// history answers with conversations too and all three must agree.
+const { conversationFields } = require('../utils/conversationView');
 
 router.get('/timeline', auth, async (req, res) => {
   try {

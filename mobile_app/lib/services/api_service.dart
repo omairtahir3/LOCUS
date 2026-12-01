@@ -909,6 +909,26 @@ class ApiService {
     return [];
   }
 
+  /// The verbatim words of one conversation, asked for on purpose.
+  ///
+  /// Never served beside a summary: these are the words of a private
+  /// conversation and they expire on the keyframe clock, so the screen offers
+  /// this only when the list said has_transcript. Returns null for the
+  /// ordinary 410 -- the words aged out between the list being drawn and the
+  /// button being pressed -- which the caller shows as "the words have gone"
+  /// rather than as a failure.
+  static Future<String?> getConversationTranscript(String eventId, {String? userId}) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/event-logs/conversations/$eventId/transcript'
+          '${userId == null ? '' : '?userId=$userId'}'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200) return null;
+    final data = jsonDecode(res.body);
+    final text = data is Map ? data['text'] : null;
+    return (text is String && text.trim().isNotEmpty) ? text : null;
+  }
+
   /// The last GPS fix. Used for the Home/Away pill and the caregiver's
   /// Location card.
   static Future<Map<String, dynamic>?> getLatestLocation({String? userId}) async {
