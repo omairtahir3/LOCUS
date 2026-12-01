@@ -262,6 +262,28 @@ class MedicationDetectionPipeline:
         self.is_running = False
         self.last_result = None  # Store last analysis result
 
+        # Whether the camera is currently delivering frames.
+        #
+        # Declared HERE and not only in the frame loop. It was assigned in two
+        # places inside run_on_video -- False when a read fails, True when one
+        # succeeds -- and read as `not self.camera_online` on the success path.
+        # On a healthy stream the success path runs FIRST, before any failure
+        # has set the attribute, so the first frame raised
+        #   AttributeError: 'MedicationDetectionPipeline' object has no
+        #   attribute 'camera_online'
+        # and the scheduler caught it, restarted, and hit the same line again
+        # ten seconds later, forever. A camera that worked perfectly produced
+        # a crash loop, no frames, no faces and no conversations.
+        #
+        # routes_detection and scheduler both read it through
+        # getattr(..., False), which is why the API kept reporting the camera
+        # as offline rather than erroring: only the one direct read crashed.
+        #
+        # False is the correct start: the camera is not online until a frame
+        # has actually been read, so the first success counts as "came back"
+        # and triggers the audio attach, which is what we want.
+        self.camera_online = False
+
         # ── Medicine counter ──────────────────────────────────────────
         self.medicines_taken_count = 0
         self.medicines_detected_this_session = []  # list of detection events
