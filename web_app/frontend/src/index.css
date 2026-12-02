@@ -4364,3 +4364,143 @@ img {
 }
 
 .page-note-bad { color: var(--danger-text); }
+
+/* ── Caregiver dashboard: Family Status + Live Activity ──────────────────── */
+/*
+ * WHY THESE RULES ARE NEW RATHER THAN EDITED
+ *
+ * .dashboard-grid, .family-grid, .member-card, .member-header, .member-info,
+ * .adherence-bar-container and .notif-item-premium have been in Dashboard.jsx
+ * since it was written and had NO rules anywhere -- not in this file, not in
+ * tokens.css, and not in the built CSS either, so this was never a regression
+ * from a refactor. They were simply never styled.
+ *
+ * Every one of them is a layout class, so the page rendered as a single tall
+ * column: the two sections stacked instead of sitting side by side, every
+ * member card stacked, and each notification's icon box sitting ABOVE its text
+ * instead of beside it. That is what "Live Activity goes too long" was -- not
+ * too many notifications. The card already asks the API for five.
+ */
+
+.dashboard-grid {
+  display: grid;
+  /* The roster is the subject of the page; Live Activity is a sidebar. */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 24px;
+  /* Not `stretch`. The two cards share a top edge and each keeps its own
+     height, which is what "align it with Family Status" needs -- stretching
+     would pad the shorter one with empty surface. */
+  align-items: start;
+}
+
+/* ── Family Status ──────────────────────────────────────────────────────── */
+
+.family-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+  gap: 16px;
+}
+
+.member-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.member-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* min-width:0 so a long email ellipsises instead of widening the whole card
+   past its grid track -- the usual flex-child overflow trap. */
+.member-info { min-width: 0; }
+
+.member-info h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.member-info p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adherence-bar-container {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.adherence-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--transition-fast);
+}
+
+/* ── Live Activity ──────────────────────────────────────────────────────── */
+
+/* The card is a sidebar beside the family roster, and the roster's height is
+ * unpredictable -- two members or six. So rather than chase it, the feed is
+ * given a ceiling: about four rows, then it scrolls, and "See all N
+ * notifications" sits below the fold line permanently in view. Before this the
+ * card ran to roughly 700px against a 230px roster, which is what "Live
+ * Activity goes too long" meant.
+ *
+ * A ceiling rather than a row count, because a notification's message wraps to
+ * one, two or three lines depending on its text -- slicing the array to four
+ * would still produce a card of unpredictable height. */
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  /* Room for the scrollbar so the last row's text is not clipped by it. */
+  padding-right: 4px;
+}
+
+.notif-list::-webkit-scrollbar { width: 6px; }
+.notif-list::-webkit-scrollbar-track { background: transparent; }
+.notif-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+.notif-list::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+.notif-item-premium {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.notif-item-premium:last-child { border-bottom: none; }
+
+.notif-icon-box {
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 1100px) {
+  /* One column: the sidebar becomes a section below the roster. */
+  .dashboard-grid { grid-template-columns: 1fr; }
+}

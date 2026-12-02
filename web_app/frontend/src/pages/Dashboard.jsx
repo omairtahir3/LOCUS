@@ -21,6 +21,9 @@ export default function Dashboard() {
   const [users, setUsers] = useState([]);
   const [summaries, setSummaries] = useState({});
   const [notifications, setNotifications] = useState([]);
+  // The card shows the five most recent unread. This is how many there are in
+  // total, so the link to the feed can say so instead of guessing.
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { openChat } = useOutletContext();
@@ -47,6 +50,7 @@ export default function Dashboard() {
       const userList = usersRes.data || [];
       setUsers(userList);
       setNotifications(notifsRes.data?.notifications || []);
+      setUnreadCount(notifsRes.data?.unread_count ?? 0);
 
       const sums = {};
       await Promise.all(
@@ -301,7 +305,7 @@ export default function Dashboard() {
               <Link to="/notifications" className="btn btn-ghost btn-sm">View Feed</Link>
             </div>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div className="notif-list">
               {notifications.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 0' }}>
                   <Bell size={40} style={{ margin: '0 auto 12px', opacity: 0.1 }} />
@@ -335,13 +339,20 @@ export default function Dashboard() {
             </div>
             
             {notifications.length > 0 && (
-              <button 
-                className="btn btn-secondary w-full" 
-                style={{ marginTop: 'auto', borderRadius: 12 }}
-                onClick={handleClearNotifications}
-              >
-                Clear All Notifications
-              </button>
+              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {/* The way to the rest of the feed. The number comes from the
+                    API's own unread_count, so the link never claims a total the
+                    list cannot account for -- and when there is nothing beyond
+                    the five shown it says no number at all. */}
+                <Link to="/notifications" className="btn btn-secondary w-full" style={{ borderRadius: 12 }}>
+                  {unreadCount > notifications.length
+                    ? `See all ${unreadCount} notifications`
+                    : 'See all notifications'}
+                </Link>
+                <button className="btn btn-ghost btn-sm" onClick={handleClearNotifications}>
+                  Clear all
+                </button>
+              </div>
             )}
           </div>
         </section>
