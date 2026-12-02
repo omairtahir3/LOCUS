@@ -14,6 +14,11 @@ import {
 
 const AVATAR_COLORS = ['#0D9488', '#6366F1', '#EC4899', '#F59E0B', '#10B981', '#3B82F6'];
 
+// How many notifications the Live Activity card shows. It sits beside Family
+// Status, so its job is to stay a sidebar: the newest few, then a way through
+// to the rest. Matches the five the Today card shows for the same reason.
+const LIVE_ACTIVITY_SHOWN = 5;
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { selectedUser } = useSelectedUser() || {};
@@ -312,7 +317,14 @@ export default function Dashboard() {
                   <p className="text-muted text-sm">No recent activity.</p>
                 </div>
               ) : (
-                notifications.map((n) => (
+                /* Five, and sliced here rather than trusted from the request.
+                   The API is asked for five, but this card is beside Family
+                   Status and has to stay about that height whatever the
+                   endpoint returns -- a limit that is raised elsewhere, or an
+                   endpoint that ignores it, must not silently turn this back
+                   into a full-page list. The count on the button below says
+                   how many there really are. */
+                notifications.slice(0, LIVE_ACTIVITY_SHOWN).map((n) => (
                   <div key={n._id} className="notif-item-premium">
                     <div className="notif-icon-box" style={{
                       background: n.type === 'missed_dose' ? 'var(--danger-light)' : 

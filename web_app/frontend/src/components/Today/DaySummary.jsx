@@ -205,6 +205,16 @@ function greeting() {
 }
 const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
+// How much of the day the Today card shows before handing over to the full
+// feed. Five, not nine: this card is a glance at what has happened, and at nine
+// rows -- each one a thumbnail, a title, a detail line and sometimes a line of
+// speech -- it ran past the fold on its own and pushed Routine, people and
+// belongings off the screen entirely. The newest five answer "what just
+// happened?", which is the question the card is for; "what happened today?" is
+// what /activity is for, and the header links straight to it with the count so
+// the rest is never hidden, only one click away.
+const TIMELINE_SHOWN = 5;
+
 /** Metres between two fixes. Enough for "is this the home address". */
 function metresBetween(a, b) {
   const R = 6371000;
@@ -520,7 +530,11 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       <section className="bento-card is-wide">
         <header className="bento-card-head">
           <h3><span className="card-chip"><CalendarClock size={15} aria-hidden="true" /></span> Today</h3>
-          <Link to="/activity">Full feed <ChevronRight size={14} aria-hidden="true" /></Link>
+          <Link to="/activity">
+            {timeline.length > TIMELINE_SHOWN
+              ? <>All {timeline.length} <ChevronRight size={14} aria-hidden="true" /></>
+              : <>Full feed <ChevronRight size={14} aria-hidden="true" /></>}
+          </Link>
         </header>
 
         {timeline.length === 0 ? (
@@ -547,7 +561,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           </div>
         ) : (
           <ol className="day-line">
-            {timeline.slice(-9).reverse().map((e, i) => {
+            {timeline.slice(-TIMELINE_SHOWN).reverse().map((e, i) => {
               const Glyph = KIND_ICON[e.kind] || CalendarClock;
               return (
                 <li key={`${e.at}-${i}`} className={`is-${e.kind}`}>

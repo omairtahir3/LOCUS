@@ -20,8 +20,8 @@ C:\Users\dell\AppData\Local\Programs\Python\Python311\python.exe
 
 There is no `py` launcher installed, so `py -3.11` will not work. Use the full
 path, or put that directory first on `PATH`. For the record, under the right
-interpreter the full suite is **36 suites, 762 assertions, 0 failed** in about
-300 s; under `.venv` it reports 7 suites that cannot import at all.
+interpreter the full suite is **36 suites, 781 assertions, 0 failed** in about
+240 s; under `.venv` it reports 7 suites that cannot import at all.
 
 The same trap applies to running the pipeline itself: every one of those imports
 is lazy, inside the function that needs it, so on the wrong interpreter the
