@@ -35,10 +35,15 @@ export const WEARER_ITEMS = [
   // route exists in App.jsx and nothing anywhere links to it, and pointing
   // the dock at it would have split the active state so that arriving from
   // Today's "Full feed" lit no tab at all.
-  { to: '/activity',       label: 'Activity',   icon: Activity },
-  { to: '/belongings',     label: 'Belongings', icon: Package,       primary: true },
-  { to: '/relationships',  label: 'People',     icon: Users,         primary: true },
-  { to: '/memory-search',  label: 'Memory',     icon: Search },
+  { to: '/activity',       label: 'Activity',   icon: Activity,      primary: true },
+  // Belongings and People are NOT dock items. Both are management screens --
+  // enrol a thing, name a face -- reached when the wearer has decided to go
+  // and do that, and both already have a door on Today (the Belongings and
+  // People cards each carry an "Open") and a second in Settings. A dock entry
+  // was a third, competing for width with the places somebody actually opens
+  // the app to be. They move to EXTRA_DESTINATIONS below, so the command
+  // palette and the More sheet still find them by name.
+  { to: '/memory-search',  label: 'Memory',     icon: Search,        primary: true },
   { to: '/my-medications', label: 'Medication', icon: Pill,          primary: true },
   { to: '/keyframes',      label: 'Recent keyframes', icon: Images,   badge: 'faces' },
 ];
@@ -89,4 +94,8 @@ export const EXTRA_DESTINATIONS = [
   // Listed for both roles because /notifications is a shared route and the
   // bell is in the top bar for both.
   { to: '/notifications', label: 'Alerts', icon: Bell, hint: 'Everything the bell has delivered' },
+  // Reachable from Today and from Settings in both roles; here so they are
+  // also findable by name rather than only by knowing which card to click.
+  { to: '/belongings',    label: 'Belongings', icon: Package, hint: 'Enrol an item, or see where one was left' },
+  { to: '/relationships', label: 'People',     icon: Users,   hint: 'Name a face, or review who is known' },
 ];
