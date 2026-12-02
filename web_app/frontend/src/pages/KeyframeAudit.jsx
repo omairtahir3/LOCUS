@@ -9,10 +9,33 @@ import PageHeader from '../components/Layout/PageHeader';
 import Loading from '../components/Feedback/Loading';
 import { NO_DATA } from '../utils/adherence';
 
+// Only the first of these three frames can show a pill, and the other two are
+// evidence precisely because they do not.
+//
+// A dose is read as three moments: the pill in the hand, the hand rising to
+// the mouth, and the hand coming back empty. By the time the hand is at the
+// mouth the fingers have closed around a 13 mm tablet, so the detector reads
+// it at 0.00 — it is being asked to see through a fist. And the third frame
+// REQUIRES an empty palm: that is how the system knows the pill was swallowed
+// rather than put back down.
+//
+// Shown as three unlabelled photographs, that looks like three photographs of
+// nothing. On 3 December 2026 a correct 0.808 detection was rejected on
+// exactly that reading. So each caption now says what its frame is meant to
+// show, including when the answer is "no pill, and that is the point".
 const PHASE_LABELS = {
-  phase1_pill_visible: { label: 'Phase 1 — Pill Visible', short: 'P1', color: '#3b82f6' },
-  phase2_grip_motion:  { label: 'Phase 2 — Grip & Motion', short: 'P2', color: '#f59e0b' },
-  phase3_pill_gone:    { label: 'Phase 3 — Pill Gone', short: 'P3', color: '#10b981' },
+  phase1_pill_visible: {
+    label: 'Phase 1 — Pill in hand', short: 'P1', color: '#3b82f6',
+    expect: 'This is the frame that should show the medicine.',
+  },
+  phase2_grip_motion: {
+    label: 'Phase 2 — Hand to mouth', short: 'P2', color: '#f59e0b',
+    expect: 'The pill is usually hidden here — the fingers have closed over it.',
+  },
+  phase3_pill_gone: {
+    label: 'Phase 3 — Hand empty', short: 'P3', color: '#10b981',
+    expect: 'An empty hand is the evidence: the pill was taken, not put down.',
+  },
 };
 
 export default function KeyframeAudit() {
@@ -261,6 +284,12 @@ export default function KeyframeAudit() {
               <div className="card-subtitle">
                 {evidenceFrames.length} evidence frame(s) from AI detection
               </div>
+              <div className="card-subtitle" style={{ marginTop: 4, maxWidth: '62ch' }}>
+                A dose is read as three moments. Only the first is expected to
+                show the medicine &mdash; by the second the hand has closed over it,
+                and the third is an empty hand on purpose, which is how the
+                camera tells a pill swallowed from a pill put back down.
+              </div>
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12, padding: 16 }}>
@@ -276,7 +305,7 @@ export default function KeyframeAudit() {
                 }}>
                   <img
                     loading="lazy"
-                    src={detectionAPI.getMedicationFrameImage(evId)}
+                    src={detectionAPI.getMedicationFrameImage(evId, 480)}
                     alt={phaseInfo.label}
                     style={{ width: '100%', height: 140, objectFit: 'cover', borderBottom: `2px solid ${phaseInfo.color}44` }}
                     onError={(e) => { e.target.style.display = 'none'; }}
@@ -292,6 +321,11 @@ export default function KeyframeAudit() {
                       </span>
                     </div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 2 }}>{phaseInfo.label}</div>
+                    {phaseInfo.expect && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: 4 }}>
+                        {phaseInfo.expect}
+                      </div>
+                    )}
                     {user?.role === 'caregiver' && (
                       <div style={{ fontSize: '0.75rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2, color: 'var(--primary-text)' }}>
                         <User size={12} /> {userMap[ev.user_id] || 'Unknown User'}
@@ -352,7 +386,7 @@ export default function KeyframeAudit() {
                       style={{ padding: '10px 12px', display: 'flex', gap: 12, cursor: 'pointer', background: 'var(--surface-hover)', alignItems: 'center' }}
                     >
                       <img 
-                        src={detectionAPI.getMedicationFrameImage(evId)}
+                        src={detectionAPI.getMedicationFrameImage(evId, 480)}
                         alt={phaseInfo.label}
                         style={{ width: '100%', height: 180, objectFit: 'cover', borderBottom: `2px solid ${phaseInfo.color}44` }}
                         onError={(e) => { e.target.style.display = 'none'; }}
@@ -370,6 +404,11 @@ export default function KeyframeAudit() {
                         }}>{ev.detection_status || 'pending'}</span>
                       </div>
                       <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 2 }}>{phaseInfo.label}</div>
+                      {phaseInfo.expect && (
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: 4 }}>
+                          {phaseInfo.expect}
+                        </div>
+                      )}
                       {user?.role === 'caregiver' && (
                         <div style={{ fontSize: '0.75rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2, color: 'var(--primary-text)' }}>
                           <User size={12} /> {userMap[ev.user_id] || 'Unknown User'}
@@ -431,7 +470,7 @@ export default function KeyframeAudit() {
                     {kfId && (
                       <img
                         loading="lazy"
-                        src={detectionAPI.getKeyframeImage(kfId)}
+                        src={detectionAPI.getKeyframeImage(kfId, 480)}
                         alt="Unknown Face"
                         style={{ width: '100%', height: 200, objectFit: 'cover' }}
                         onError={(e) => { e.target.style.display = 'none'; }}
@@ -495,7 +534,7 @@ export default function KeyframeAudit() {
                     }}>
                       <img
                         loading="lazy"
-                        src={kf.base64_image ? `data:image/jpeg;base64,${kf.base64_image}` : detectionAPI.getKeyframeImage(kf.keyframe_id)}
+                        src={kf.base64_image ? `data:image/jpeg;base64,${kf.base64_image}` : detectionAPI.getKeyframeImage(kf.keyframe_id, 160)}
                         alt=""
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={(e) => { e.target.style.display = 'none'; }}

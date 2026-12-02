@@ -124,11 +124,30 @@ def _drop_thumbnails(keyframe_id: str) -> int:
     """
     dropped = 0
     for t in glob.glob(os.path.join(THUMB_CACHE_DIR, keyframe_id + ".*")):
-        try:
-            os.remove(t)
-            dropped += 1
-        except OSError:
-            pass
+        # Windows refuses to unlink a file somebody else has open, and these
+        # ARE read concurrently: the handlers that serve them run in a
+        # threadpool, so a sweep can land while a request is sending the same
+        # bytes. The lock lasts as long as the read, which is milliseconds.
+        #
+        # A bare `except OSError: pass` turned that into a silent, permanent
+        # leak, and not a cosmetic one -- ai/privacy.py destroys frames through
+        # this path, so the rendered copy of a frame deleted for privacy could
+        # outlive the frame itself with nothing anywhere saying so.
+        for attempt in range(3):
+            try:
+                os.remove(t)
+                dropped += 1
+                break
+            except FileNotFoundError:
+                break          # another sweeper got there first; nothing to do
+            except OSError as e:
+                if attempt == 2:
+                    # Reported, not swallowed. The run log is now captured, so
+                    # a rendering that outlived its frame leaves a trace.
+                    print(f"[Keyframes] could not delete rendering "
+                          f"{os.path.basename(t)}: {e}")
+                else:
+                    time.sleep(0.05)
     return dropped
 
 
@@ -639,6 +658,29 @@ class ItemStorage(KeyframeStorage):
 
     def __init__(self, storage_dir=ITEMS_STORAGE_DIR, ttl_hours=KEYFRAME_TTL_HOURS):
         super().__init__(storage_dir=storage_dir, ttl_hours=ttl_hours)
+
+
+def stored_frame_path(keyframe_id: str) -> str | None:
+    """Where this frame already is on disk, across every store, or None.
+
+    Defined here, beside the directories it searches, for the same reason
+    THUMB_CACHE_DIR is: a second copy of these paths elsewhere is how a sweeper
+    comes to miss a store.
+
+    This exists so a second event about the SAME moment can point at the frame
+    already written instead of writing another. Every caller of the item
+    indexer hands it the id of a frame that has just been saved, so the answer
+    is almost always yes.
+    """
+    for root in (KEYFRAME_STORAGE_DIR, SOCIAL_STORAGE_DIR,
+                 ACTIVITY_STORAGE_DIR, ITEMS_STORAGE_DIR):
+        matches = glob.glob(os.path.join(root, "*", "*", f"{keyframe_id}.jpg"))
+        if matches:
+            return matches[0]
+        flat = os.path.join(root, f"{keyframe_id}.jpg")
+        if os.path.exists(flat):
+            return flat
+    return None
 
 
 MEDICATION_EVIDENCE_STORAGE_DIR = os.path.join(
@@ -1183,13 +1225,26 @@ class KeyframeExtractor:
 
 
     def capture_event(self, kind, label=None, confidence=None, extra=None,
-                      force=False):
-        """Persist the sharpest recent frame because `kind` just happened.
+                      force=False, frame=None, frame_timestamp=None):
+        """Persist a frame because `kind` just happened.
 
         This is the event-aligned half of keyframe storage: the detectors decide
-        WHEN, sharpness decides WHICH. The rolling window holds history, so the
-        frame chosen may pre-date the call -- a pill is clearest a moment before
-        the three-phase sequence finishes confirming it.
+        WHEN, and by default sharpness decides WHICH. The rolling window holds
+        history, so the frame chosen may pre-date the call.
+
+        `frame` overrides that choice. Sharpness is a good proxy only when the
+        caller has no opinion about which moment matters, and the medication
+        detector has a very strong one: it has already identified the frame in
+        which it saw the pill in the hand, and that is the only frame of the
+        sequence that shows the thing being claimed.
+
+        Letting blur pick instead was wrong in a way that cost a real dose. On
+        3 December 2026 a genuine 0.808 intake stored the frame at 01:26:13,
+        motion_score 0.0 -- the stillest frame in the window, which is to say
+        the moment NOTHING was happening, hands resting, pill already taken.
+        The wearer opened it, saw no medicine, and rejected a correct
+        detection. The frame that showed the pill had been in hand the whole
+        time; nobody asked for it.
 
         Returns the saved keyframe id, or None when nothing was saved (cooldown
         still running, no frames yet, or every candidate too blurred).
@@ -1229,28 +1284,49 @@ class KeyframeExtractor:
             if not force and (now - self._last_event_save.get(kind, 0.0)) < cooldown:
                 return None
             candidates = list(self._recent)
-            if not candidates:
+            # Only the sharpness path needs the window. A caller that brought
+            # its own frame must not be refused because the stream has since
+            # dropped -- which is precisely when it happens, the analysis
+            # finishing seconds after the camera went away.
+            if not candidates and frame is None:
                 return None
-            # ONE image per moment, shared by every event that describes it.
-            #
-            # A real recording wrote the same instant four times over, as
-            # scene_change, medication, social and activity, every copy at blur
-            # 237.2. Each was a separate file and a separate Tier-2 job, which
-            # is what kept the indexing queue tens of frames deep, and each
-            # counted again towards the open session's frame total.
-            #
-            # Picking a different unused frame per event does not fix that: four
-            # near-identical images of one second is still four of everything.
-            # So while any frame in the window is already on disk, later events
-            # point at it instead of writing again. The window is three seconds
-            # long, so a genuinely new moment always gets its own image.
-            saved = [c for c in candidates if c.get("saved")]
-            already_saved = bool(saved)
-            if already_saved:
-                best = max(saved, key=lambda c: c["blur_score"])
+            if frame is not None:
+                # A named frame is never a reuse, and it never marks the window
+                # as saved. It is not one of the ring buffer's frames -- it
+                # comes from the analysis buffer, which reaches further back --
+                # so it cannot stand in for this moment's image, and this
+                # moment's image cannot stand in for it.
+                best = {
+                    "frame": frame,
+                    "keyframe_id": str(uuid.uuid4()),
+                    "timestamp": frame_timestamp or datetime.now().astimezone().isoformat(),
+                    "motion_score": 0.0,
+                    "blur_score": self.compute_blur_score(frame),
+                    "saved": True,
+                }
+                already_saved = False
             else:
-                best = max(candidates, key=lambda c: c["blur_score"])
-                best["saved"] = True
+                # ONE image per moment, shared by every event that describes it.
+                #
+                # A real recording wrote the same instant four times over, as
+                # scene_change, medication, social and activity, every copy at
+                # blur 237.2. Each was a separate file and a separate Tier-2
+                # job, which is what kept the indexing queue tens of frames
+                # deep, and each counted again towards the session's total.
+                #
+                # Picking a different unused frame per event does not fix that:
+                # four near-identical images of one second is still four of
+                # everything. So while any frame in the window is already on
+                # disk, later events point at it instead of writing again. The
+                # window is three seconds long, so a genuinely new moment
+                # always gets its own image.
+                saved = [c for c in candidates if c.get("saved")]
+                already_saved = bool(saved)
+                if already_saved:
+                    best = max(saved, key=lambda c: c["blur_score"])
+                else:
+                    best = max(candidates, key=lambda c: c["blur_score"])
+                    best["saved"] = True
             prev_kind_save = self._last_event_save.get(kind, 0.0)
             prev_any_save = self._last_any_save
             self._last_event_save[kind] = now

@@ -72,10 +72,19 @@ router.get('/keyframes/:id/image', frameAccess, (req, res) => {
 });
 
 // GET /api/detection/medication_frames/:id/image — serve medication frame image
-// Same ownership check as above.
-router.get('/medication_frames/:id/image', frameAccess, (req, res) =>
-  pipeFrame(req, res, `${AI_BACKEND}/api/keyframes/medication_frames/${req.params.id}/image`,
-    'Medication frame'));
+// Same ownership check, and the same ?w= as above.
+//
+// This route used to drop ?w= on the floor, so the Keyframe Audit had no way to
+// ask for a small copy however it phrased the request: three grids of evidence
+// tiles, every one of them a full 1280x720 frame. Forwarding it is the whole
+// fix -- the width whitelist lives in the AI backend, so an unknown width still
+// comes back as the original rather than as a new file on disk.
+router.get('/medication_frames/:id/image', frameAccess, (req, res) => {
+  const w = /^\d+$/.test(String(req.query.w || '')) ? `?w=${req.query.w}` : '';
+  return pipeFrame(req, res,
+    `${AI_BACKEND}/api/keyframes/medication_frames/${req.params.id}/image${w}`,
+    'Medication frame');
+});
 
 router.use(protect);
 

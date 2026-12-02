@@ -13,6 +13,32 @@ from db_config import get_client, get_db_name
 
 router = APIRouter(prefix="/api/keyframes", tags=["Keyframes"])
 
+# ── Every handler in this file is `def`, never `async def` ──────────────────
+#
+# Nothing here awaits anything. The work is glob(), os.stat(), json.load(),
+# pymongo calls and -- in _thumb_path -- cv2.imread, resize and imwrite. All of
+# it is blocking.
+#
+# FastAPI runs an `async def` handler ON the event loop and a plain `def`
+# handler in a threadpool. So while these were `async def`, one request for a
+# frame that had no thumbnail yet stopped the whole server for the length of a
+# decode, a resize and a JPEG encode: not just that request, every request,
+# including the ones that would have been served from cache in a millisecond.
+# Eleven handlers, zero awaits between them.
+#
+# That is why the dashboard was fine with the camera off and slow with it on.
+# The cost did not come from the camera competing for CPU -- it came from the
+# event loop being occupied. With the camera running, Tier-2 keeps the queue
+# full, new frames have no thumbnail, and so nearly every image request took
+# the slow path and blocked the loop while it did. With the camera off the
+# thumbnails already exist, the handler is a stat and a sendfile, and the
+# blocking is too short to notice.
+#
+# Please do not "modernise" these back to `async def`. Without an await in the
+# body it is strictly worse: same code, same blocking, one shared thread
+# instead of a pool. If one ever does need to await something, move the
+# blocking part into `run_in_threadpool` rather than putting it on the loop.
+
 # ── Serving keyframe images ─────────────────────────────────────────────────
 #
 # A keyframe is immutable. The id is a uuid minted when the frame is written,
@@ -84,10 +110,27 @@ def _thumb_path(img_path: str, width: int) -> str | None:
         # The temp name must still end in .jpg: OpenCV chooses its encoder from
         # the extension and refuses a ".tmp" outright, which is how this silently
         # served every full frame instead of a thumbnail.
-        tmp = f"{out}.{os.getpid()}.tmp.jpg"
+        #
+        # The thread id is in the name as well as the pid. These handlers run in
+        # a threadpool, so two requests for the same frame are genuinely
+        # concurrent IN ONE PROCESS, and with only the pid they both wrote to
+        # one temp path: measured on six concurrent clients, WinError 5, 32 and
+        # 2 on most of the batch. Every failure fell back to serving the full
+        # 1280x720 frame, which is the exact cost this function exists to avoid.
+        tmp = f"{out}.{os.getpid()}.{threading.get_ident()}.tmp.jpg"
         if not cv2.imwrite(tmp, small, [int(cv2.IMWRITE_JPEG_QUALITY), 80]):
             return None
-        os.replace(tmp, out)       # atomic, so a concurrent reader never sees a partial file
+        try:
+            os.replace(tmp, out)   # atomic, so a concurrent reader never sees a partial file
+        except OSError:
+            # Another thread finished the same thumbnail first, or Windows has
+            # the destination open for reading. Both are fine: the file we
+            # wanted either exists already or is being written by someone else.
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return out if os.path.exists(out) else img_path
         return out
     except Exception as e:
         print(f"[Keyframes] thumbnail failed for {os.path.basename(img_path)}: {e}")
@@ -206,7 +249,7 @@ def _parse_timestamp(ts):
     return 0.0
 
 @router.delete("/medication_frames")
-async def delete_medication_frames(user_id: str = "", medication_id: str = "",
+def delete_medication_frames(user_id: str = "", medication_id: str = "",
                                    since: str = "", until: str = "",
                                    medication_log_id: str = ""):
     """Destroy the evidence frames for one medication, for one wearer.
@@ -307,7 +350,7 @@ async def delete_medication_frames(user_id: str = "", medication_id: str = "",
 
 
 @router.delete("/{keyframe_id}")
-async def delete_keyframe(keyframe_id: str, user_id: str = ""):
+def delete_keyframe(keyframe_id: str, user_id: str = ""):
     """Destroy one frame across every store (and its thumbnail).
 
     For a sighting the wearer has said did not happen. Rejecting a medication
@@ -360,7 +403,7 @@ async def delete_keyframe(keyframe_id: str, user_id: str = ""):
 
 
 @router.get("/storage")
-async def storage_usage(user_id: str = ""):
+def storage_usage(user_id: str = ""):
     """What this device is actually holding, per store (Module 6 FE-4).
 
     The AI backend is the only part of the system that can answer this: the
@@ -429,7 +472,7 @@ async def storage_usage(user_id: str = ""):
 
 
 @router.get("")
-async def list_keyframes(limit: int = 50, user_id: str = ""):
+def list_keyframes(limit: int = 50, user_id: str = ""):
     """
     List stored keyframes with metadata.
     Auto-cleaned after 72 hours.
@@ -471,7 +514,7 @@ async def list_keyframes(limit: int = 50, user_id: str = ""):
 
 
 @router.get("/{keyframe_id}/owner")
-async def get_keyframe_owner(keyframe_id: str):
+def get_keyframe_owner(keyframe_id: str):
     """Who an ordinary keyframe belongs to.
 
     The same gap the medication route above was built for, one store over. The
@@ -507,7 +550,7 @@ async def get_keyframe_owner(keyframe_id: str):
 
 
 @router.get("/{keyframe_id}/image")
-async def get_keyframe_image(keyframe_id: str, request: Request, w: int | None = None):
+def get_keyframe_image(keyframe_id: str, request: Request, w: int | None = None):
     """
     Serve a keyframe image by its ID for visual display in the caregiver dashboard.
 
@@ -523,7 +566,7 @@ async def get_keyframe_image(keyframe_id: str, request: Request, w: int | None =
 
 
 @router.get("/sync")
-async def sync_keyframes(user_id: str):
+def sync_keyframes(user_id: str):
     """
     Fetch all keyframes for a user as base64 images so the client can save them locally.
     """
@@ -556,7 +599,7 @@ async def sync_keyframes(user_id: str):
     return keyframes
 
 @router.post("/sync/confirm")
-async def confirm_sync(body: dict):
+def confirm_sync(body: dict):
     """
     (Deprecated) Used to delete keyframes after sync. Now disabled to allow cross-device viewing.
     """
@@ -565,7 +608,7 @@ async def confirm_sync(body: dict):
 # ── Medicine Evidence Frames ─────────────────────────────────────────────
 
 @router.get("/medication_frames")
-async def list_medication_frames(limit: int = 100, user_id: str = ""):
+def list_medication_frames(limit: int = 100, user_id: str = ""):
     """
     List stored medicine evidence frames (Phase 1/2/3 from successful detections).
     Sorted newest-first. Auto-cleaned after 72 hours.
@@ -607,7 +650,7 @@ async def list_medication_frames(limit: int = 100, user_id: str = ""):
 
 
 @router.get("/medication_frames/{evidence_id}/owner")
-async def get_medication_frame_owner(evidence_id: str):
+def get_medication_frame_owner(evidence_id: str):
     """Who a medicine evidence frame belongs to.
 
     The Node gateway authorises these images by resolving the frame's owner, and
@@ -629,11 +672,16 @@ async def get_medication_frame_owner(evidence_id: str):
 
 
 @router.get("/medication_frames/{evidence_id}/image")
-async def get_medication_frame_image(evidence_id: str, request: Request):
+def get_medication_frame_image(evidence_id: str, request: Request, w: int | None = None):
     """
     Serve an evidence frame image by its ID.
+
+    `w` asks for a width-bounded copy, exactly as on /{keyframe_id}/image.
+    The Keyframe Audit draws evidence in three grids and had no way to ask for
+    one, so a page of forty tiles pulled forty full 1280x720 frames -- about
+    4 MB to render thumbnails a couple of hundred pixels wide.
     """
     img_path = _resolve_frame(evidence_id, [MEDICATION_EVIDENCE_STORAGE_DIR])
     if not img_path:
         raise HTTPException(status_code=404, detail="Evidence frame not found")
-    return _serve_frame(img_path, request)
+    return _serve_frame(img_path, request, w)

@@ -231,10 +231,34 @@ check("and the earlier silent drop is named",
 
 print()
 print("4. the day's-memory frame follows the decision")
+def _guarded_block(source, guard, limit=40):
+    """The indented lines directly under `guard`, up to the next dedent.
+
+    Checked as a BLOCK rather than as a regex over adjacent lines. The original
+    form here demanded that capture_event sit immediately under `try:`, so it
+    broke the moment anything was added above the call -- which happened when
+    the capture started choosing the Phase 1 frame and needed to look it up
+    first. What this assertion is for is the GUARD: that no frame is written
+    for a result the branches below then discard. That is unchanged.
+    """
+    at = source.index(guard)
+    indent = len(source[:at].rsplit("\n", 1)[-1])
+    out = []
+    for line in source[at:].splitlines()[1:limit]:
+        if line.strip() and (len(line) - len(line.lstrip())) <= indent:
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
+_will_log_body = _guarded_block(src, "if _will_log:")
 check("it is captured only for a dose being recorded",
-      re.search(r'if _will_log:\s*\n\s*try:\s*\n\s*self\.extractor\.capture_event\(',
-                src) is not None,
+      "self.extractor.capture_event(" in _will_log_body
+      and "elif" not in _will_log_body,
       "it ran for every result, including discarded ones")
+check("and it is the frame the pill was seen in, not the sharpest",
+      "phase1_pill_visible" in _will_log_body and "frame=" in _will_log_body,
+      "blur picked motion_score 0.0 on 3 Dec: the moment nothing was happening")
 check("and the frame with nothing behind it is named",
       'nothing behind it to open' in src)
 

@@ -177,9 +177,15 @@ ITEM_LOCATION_MAX_STALENESS_MIN = 10.0
 # object, so the candidate bar drops from 0.30 to 0.25. The EXEMPLAR threshold
 # is deliberately NOT loosened: Option B still requires an identity match at
 # 0.74 for anything to persist, so this widens what gets looked at without
-# widening what gets believed. UNVALIDATED -- no outdoor footage exists yet;
-# 0.25 is the value the earlier candidate sweep showed recovers boxes without
-# a false-positive cost indoors.
+# widening what gets believed. 0.25 is the value the earlier candidate sweep
+# showed recovers boxes without a false-positive cost indoors.
+#
+# Covered by ai_backend/tests/outdoor_test.py: that the outdoor bar is lower
+# than the indoor one, that this constant is what the selection picks, that the
+# Python and Node sides agree on the radius, accuracy bar and age window, and
+# that an unknown location reads as indoors rather than out. The field pass on
+# recorded outdoor footage is still worth doing, but the logic is no longer
+# taken on trust.
 #
 # "Outdoors" is decided from GPS, not vision: the latest trustworthy fix is
 # further from the user's home_location than GPS noise allows. Same thresholds
@@ -354,46 +360,29 @@ OUTDOOR_MAX_FIX_ACCURACY_M = 100.0
 OUTDOOR_MAX_FIX_AGE_MIN = 10.0
 OUTDOOR_STATUS_CACHE_S = 60.0     # one DB lookup per user per minute, not per keyframe
 
-# Items are persistent in a way activities are not — a wallet left on a desk
-# stays in frame for hours, so a 15-minute window prevents keyframe flooding
-# while re-indexing items when re-encountered. Suppression is per (user, item
-# identity), so distinct belongings track independent windows.
+# ── What makes a sighting new ───────────────────────────────────────────────
 #
-# Briefly reduced to 120s on the theory that the window was hiding repeat
-# sightings of the wearer's car keys. That diagnosis was wrong: the keys were
-# missing because a deduped Phone match skipped the tile scan entirely (see the
-# has_fresh_match gate in _process_keyframe_task), and the gap since the
-# previous keys event was 4205s — far outside any window. With the real cause
-# fixed, 900s is restored; at 120s the same keys logged twice in two minutes,
-# which is the flooding this gate exists to prevent.
-ITEM_DEDUP_SECONDS = 900  # 15 minutes
-
-# When a put-down counts as a NEW place rather than a repeat, on position alone.
+# A belonging put down and still there is ONE memory, for as long as it sits
+# there. What ends that sighting is the item being carried somewhere else:
+# picked up and put down again, or seen in a different room session.
 #
-# Zero overlap, because the camera is worn: turning the wearer's head moves
-# every box in frame, so anything short of "no shared pixels at all" would call
-# a glance a move. And only against a recent sighting, since two boxes minutes
-# apart may be different views rather than different places.
-MOVED_SPOT_IOU = float(os.environ.get("MOVED_SPOT_IOU", 0.0))
-# As long as the dedup window itself, so there is no interval in which a move
-# is invisible.
+# Neither a clock nor a bounding box decides it. Both used to.
 #
-# This was 300 against a 900-second dedup window, which left a dead zone: a
-# belonging moved between five and fifteen minutes after its last sighting was
-# too old for the position rule to examine and too recent for the window to
-# have elapsed, so it produced nothing. The wearer hit it directly -- logged
-# the first time, silent after moving -- and their events show the move rule
-# never fired once: three sightings of their phone in three different places,
-# 40 and 110 minutes apart, every one admitted by window expiry.
+# The clock was ITEM_DEDUP_SECONDS, fifteen minutes, and it answers the wrong
+# question -- a thing that has not moved for fifteen minutes is not news, and
+# one carried next door after ten seconds is.
 #
-# The age limit was guarding against a worn camera turning the wearer's head
-# and making one object look like two places. MOVED_SPOT_IOU already answers
-# that by demanding ZERO shared pixels, which a head turn rarely produces
-# against the same object. An age cap on top added no safety and only created
-# the gap. Beyond the window the rule is moot anyway, because the sighting is
-# admitted on time alone.
-MOVED_SPOT_MAX_AGE = float(os.environ.get("MOVED_SPOT_MAX_AGE",
-                                          ITEM_DEDUP_SECONDS))
+# The box was MOVED_SPOT_IOU / SAME_SPOT_IOU, which compared where the item
+# appeared in frame against where it last appeared. This camera is worn on the
+# head. Turning to look at something moves every box in frame, so the rule
+# reported movement whenever the wearer looked around. Measured on the
+# 3 December 2026 run, one phone on one surface produced six stored sightings
+# in ninety seconds, each with its own full-resolution frame.
+#
+# Both are gone, along with MOVED_SPOT_MAX_AGE, SAME_SPOT_DRIFT_IOU,
+# SAME_SPOT_DRIFT_SECONDS and SAME_SPOT_LOOKBACK, which only existed to patch
+# the interaction between them. The hand and the room session decide it now;
+# see the gate in _log_item_event and _scene_key.
 
 # The same gate for a HELD sighting, which is a different kind of record. A held
 # sighting writes no keyframe and never reaches the feed; it exists so the
@@ -404,29 +393,6 @@ MOVED_SPOT_MAX_AGE = float(os.environ.get("MOVED_SPOT_MAX_AGE",
 # room was then indistinguishable from the old one. 60 s is enough to stop a row
 # per frame, which is all this needs to prevent.
 ITEM_HELD_DEDUP_SECONDS = float(os.environ.get("ITEM_HELD_DEDUP_SECONDS", 60))
-
-# Is a put-down in the same place as the last one that kept a frame?
-#
-# Overlap alone cannot answer it. Measured across one real session, the repeats
-# of a stationary phone overlapped 1.000 (four frames, the box (377,518)-(519,600)
-# reproduced exactly) and 0.322 (two frames a second apart, the camera drifting),
-# while the genuine moves overlapped 0.000, 0.026 and 0.338. A repeat at 0.322
-# and a move at 0.338 leave no threshold between them.
-#
-# Time separates what overlap cannot: the 0.322 repeat was ONE SECOND after its
-# predecessor, the 0.338 move was twenty-six minutes. So two rules, and either
-# is enough:
-#   a box that plainly is the previous one, whenever it was seen;
-#   a roughly similar box seen again within moments, which is camera drift
-#   around a thing that has not gone anywhere.
-SAME_SPOT_IOU = float(os.environ.get("SAME_SPOT_IOU", 0.50))
-SAME_SPOT_DRIFT_IOU = float(os.environ.get("SAME_SPOT_DRIFT_IOU", 0.25))
-SAME_SPOT_DRIFT_SECONDS = float(os.environ.get("SAME_SPOT_DRIFT_SECONDS", 30))
-# How many recent put-downs of one item to compare a new one against. Frames
-# are indexed out of the order they were captured, so the row that duplicates
-# this one is not reliably the newest; a dozen covers the whole dedup window at
-# any rate the queue achieves, and they all arrive from the one query.
-SAME_SPOT_LOOKBACK = int(os.environ.get("SAME_SPOT_LOOKBACK", 12))
 
 # ── Held, or put down? ──────────────────────────────────────────────────────
 #
@@ -906,9 +872,14 @@ class DailyItemIndexer:
         # (user, item identity, room) -> monotonic ts. The room is part of the
         # key so the same belonging is recorded again when it moves.
         self._last_item_seen: dict[tuple[str, Any, Any], float] = {}
-        # Where each kind of sighting was last RECORDED, so a later one can be
-        # told apart from a repeat without having caught the item in a hand.
+        # Where each kind of sighting was last RECORDED. Kept for the
+        # left-behind monitor; nothing decides freshness from it, because a
+        # head-mounted camera moves every box in frame when the wearer turns.
         self._last_item_box: dict[tuple[str, Any, Any], dict] = {}
+        # Which scene each kind of sighting was last RECORDED in. This is what
+        # ends a sighting now: the same belonging in the same scene is one
+        # memory however many frames see it.
+        self._last_item_scene: dict[tuple[str, Any, Any], str] = {}
         self._last_enriched_activity: dict[tuple[str, str], float] = {}  # (user, activity) -> monotonic ts
         self._is_running = True
 
@@ -1488,40 +1459,65 @@ class DailyItemIndexer:
             moved = (placement == "placed" and last is not None
                      and last_held is not None and last_held > last)
 
-            # ...or it is simply somewhere else, whether or not a hand was seen.
+            # ── One frame per sighting, and a sighting ends when the item is
+            #    carried somewhere else ────────────────────────────────────────
             #
-            # The rule above needs the pick-up to have been CAUGHT. A hand
-            # closing round a phone hides most of it, the frames that catch the
-            # carry are few, and if none of them produced an in_hand sighting
-            # then the put-down in the new place looks like a repeat of the old
-            # one and is suppressed for fifteen minutes. That is what happened on
-            # 5 October: the phone moved at 04:06, nothing was logged until
-            # 04:20, and the monitor called it left behind at 04:09.
+            # Neither a clock nor a bounding box decides this any more.
             #
-            # Position is weaker evidence than a hand, because this camera is on
-            # the wearer and turning their head moves everything in frame. So it
-            # only counts when the boxes do not overlap AT ALL and the previous
-            # sighting is recent enough that the two describe the same scene.
-            # A head turn that drops overlap to zero is usually also a change of
-            # view, and the next sighting re-anchors it either way: the cost of
-            # being wrong is one extra memory, against a false "you left it
-            # behind" for the cost of being right.
-            if not moved and placement == "placed" and last is not None:
-                prev_box = self._last_item_box.get(k)
-                if prev_box and (now_ts - last) <= MOVED_SPOT_MAX_AGE:
-                    if self._box_iou(d.get("bbox") or {}, prev_box) <= MOVED_SPOT_IOU:
-                        moved = True
-                        print(f"[Items] {d.get('matched_item', d['name'])} is in a "
-                              f"different place from where it was recorded; "
-                              f"treating it as moved")
-            # Held sightings cost no keyframe and no disk, so they are rate
-            # limited only enough to stop a row per frame. Keeping them frequent
-            # is what lets the monitor tell "carried away" from "left behind".
-            window = ITEM_HELD_DEDUP_SECONDS if placement == "in_hand" else ITEM_DEDUP_SECONDS
-            if last is None or (now_ts - last) >= window or moved:
+            # The clock was a fifteen-minute window, which answers the wrong
+            # question: a belonging that has not moved for fifteen minutes is
+            # not news, and one carried to another room after ten seconds is.
+            #
+            # The box was worse. It treated "no overlap with where I last saw
+            # it" as movement, and this camera is on the wearer's head, so
+            # turning to look at something moves everything in frame. Measured
+            # on the 3 December run, one phone on one surface produced six
+            # stored sightings in ninety seconds:
+            #
+            #   03:18:45 (737,280)-(828,366)    03:19:42 (673,539)-(759,624)
+            #   03:18:53 (413,545)-(490,613)    03:20:12 (469,540)-(553,607)
+            #   03:19:39 (441,468)-(525,537)    03:20:14 (444,429)-(521,505)
+            #
+            # The phone did not move five times; the wearer's head did.
+            #
+            # So the question is "is this the same sighting?", and it stops
+            # being the same sighting for exactly two reasons: the item was
+            # picked up and put down again, or the wearer is somewhere else
+            # now. The hand is the strong signal and keeps its rule above. The
+            # scene is the weak one, and it is a room session rather than a
+            # pixel box, so a head turn cannot trigger it and walking into the
+            # kitchen can.
+            scene = self._scene_key(user_key)
+            last_scene = self._last_item_scene.get(k)
+            if not moved and placement != "in_hand" and last is not None \
+                    and last_scene is not None and scene != last_scene:
+                moved = True
+                print(f"[Items] {d.get('matched_item', d['name'])} is in a "
+                      f"different scene from where it was recorded; "
+                      f"treating it as a new sighting")
+
+            # Held sightings cost no keyframe and no disk, so they stay rate
+            # limited: they are what lets the monitor tell "carried away" from
+            # "left behind", and a row per frame would be the only cost of
+            # keeping them frequent.
+            if placement == "in_hand":
+                record = last is None or (now_ts - last) >= ITEM_HELD_DEDUP_SECONDS
+            else:
+                # No window at all. Put down and still there is one memory,
+                # however long the wearer sits with it in view.
+                record = last is None or moved
+
+            if record:
                 self._last_item_seen[k] = now_ts
-                # Remembered so the next sighting can tell "still there" from
-                # "somewhere else" without needing to have seen a hand.
+                self._last_item_scene[k] = scene
+                # Both persisted onto the sighting. `scene` is what the
+                # restart-proof check below matches on; `new_place` records
+                # that a hand ended the previous sighting, which is the one
+                # reason a second frame of the same scene is still wanted.
+                d["scene"] = scene
+                d["new_place"] = bool(moved)
+                # Kept for the left-behind monitor, which reads where a thing
+                # was last seen. Nothing decides freshness from it any more.
                 if d.get("bbox"):
                     self._last_item_box[k] = dict(d["bbox"])
                 if moved:
@@ -1616,11 +1612,59 @@ class DailyItemIndexer:
         #
         # A put-down whose box lands where this item's last stored put-down was
         # is the same place, not a new one, so it needs no second picture.
-        placed_now = [d for d in placed_now if not self._already_have_this_spot(user_key, d)]
-        item_keyframe_id = str(uuid.uuid4()) if placed_now else None
+        # A hand ending the previous sighting is the one reason a second frame
+        # of the same scene is still wanted, so it skips the restart-proof
+        # check below -- which would otherwise see the earlier sighting of this
+        # item in this room and suppress the very move that makes it news.
+        placed_now = [d for d in placed_now
+                      if d.get("new_place") or not self._already_have_this_scene(user_key, d)]
+
+        # ── Point at the frame that is already on disk ───────────────────────
+        #
+        # This minted a fresh uuid and wrote a SECOND full-resolution copy of a
+        # frame the capture path had just written. Measured on the 3 December
+        # run, every one of the six item sightings had a scene_change event at
+        # the same second holding a different id:
+        #
+        #   03:18:45  scene_change kf=209b8008   item_seen kf=d23a2894
+        #   03:18:53  scene_change kf=30800081   item_seen kf=9ee9dd10
+        #   03:19:39  scene_change kf=4b74f583   item_seen kf=ec253f79
+        #
+        # Two images of one instant, six times out of six, about 100 KB each.
+        # (Not two Tier-2 jobs: ItemStorage sets feeds_item_indexer = False, so
+        # the copy is never re-indexed. The cost is disk and the audit, not CPU.)
+        #
+        # There is no retention argument for the copy: every store runs the
+        # same KEYFRAME_TTL_HOURS, so the two expire together. There is an
+        # argument against it, beyond disk: ai/privacy.py destroys frames per
+        # store, and one moment living under two ids in two places is a second
+        # thing that has to be found and deleted.
+        #
+        # capture_event already works this way for events that share a moment
+        # -- "ONE image per moment, shared by every event that describes it" --
+        # and scene sessions already reuse the frame that recognised the room.
+        # The item path was the one that did not.
+        #
+        # The copy is still written when the source frame is NOT on disk, which
+        # is the honest fallback: better a duplicate than an event pointing at
+        # a picture that does not exist.
+        existing_path = None
+        if placed_now and keyframe_id:
+            try:
+                from keyframe_backend.keyframe import stored_frame_path
+                existing_path = stored_frame_path(keyframe_id)
+            except Exception as e:
+                print(f"[DailyItemIndexer] could not check for an existing frame: {e}")
+
+        if existing_path:
+            item_keyframe_id = keyframe_id
+            print(f"[DailyItemIndexer] item sighting reuses frame "
+                  f"{keyframe_id[:8]}, already saved")
+        else:
+            item_keyframe_id = str(uuid.uuid4()) if placed_now else None
         try:
             storage = self._get_item_storage()
-            if storage is not None and item_keyframe_id is not None:
+            if storage is not None and item_keyframe_id is not None and not existing_path:
                 # The image here is the SHARP one, so the detectors work under
                 # Privacy Mode's blur. ItemStorage.save blurs what it writes.
                 storage.save(item_keyframe_id, image, {
@@ -1645,64 +1689,72 @@ class DailyItemIndexer:
         # Persist to MongoDB referencing the exact item_keyframe_id
         self._persist_to_db(item_keyframe_id, detections, item_names, metadata)
 
-    def _already_have_this_spot(self, user_key, det) -> bool:
-        """Is there already a stored frame of this belonging in this place?
+    def _scene_key(self, user_key) -> str:
+        """Which visit a sighting belongs to.
 
-        Compares against the last PUT-DOWN of this item that actually kept a
-        frame, read from the database so a restarted worker still knows. Returns
-        False on any problem: a duplicate picture is a smaller harm than losing
-        the record of where something was left.
+        The open room session's id, which changes when the wearer leaves a room
+        and when a new visit to one begins. It is deliberately NOT the room
+        NAME: two separate visits to the kitchen are two sightings of whatever
+        was put down there, and a name could not tell them apart.
+
+        "nowhere" when no room is recognised, which is most of the time on this
+        wearer's camera. That is the conservative answer and it is the right
+        one: an unrecognised stretch is one continuous sighting, so a belonging
+        resting through it is recorded once. What ends it is the hand -- the
+        item being picked up and put down again -- which does not depend on the
+        room classifier at all.
+        """
+        tracker = self._scene_trackers.get(str(user_key))
+        return getattr(tracker, "_session_id", None) or "nowhere"
+
+    def _already_have_this_scene(self, user_key, det) -> bool:
+        """Is there already a stored frame of this belonging in this sighting?
+
+        The gate in _log_item_event decides this for a running worker, and it
+        is the one that matters. This asks the database the same question, for
+        the case that gate cannot cover: the worker is replaced between two
+        frames of one sighting -- the pipeline is torn down and rebuilt around
+        medication windows -- and its in-memory state goes with it.
+
+        It used to compare BOXES, and a head-mounted camera moves every box in
+        frame whenever the wearer turns, so it was asking a question whose
+        answer had little to do with whether anything had moved.
+
+        Bounded by the frame's own lifetime rather than by a dedup clock. The
+        claim being made is "there is already a stored frame of this", and once
+        retention has taken that frame there is not.
+
+        Returns False on any problem: a duplicate picture is a smaller harm
+        than losing the record of where something was left.
         """
         iid = det.get("enrolled_item_id")
-        box = det.get("bbox")
-        if not iid or not box:
+        scene = det.get("scene")
+        if not iid or not scene:
             return False
         try:
             from bson import ObjectId
+            from keyframe_backend.keyframe import KEYFRAME_TTL_HOURS
             db = get_client()[get_db_name()]
             try:
                 uid = ObjectId(user_key)
             except Exception:
                 return False
-            # EVERY recent put-down of this item, not just the newest one.
-            #
-            # This asked for the single latest row by capture time, and frames
-            # are not processed in the order they were captured. At 01:23:07 a
-            # re-run of the 01:22:52 frame asked this question; the newest row
-            # was the 01:23:06 capture, by then at (697,539) because the phone
-            # had been moved, so the overlap was nil and the duplicate passed --
-            # while its own twin at (836,542) sat one row further back. Reading
-            # the window instead of its newest member is what makes the check
-            # independent of processing order.
-            now = datetime.now(timezone.utc)
-            cutoff = now - timedelta(seconds=ITEM_DEDUP_SECONDS)
-            prev = db.eventlogs.find(
-                {"user_id": uid, "event_type": "object", "keyframe_id": {"$ne": None},
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=KEYFRAME_TTL_HOURS)
+            prev = db.eventlogs.find_one(
+                {"user_id": uid, "event_type": "object",
+                 "keyframe_id": {"$ne": None},
                  "timestamp": {"$gte": cutoff},
                  "details.items": {"$elemMatch": {
-                     "enrolled_item_id": str(iid), "placement": "placed"}}},
-                {"details.items": 1, "timestamp": 1}).sort("timestamp", -1).limit(
-                    SAME_SPOT_LOOKBACK)
-            for row in prev:
-                age = (now - row["timestamp"].replace(
-                    tzinfo=row["timestamp"].tzinfo or timezone.utc)).total_seconds()
-                for it in (row.get("details", {}) or {}).get("items") or []:
-                    if str(it.get("enrolled_item_id")) != str(iid):
-                        continue
-                    if it.get("placement") != "placed" or not it.get("bbox"):
-                        continue
-                    o = self._box_iou(box, it["bbox"])
-                    same = o >= SAME_SPOT_IOU or (
-                        o >= SAME_SPOT_DRIFT_IOU and age <= SAME_SPOT_DRIFT_SECONDS)
-                    if same:
-                        why = ("the same box" if o >= SAME_SPOT_IOU
-                               else f"the same box give or take drift, {age:.0f}s later")
-                        print(f"[Items] {det.get('matched_item', det.get('name'))} is in {why} "
-                              f"(overlap {o:.2f}); keeping the frame already stored rather than "
-                              f"another of the same place")
-                        return True
+                     "enrolled_item_id": str(iid),
+                     "scene": scene}}},
+                {"_id": 1})
+            if prev:
+                print(f"[Items] {det.get('matched_item', det.get('name'))} was already "
+                      f"recorded in this sighting; keeping the frame already stored "
+                      f"rather than another of the same place")
+                return True
         except Exception as e:
-            print(f"[Items] same-spot check skipped: {e}")
+            print(f"[Items] same-sighting check skipped: {e}")
         return False
 
     def _touch_item_visibility(self, user_key, item_identity, placement):
@@ -2733,16 +2785,6 @@ class DailyItemIndexer:
         cache[user_id_str] = (now, result)
         return result
 
-    @staticmethod
-    def _box_iou(a: dict, b: dict) -> float:
-        ox = max(0, min(a["x2"], b["x2"]) - max(a["x1"], b["x1"]))
-        oy = max(0, min(a["y2"], b["y2"]) - max(a["y1"], b["y1"]))
-        inter = ox * oy
-        aa = max(0, a["x2"] - a["x1"]) * max(0, a["y2"] - a["y1"])
-        ab = max(0, b["x2"] - b["x1"]) * max(0, b["y2"] - b["y1"])
-        union = aa + ab - inter
-        return inter / float(union) if union > 0 else 0.0
-
     def _hand_boxes(self, image) -> list[dict] | None:
         """The wearer's hand boxes in this frame, or None if unavailable.
 
@@ -3189,7 +3231,27 @@ class DailyItemIndexer:
         except Exception:
             pass
 
-        ts = time.time()
+        # When the frame was TAKEN, not when Tier-2 got round to it.
+        #
+        # A session's duration is a claim about the wearer -- "you were in the
+        # kitchen for twelve minutes" -- so it has to be measured on the clock
+        # the wearer lived on. This was time.time(), the moment the indexing
+        # worker picked the frame up, which is a different clock entirely: it
+        # runs behind by whatever the queue depth happens to be, and that
+        # varies from under a second to the 90 s cap. Durations measured on it
+        # are stretched or squashed by load, which is both wrong and unstable
+        # between runs.
+        #
+        # It also loses real sessions outright. On 3 December 2026 the bedroom
+        # was recognised at 01:23:09 and again at 01:23:18 and then not again,
+        # so the session closed at its last confirmed frame with a duration of
+        # 9 seconds -- against MIN_SESSION_SECONDS, which is 10. Nine seconds
+        # of a nine-second visit is right; what is not right is that the number
+        # depended on when a worker thread happened to run.
+        #
+        # _captured_epoch falls back to now when the metadata carries no
+        # timestamp, so this is never worse than what it replaces.
+        ts = self._captured_epoch(metadata)
         session = tracker.observe(room, all_detections, ts,
                                   keyframe_id=keyframe_id, score=score)
         if session:

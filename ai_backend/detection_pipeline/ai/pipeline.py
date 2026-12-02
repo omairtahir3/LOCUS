@@ -362,6 +362,56 @@ class MedicationDetectionPipeline:
         except Exception as e:
             print(f"[Pipeline] [DB-Log] Heartbeat failed: {e}")
 
+    def _log_camera_transition(self, online: bool, down_seconds: float | None = None,
+                               reason: str = ""):
+        """Record the camera going away and coming back.
+
+        The heartbeat above proves the camera was running. Nothing proved it
+        had STOPPED, so an outage looked exactly like a quiet stretch: the
+        heartbeats simply stopped arriving and started again later.
+
+        On 3 December 2026 the stream dropped at 01:26 and returned at 01:33 --
+        434 seconds, during which a scheduled dose came and went. Not one row
+        in the database says so. Reconstructing it afterwards meant diffing
+        heartbeat timestamps looking for a gap, and a gap is ambiguous: the
+        pipeline being torn down between medication windows leaves the same
+        hole as a camera falling off the network.
+
+        Written on the TRANSITION only, not per retry, so a camera that is
+        unplugged overnight costs two rows rather than one every five seconds.
+        """
+        if not self.user_id:
+            return
+        try:
+            from bson import ObjectId
+            db = get_client()[get_db_name()]
+            ts_now = datetime.utcnow()
+            details = {
+                "action": "camera_online" if online else "camera_offline",
+                "description": ("Camera reconnected" if online else "Camera stopped responding"),
+            }
+            if reason:
+                details["reason"] = reason
+            if online and down_seconds is not None:
+                details["down_seconds"] = round(float(down_seconds), 1)
+                details["description"] = (
+                    f"Camera reconnected after {round(float(down_seconds))}s offline")
+            doc = {
+                "user_id": ObjectId(str(self.user_id)),
+                "event_type": "activity",
+                "timestamp": ts_now,
+                "confidence": 1.0,
+                "details": details,
+                "keyframe_id": None,
+                "createdAt": ts_now,
+                "updatedAt": ts_now,
+            }
+            self._attach_latest_location(db, doc, ts_now)
+            db.eventlogs.insert_one(doc)
+            print(f"[Pipeline] [DB-Log] {details['description']}")
+        except Exception as e:
+            print(f"[Pipeline] [DB-Log] Camera transition failed: {e}")
+
     # Kinds that already have an event of their own carrying this same frame:
     # a dose writes medication_intake, a face writes social_interaction, an
     # activity writes activity_session. Writing a frame-level record for them
@@ -2524,7 +2574,14 @@ class MedicationDetectionPipeline:
                 ret, frame = cap.read()
                 if not ret:
                     # Stream dropped — always reconnect regardless of frame count
+                    was_online = self.camera_online
                     self.camera_online = False
+                    # On the edge only. The loop below retries every 5 s and a
+                    # row per retry would bury the thing worth reading.
+                    if was_online:
+                        self._camera_down_since = time.time()
+                        self._log_camera_transition(
+                            False, reason=f"stream read failed after {frame_count} frames")
                     if frame_count == 0:
                         if not getattr(self, '_offline_logged', False):
                             print(f"[Pipeline] ⚠ Camera offline ({source}). Waiting for stream...")
@@ -2545,6 +2602,13 @@ class MedicationDetectionPipeline:
                 else:
                     was_offline = not self.camera_online
                     self.camera_online = True
+                    if was_offline and frame_count:
+                        # frame_count guards the first successful read of a run:
+                        # starting up is not "coming back".
+                        _down = getattr(self, "_camera_down_since", None)
+                        self._log_camera_transition(
+                            True, down_seconds=(time.time() - _down) if _down else None)
+                        self._camera_down_since = None
                     # The audio rides on the same stream as the frames, so a
                     # stream that just came back is the moment to ask for it
                     # again. Without this the swap happened once at startup
@@ -2773,10 +2837,23 @@ class MedicationDetectionPipeline:
                                 # nothing behind it to open.
                                 if _will_log:
                                     try:
+                                        # The Phase 1 frame, not whichever
+                                        # frame happens to be sharpest. This is
+                                        # the one the detector saw the pill in,
+                                        # and it is the picture the wearer is
+                                        # shown when asked "did you take this?".
+                                        # Answering that question with the
+                                        # stillest frame in the window means
+                                        # answering it with a photograph of
+                                        # nothing happening.
+                                        _p1 = next((e for e in evidence
+                                                    if e.get("phase_role") == "phase1_pill_visible"), None)
                                         self.extractor.capture_event(
                                             "medication", label="Medication taken",
                                             confidence=confidence,
-                                            extra={"classification": classification})
+                                            extra={"classification": classification},
+                                            frame=(_p1 or {}).get("frame"),
+                                            frame_timestamp=(_p1 or {}).get("timestamp"))
                                     except Exception as _e:
                                         print(f"[Pipeline] medication capture failed: {_e}")
 

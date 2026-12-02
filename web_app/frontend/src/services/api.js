@@ -186,7 +186,7 @@ export const detectionAPI = {
   // Omit it for the full-size viewer. Supported: 160, 240, 480.
   getKeyframeImage:  (id, width) => withFrameToken(`${API_BASE}/detection/keyframes/${id}/image${width ? `?w=${width}` : ''}`),
   getMedicationFrames:       (params) => api.get('/detection/medication_frames', { params }),
-  getMedicationFrameImage:  (id) => withFrameToken(`${API_BASE}/detection/medication_frames/${id}/image`),
+  getMedicationFrameImage:  (id, width) => withFrameToken(`${API_BASE}/detection/medication_frames/${id}/image${width ? `?w=${width}` : ''}`),
 };
 
 // ── Normal User API (Node.js backend) ─────────────────────────────────────────

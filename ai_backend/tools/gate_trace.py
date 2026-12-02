@@ -228,9 +228,10 @@ for r in rows:
 print(f"  {len(rows)} object event(s) written")
 print(f"  placements: {dict(place)}")
 print(f"  {framed} carry a keyframe_id and so appear in Memory Search")
-print(f"  ITEM_DEDUP_SECONDS={II.ITEM_DEDUP_SECONDS:.0f}s (placed) / "
-      f"{II.ITEM_HELD_DEDUP_SECONDS:.0f}s (in_hand) -- one memory per place, "
-      f"not one per frame")
+print(f"  a placed sighting is one memory per sighting -- no window at all; it "
+      f"ends when the item is carried elsewhere (a hand, or a new room "
+      f"session). in_hand rows are rate limited to "
+      f"{II.ITEM_HELD_DEDUP_SECONDS:.0f}s and carry no frame.")
 print()
 print("  Only 'placed' and 'unknown' mint a keyframe. An in_hand sighting is")
 print("  recorded without a picture by design, and is hidden from Memory Search.")

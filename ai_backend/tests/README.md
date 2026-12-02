@@ -1,5 +1,34 @@
 # AI backend tests
 
+## Check your interpreter first
+
+The suite needs `torch`, `torchvision`, `ultralytics`, `timm` and `insightface`.
+The repository's `.venv` is Python 3.12 and **does not have them**; they live in
+a separate Python 3.11 install. One line tells you which one you are on:
+
+```
+python -c "import torch, ultralytics, insightface, timm; print('ok')"
+```
+
+If that prints anything other than `ok`, you are on the wrong interpreter and
+**seven suites will fail to import** — which looks exactly like a broken project
+and is not one. On this machine the working interpreter is:
+
+```
+C:\Users\dell\AppData\Local\Programs\Python\Python311\python.exe
+```
+
+There is no `py` launcher installed, so `py -3.11` will not work. Use the full
+path, or put that directory first on `PATH`. For the record, under the right
+interpreter the full suite is **36 suites, 762 assertions, 0 failed** in about
+300 s; under `.venv` it reports 7 suites that cannot import at all.
+
+The same trap applies to running the pipeline itself: every one of those imports
+is lazy, inside the function that needs it, so on the wrong interpreter the
+pipeline **starts normally and silently detects nothing**.
+
+## Running them
+
 Run them all:
 
 ```
@@ -11,6 +40,18 @@ or one at a time — each is a standalone script:
 ```
 python ai_backend/tests/moved_item_test.py
 ```
+
+Two of the suites are Node, under `web_app/backend/tests/`, reached through
+`node_backend_test.py` so one command still covers the whole project. To run
+those alone, from `web_app/backend`:
+
+```
+node --test tests/outdoor_test.js tests/routine_test.js
+```
+
+They need only `node` — no Python, and no test framework was added. The
+directory form (`node --test tests/`) is not resolved correctly in this
+environment, so name the files.
 
 No pytest, no fixtures, no conftest. Every suite prints `N passed, M failed`
 and exits non-zero on failure, and is meant to be read top to bottom as an
@@ -41,6 +82,22 @@ audio block reads it. It was not. Every session printed `Audio capture
 disabled: AttributeError: ... has no attribute 'user_id'` and transcription had
 never once run — exactly the kind of thing the lost suite would have caught the
 day it broke.
+
+## One suite is about an incident rather than a component
+
+`incident_dec3_test.py` pins the five faults of 3 December 2026 — a dose
+detected at 0.808 and rejected because the picture shown with it was the
+stillest frame in the window; a bedroom session lost to a duration measured on
+the wrong clock; a 434-second camera outage that left no row anywhere; nothing
+written to a log file; and a dashboard that crawled whenever the camera ran,
+because every handler serving frames was `async def` with nothing to await.
+
+It is organised by fault, not by module, so it reaches across Python, the Node
+proxy and the React pages. Several of its assertions read source rather than
+behaviour, which is weaker — they are there because the failures were all
+single edits away from returning, and a regex over the file is better than
+nothing at all guarding them. Where behaviour could be exercised directly
+(the tee, the session tracker, the thumbnail lock) it is.
 
 ## The thing to understand before trusting a green run
 

@@ -69,7 +69,11 @@ router.get('/memory-search', auth, async (req, res) => {
       // still leaves the person something to look at. A whole eight-minute
       // recording in the wearer's own bedroom produced no memory at all
       // because every frame it saved was filed as a raw motion burst.
-      'details.action': { $nin: ['scene_change', 'camera_heartbeat'] },
+      'details.action': { $nin: ['scene_change', 'camera_heartbeat',
+        // Camera transitions are bookkeeping too, and carry no image.
+        // They belong to the Camera Coverage metric, which reports the
+        // downtime, not to a timeline of what the person did.
+        'camera_offline', 'camera_online'] },
       verification_status: { $ne: 'rejected' },
       // An unconfirmed dose is a question, not a memory. A needs_verification
       // detection appeared here as "Panadol, waiting for your confirmation",
@@ -248,6 +252,24 @@ async function buildInsights({ idForms, start, end, items, anomalies, steps, min
     timestamp: { $gte: start, $lt: end },
   });
   const observedMinutes = Math.max(beats * HEARTBEAT_MINUTES, minutesIndoors);
+
+  // ── Outages, so a gap in coverage can be explained rather than guessed ───
+  // A low coverage figure has two very different causes: the camera was not
+  // worn, or the camera kept falling off the network. Those send a caregiver
+  // in opposite directions, and until the pipeline recorded the transition
+  // they were indistinguishable -- the heartbeats simply stopped and started
+  // again. On 3 December 2026 a 434-second outage ran straight through a
+  // scheduled dose and left no row anywhere saying so.
+  const outages = await EventLog.find({
+    user_id: { $in: idForms }, 'details.action': 'camera_online',
+    timestamp: { $gte: start, $lt: end },
+  }).select('details.down_seconds').lean();
+  const downSeconds = outages.reduce(
+    (t, o) => t + (Number(o?.details?.down_seconds) || 0), 0);
+  const outageNote = outages.length
+    ? `, ${outages.length} camera dropout${outages.length === 1 ? '' : 's'}`
+      + (downSeconds >= 60 ? ` totalling ${Math.round(downSeconds / 60)} min` : '')
+    : '';
   // Still null, not 0%, when nothing was observed: 0% asserts the camera was
   // running and saw nothing, and null admits we cannot tell that from off.
   const coverage = observedMinutes > 0 ? pct(observedMinutes, OBSERVABLE_HOURS * 60) : null;
@@ -269,7 +291,8 @@ async function buildInsights({ idForms, start, end, items, anomalies, steps, min
       detail: observedMinutes
         ? `${Math.round(observedMinutes)} minutes observed of about ${OBSERVABLE_HOURS} waking hours`
           + (minutesIndoors > 0 ? `, ${Math.round(minutesIndoors)} in a recognised room` : '')
-        : 'The camera did not record anything for this day' },
+          + outageNote
+        : 'The camera did not record anything for this day' + outageNote },
   ];
 }
 
@@ -337,7 +360,11 @@ router.get('/timeline', auth, async (req, res) => {
       // are once-a-minute liveness bookkeeping with no image. Neither is a
       // timeline entry, and a day holds ~1440 heartbeats, so excluding them
       // here keeps the payload to real events. Coverage counts them separately.
-      'details.action': { $nin: ['scene_change', 'camera_heartbeat'] },
+      'details.action': { $nin: ['scene_change', 'camera_heartbeat',
+        // Camera transitions are bookkeeping too, and carry no image.
+        // They belong to the Camera Coverage metric, which reports the
+        // downtime, not to a timeline of what the person did.
+        'camera_offline', 'camera_online'] },
     }).populate('person_id', 'person_name relationship_type').sort({ timestamp: 1 }).lean();
 
     const RoutineFinding = require('../models/RoutineFinding');

@@ -4,7 +4,7 @@
   "pythonVersion": "3.12",
   "pythonPlatform": "Windows",
   "extraPaths": [
-    "detection_pipeline",
+    "ai_backend/detection_pipeline",
     ".venv/Lib/site-packages"
   ]
 }

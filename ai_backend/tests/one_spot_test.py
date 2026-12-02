@@ -1,130 +1,178 @@
-"""One place, one frame.
+"""One sighting, one frame.
 
-A belonging resting in one spot kept several frames of that spot: 01:05:35, :40
-and :54 all stored the phone at the identical box (377,518)-(519,600), and
-02:28:36 and :37 stored two more a second apart. The window gate could not stop
-it: it keys on time.monotonic() inside the worker, which is PROCESSING time,
-while frames are queued and may be handled far apart, in a process that has since
-been replaced and lost the state with it.
+A belonging resting in one spot kept several frames of that spot. The old rule
+compared BOUNDING BOXES to decide whether it had moved, and this camera is worn
+on the head: turning to look at something moves every box in frame. Measured on
+the 3 December 2026 run, one phone on one surface produced six stored sightings
+in ninety seconds --
 
-Checked against the real boxes from that session.
+    03:18:45 (737,280)-(828,366)    03:19:42 (673,539)-(759,624)
+    03:18:53 (413,545)-(490,613)    03:20:12 (469,540)-(553,607)
+    03:19:39 (441,468)-(525,537)    03:20:14 (444,429)-(521,505)
+
+-- each with a full-resolution frame, every one of which was byte-for-byte the
+scene_change frame of the same second. The phone did not move five times.
+
+A sighting now ends for two reasons only: the item was picked up and put down
+again, or the wearer is in a different room session. This file checks the
+second of those, and the database-backed half of it that survives the worker
+being replaced mid-sighting. The hand rule is in moved_item_rule_test.py.
 """
-import sys, os
-DP = r'C:\Users\dell\Desktop\LOCUS\ai_backend\detection_pipeline'
-os.chdir(DP); sys.path.insert(0, DP)
-sys.path.insert(0, r'C:\Users\dell\Desktop\LOCUS\ai_backend')
+import os
+import sys
 import inspect
 from datetime import datetime, timezone, timedelta
-import ai.item_indexer as II
-from ai.item_indexer import (DailyItemIndexer, SAME_SPOT_IOU, SAME_SPOT_DRIFT_IOU,
-                             SAME_SPOT_DRIFT_SECONDS, ITEM_DEDUP_SECONDS)
+
+DP = r'C:\Users\dell\Desktop\LOCUS\ai_backend\detection_pipeline'
+os.chdir(DP)
+sys.path.insert(0, DP)
+sys.path.insert(0, r'C:\Users\dell\Desktop\LOCUS\ai_backend')
+import ai.item_indexer as II                                   # noqa: E402
+from ai.item_indexer import DailyItemIndexer                   # noqa: E402
+from keyframe_backend.keyframe import KEYFRAME_TTL_HOURS       # noqa: E402
 
 PASS = FAIL = 0
+
+
 def check(l, c, d=""):
     global PASS, FAIL
     print(f"  {'PASS' if c else '*** FAIL ***'}  {l}" + (f" -> {d}" if d else ""))
-    if c: PASS += 1
-    else: FAIL += 1
+    if c:
+        PASS += 1
+    else:
+        FAIL += 1
 
+
+# No __init__: constructing one loads a YOLO model and starts a worker thread.
 idx = DailyItemIndexer.__new__(DailyItemIndexer)
-B = lambda x1, y1, x2, y2: {"x1": x1, "y1": y1, "x2": x2, "y2": y2}
+UID = "6a6e439595ff22c2e2f91416"
+SCENE = "7b1f0c8e4a2d4f1b9c3e5a6d7f8b9c0d"
 
-print(f"same spot if overlap >= {SAME_SPOT_IOU}, or >= {SAME_SPOT_DRIFT_IOU} within {SAME_SPOT_DRIFT_SECONDS:.0f}s\n")
 
-def same_spot(a, b, gap_s):
-    o = idx._box_iou(a, b)
-    return (o >= SAME_SPOT_IOU or (o >= SAME_SPOT_DRIFT_IOU and gap_s <= SAME_SPOT_DRIFT_SECONDS)), o
+def det(scene=SCENE, iid="phone"):
+    return {"enrolled_item_id": iid, "scene": scene,
+            "matched_item": "Phone", "name": "Phone"}
 
-print("1. every put-down pair from the real session, with its real gap")
-pairs = [
-    ("resting on the desk, 5s later",      B(377,518,519,600), B(377,518,519,600),    5, True),
-    ("resting on the desk, 14s later",     B(377,518,519,600), B(377,518,519,600),   14, True),
-    ("resting on the desk, 28s later",     B(377,518,519,600), B(377,518,519,600),   28, True),
-    ("two frames 1s apart, camera drift",  B(918,515,1062,666), B(866,516,994,634),   1, True),
-    ("desk -> elsewhere, 26 min later",    B(377,518,519,600), B(398,472,559,578), 1593, False),
-    ("a genuinely different place",        B(398,472,559,578), B(922,352,1171,464),1831, False),
-    ("another different place",            B(922,352,1171,464), B(793,550,928,633), 144, False),
-]
-for label, a, b, gap, want in pairs:
-    got, o = same_spot(a, b, gap)
-    check(f"   {label:34s} overlap {o:.3f} gap {gap:>4}s",
-          got == want, "same spot" if got else "new place")
-print("     overlap alone could not do this: a repeat scored 0.322 and a move 0.338")
-print("\n2. the database lookup, with a stub")
-# The stub answers find(), because that is what the code asks.
-#
-# It used to offer find_one() alone, from when this check read the single
-# newest row. The code now reads the whole window and sorts it, for a reason
-# written down beside the query: frames are not processed in the order they
-# were captured, so the newest row is not reliably the relevant one. The stub
-# did not follow, so every call fell into the code's own except branch, printed
-# "same-spot check skipped" and returned False -- and the suite reported a
-# broken deduplicator when what was broken was the stand-in for the database.
-#
-# A cursor is the part that matters: find() has to return something that takes
-# .sort() and .limit() and then iterates, or the shape of the real query is
-# not being exercised at all.
-class Cursor:
-    def __init__(s, rows): s.rows = rows
-    def sort(s, *a, **k): return s
-    def limit(s, n): return Cursor(s.rows[:n])
-    def __iter__(s): return iter(s.rows)
-class Coll:
-    def __init__(s, doc): s.doc = doc
-    def find_one(s, *a, **k): return s.doc
-    def find(s, q=None, *a, **k):
-        # Honour the time window, because the code delegates it.
-        #
-        # The window is enforced by the query -- timestamp $gte cutoff -- and
-        # the loop afterwards uses age only for the drift allowance. That is
-        # the right split: a database is better at "rows newer than this" than
-        # a Python loop is. But it means a stub that returns every row it
-        # holds, whatever the filter said, asks the code to re-implement a
-        # filter it deliberately pushed down, and an old row then looks like a
-        # deduplicator that never forgets.
-        rows = [s.doc] if s.doc else []
-        gte = ((q or {}).get("timestamp") or {}).get("$gte")
-        if gte is not None:
-            rows = [r for r in rows if r["timestamp"] >= gte]
-        return Cursor(rows)
-class DB:
-    def __init__(s, doc): s.eventlogs = Coll(doc)
-    def __getitem__(s, _): return s
-def stub(box, age_s):
-    II.get_client = lambda: DB({
-        "timestamp": datetime.now(timezone.utc) - timedelta(seconds=age_s),
-        "details": {"items": [{"enrolled_item_id": "phone", "placement": "placed", "bbox": box}]},
-    })
+
+def plant(scene, age_hours=0.0):
+    """One stored sighting of the phone, in `scene`, that old."""
+    row = {"_id": "x", "timestamp": datetime.now(timezone.utc) - timedelta(hours=age_hours),
+           "details": {"items": [{"enrolled_item_id": "phone", "scene": scene}]}}
+
+    class _Col:
+        @staticmethod
+        def find_one(q, *a, **k):
+            # Honour what the query actually filters on, so this tests the
+            # query rather than merely the call. A stub that ignored
+            # enrolled_item_id would pass this file while the real code
+            # suppressed every belonging on the strength of any other one.
+            el = q["details.items"]["$elemMatch"]
+            stored = row["details"]["items"][0]
+            if el.get("scene") != stored["scene"]:
+                return None
+            if str(el.get("enrolled_item_id")) != str(stored["enrolled_item_id"]):
+                return None
+            if row["timestamp"] < q["timestamp"]["$gte"]:
+                return None
+            return {"_id": "x"}
+
+    class _DB:
+        eventlogs = _Col()
+
+        def __getitem__(self, _):
+            return self
+
+    II.get_client = lambda: _DB()
     II.get_db_name = lambda: "locusDB"
 
-UID = "6a6e439595ff22c2e2f91416"
-det = lambda box: {"enrolled_item_id": "phone", "bbox": box, "matched_item": "Phone", "name": "Phone"}
 
-stub(B(377,518,519,600), 30)
-check("the same spot 30 s later is suppressed", idx._already_have_this_spot(UID, det(B(377,518,519,600))) is True)
-stub(B(377,518,519,600), 30)
-check("a different place is NOT suppressed", idx._already_have_this_spot(UID, det(B(922,352,1171,464))) is False)
+print("1. the same belonging in the same sighting is one memory")
+plant(SCENE)
+check("a second sighting in the same scene is suppressed",
+      idx._already_have_this_scene(UID, det()) is True,
+      "however many frames see it, and however long it sits there")
 
-print("\n3. the same shelf tomorrow is a new memory")
-stub(B(377,518,519,600), ITEM_DEDUP_SECONDS + 60)
-check("beyond the window, the same spot is recorded again",
-      idx._already_have_this_spot(UID, det(B(377,518,519,600))) is False,
-      f"older than {ITEM_DEDUP_SECONDS:.0f}s")
+plant(SCENE)
+check("the same belonging in a DIFFERENT scene is not",
+      idx._already_have_this_scene(UID, det(scene="a-different-session")) is False,
+      "a new room session is a new sighting")
 
-print("\n4. it never blocks on missing or broken data")
-stub(B(377,518,519,600), 30)
-check("no enrolled id -> not suppressed", idx._already_have_this_spot(UID, {"bbox": B(1,1,2,2)}) is False)
-check("no bbox -> not suppressed", idx._already_have_this_spot(UID, {"enrolled_item_id": "phone"}) is False)
+plant(SCENE)
+check("a different belonging in the same scene is not",
+      idx._already_have_this_scene(UID, det(iid="keys")) is False,
+      "the question is per belonging")
+
+
+print()
+print("2. there is no fifteen-minute window any more")
+plant(SCENE, age_hours=0.5)
+check("half an hour later, still the same sighting",
+      idx._already_have_this_scene(UID, det()) is True,
+      "the old rule admitted this purely because 15 minutes had passed")
+plant(SCENE, age_hours=4)
+check("four hours later, still the same sighting",
+      idx._already_have_this_scene(UID, det()) is True,
+      "a thing that has not moved is not news, whatever the clock says")
+
+# The only bound is the frame's own lifetime: the claim is "there is already a
+# stored frame of this", and once retention has taken it there is not.
+plant(SCENE, age_hours=KEYFRAME_TTL_HOURS + 1)
+check("past the frame's own retention, it is recorded again",
+      idx._already_have_this_scene(UID, det()) is False,
+      f"the stored frame is gone after {KEYFRAME_TTL_HOURS}h, so there is "
+      f"nothing left to keep instead")
+
+
+print()
+print("3. which visit a sighting belongs to")
+
+
+class _Tracker:
+    def __init__(self, sid):
+        self._session_id = sid
+
+
+idx._scene_trackers = {UID: _Tracker("session-abc")}
+check("an open room session names the sighting",
+      idx._scene_key(UID) == "session-abc",
+      "the session id, not the room NAME: two visits to one kitchen are two "
+      "sightings of whatever was left there")
+
+idx._scene_trackers = {UID: _Tracker(None)}
+check("a closed session falls back to 'nowhere'",
+      idx._scene_key(UID) == "nowhere")
+idx._scene_trackers = {}
+check("so does no tracker at all",
+      idx._scene_key(UID) == "nowhere",
+      "most frames on this wearer's camera recognise no room; an unrecognised "
+      "stretch is ONE sighting, which is the conservative answer")
+
+
+print()
+print("4. it never blocks on missing or broken data")
+plant(SCENE)
+check("no enrolled id -> not suppressed",
+      idx._already_have_this_scene(UID, {"scene": SCENE}) is False)
+check("no scene -> not suppressed",
+      idx._already_have_this_scene(UID, {"enrolled_item_id": "phone"}) is False)
 II.get_client = lambda: (_ for _ in ()).throw(RuntimeError("db down"))
 check("database unreachable -> not suppressed, the frame is kept",
-      idx._already_have_this_spot(UID, det(B(377,518,519,600))) is False)
+      idx._already_have_this_scene(UID, det()) is False)
 print("     a duplicate picture is a smaller harm than losing where something was left")
 
-print("\n5. it is wired into the storage decision")
+
+print()
+print("5. it is wired into the storage decision")
 src = inspect.getsource(DailyItemIndexer._process_keyframe_task)
-check("placed detections are filtered through it", "_already_have_this_spot" in src)
-i = src.index("_already_have_this_spot")
-check("and that happens BEFORE a keyframe id is minted", src.index("uuid.uuid4()") > i)
+check("placed detections are filtered through it",
+      "_already_have_this_scene" in src)
+check("a carry skips it",
+      "d.get(\"new_place\") or not self._already_have_this_scene" in src,
+      "otherwise the earlier sighting in this room would suppress the very "
+      "move that makes it news")
+check("and the frame decision comes after",
+      src.index("_already_have_this_scene") < src.index("item_keyframe_id"),
+      "nothing is written for a sighting that was filtered out")
 
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

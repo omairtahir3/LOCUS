@@ -19,6 +19,12 @@ if os.path.exists(_env_path):
                 _key, _, _val = _line.partition("=")
                 os.environ.setdefault(_key.strip(), _val.strip())
 
+# ── Write down what this process says ─────────────────────────────────────
+# Before the routers are imported, so their import-time output is captured
+# too. See run_log.py for why this is a tee rather than a logging conversion.
+import run_log
+_log_path = run_log.install()
+
 from database import connect_db, close_db, get_settings
 from routes.auth import router as auth_router
 from routes.medication import router as medication_router
@@ -43,6 +49,8 @@ async def lifespan(app: FastAPI):
     #
     # CAMERA_SOURCE in .env is used as a fallback when a user has no
     # camera_stream_url in their profile.
+    if _log_path:
+        print(f"[Startup] Writing this run's output to {_log_path}")
     print("[Startup] Dynamic multi-user pipeline architecture active")
     print(f"[Startup] Default camera fallback: {os.environ.get('CAMERA_SOURCE', '0')}")
 

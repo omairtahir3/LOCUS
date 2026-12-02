@@ -135,7 +135,7 @@ function Interaction({ e, subjectId }) {
         {e.keyframe_id && (
           <figure className="ix-thumb">
             <img
-              src={detectionAPI.getKeyframeImage(e.keyframe_id)}
+              src={detectionAPI.getKeyframeImage(e.keyframe_id, 480)}
               alt={`The moment this was recorded, ${formatClockTime(e.timestamp)}`}
               loading="lazy"
               onError={(ev) => {

@@ -79,3 +79,37 @@ LOCUS is a comprehensive, AI-powered ambient intelligence ecosystem designed to 
 3. **MediaMTX:** `cd ai_backend/detection_pipeline/mediamtx && ./mediamtx.exe`
 4. **AI Backend:** `cd ai_backend/detection_pipeline && pip install -r requirements.txt && uvicorn main:app --reload`
 5. **Mobile App:** `cd mobile_app && flutter run`
+
+### Which Python
+
+The pipeline needs `torch`, `torchvision`, `ultralytics`, `timm` and
+`insightface`. They are listed in `requirements.txt`, but the repository's
+`.venv` is Python 3.12 and **does not have them installed** — they live in a
+separate Python 3.11 install. Check before running anything:
+
+```
+python -c "import torch, ultralytics, insightface, timm; print('ok')"
+```
+
+Anything other than `ok` means the wrong interpreter. This fails quietly rather
+than loudly: all five imports are lazy, inside the function that needs them, so
+the pipeline **starts normally and then detects nothing**, and seven test suites
+fail to import. On this machine the working interpreter is
+`C:\Users\dell\AppData\Local\Programs\Python\Python311\python.exe` — there is no
+`py` launcher installed, so `py -3.11` will not work.
+
+### Where the logs go
+
+The AI backend tees its own stdout and stderr to
+`ai_backend/detection_pipeline/logs/pipeline-YYYY-MM-DD.log`, one file per day,
+however it was started. Nothing needs to be redirected on the command line.
+
+This is where to look first when a detection did not happen: the item indexer
+reports how many frames it dropped and why, the scene classifier reports the
+room it named and the objects it saw, the batch analyser reports a per-frame
+pill confidence, and the keyframe extractor reports which frame it chose out of
+how many. Set `LOCUS_LOG=0` to turn it off, or `LOCUS_LOG_DIR` to put it
+somewhere else.
+
+See [`ai_backend/tests/README.md`](ai_backend/tests/README.md) for running the
+test suite.
