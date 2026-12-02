@@ -195,7 +195,7 @@ export default function KeyframeAudit() {
   return (
     <div>
       <PageHeader
-        title="Recent frames"
+        title="Live feed"
         description="Captured frames, medication evidence and unnamed faces"
         actions={<>
           <div className="kf-filters">

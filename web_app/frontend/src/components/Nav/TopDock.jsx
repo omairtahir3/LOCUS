@@ -83,7 +83,7 @@ export default function TopDock({ socket }) {
                     <Icon size={17} aria-hidden="true" />
                     <span className="dock-label">{label}</span>
                     {/* The count of faces waiting to be named, on the
-                        Recent keyframes item. Announced rather than left to
+                        Live feed item. Announced rather than left to
                         a coloured dot, which says nothing to a screen
                         reader and nothing about how many. */}
                     {badge === 'faces' && faces > 0 && (

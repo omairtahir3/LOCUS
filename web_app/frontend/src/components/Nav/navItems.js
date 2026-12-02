@@ -45,7 +45,7 @@ export const WEARER_ITEMS = [
   // palette and the More sheet still find them by name.
   { to: '/memory-search',  label: 'Memory',     icon: Search,        primary: true },
   { to: '/my-medications', label: 'Medication', icon: Pill,          primary: true },
-  { to: '/keyframes',      label: 'Recent keyframes', icon: Images,   badge: 'faces' },
+  { to: '/keyframes',      label: 'Live feed',  icon: Images,        badge: 'faces' },
 ];
 
 export const CAREGIVER_ITEMS = [
@@ -67,7 +67,7 @@ export const CAREGIVER_ITEMS = [
   // are they, and did they take it -- where an alert is something that
   // arrives rather than something you go looking for.
   { to: '/medications',    label: 'Medication', icon: Pill,          primary: true },
-  { to: '/keyframes',      label: 'Recent keyframes', icon: Images,   badge: 'faces' },
+  { to: '/keyframes',      label: 'Live feed',  icon: Images,        badge: 'faces' },
 ];
 
 export const isCaregiver = (user) =>
