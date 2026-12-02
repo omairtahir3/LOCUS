@@ -17,8 +17,10 @@ import {
  * ADVERTISED, never what is permitted.
  *
  * Settings is deliberately absent. It lives in the profile menu, where an
- * account-level destination belongs, which also keeps the dock to seven items
- * and under its own width budget.
+ * account-level destination belongs, which keeps the dock inside its width
+ * budget: seven items for a caregiver, eight for a wearer. Alerts is absent
+ * from the caregiver dock for a different reason -- the bell in the top bar's
+ * right-hand group is the same destination, on screen at every width.
  */
 
 // `primary` marks the four that survive into the bottom tab bar under 900px.
@@ -26,6 +28,14 @@ import {
 export const WEARER_ITEMS = [
   { to: '/my-dashboard',   label: 'Today',      icon: Home,          primary: true, end: true },
   { to: '/routine',        label: 'Routine',    icon: CalendarClock },
+  // The wearer had no way to reach their own feed from the dock, while the
+  // Today card linked straight to it: "Full feed" was the only door, so the
+  // whole day's events were reachable only by first landing on Today. The
+  // path is /activity, the SHARED route, not the /my-activity one -- that
+  // route exists in App.jsx and nothing anywhere links to it, and pointing
+  // the dock at it would have split the active state so that arriving from
+  // Today's "Full feed" lit no tab at all.
+  { to: '/activity',       label: 'Activity',   icon: Activity },
   { to: '/belongings',     label: 'Belongings', icon: Package,       primary: true },
   { to: '/relationships',  label: 'People',     icon: Users,         primary: true },
   { to: '/memory-search',  label: 'Memory',     icon: Search },
@@ -38,11 +48,20 @@ export const CAREGIVER_ITEMS = [
   { to: '/dashboard',      label: 'Today',      icon: Home,          primary: true, end: true },
   { to: '/routine',        label: 'Routine',    icon: CalendarClock },
   { to: '/activity',       label: 'Activity',   icon: Activity },
-  { to: '/location',       label: 'Location',   icon: MapPin },
-  // The existing /notifications route, relabelled. "Notifications" names the
-  // delivery mechanism; "Alerts" names what the reader is looking for.
-  { to: '/notifications',  label: 'Alerts',     icon: Bell,          primary: true },
-  { to: '/medications',    label: 'Medication', icon: Pill },
+  { to: '/location',       label: 'Location',   icon: MapPin,        primary: true },
+  // Alerts is NOT a dock item. /notifications is still routed and still
+  // reachable; what it does not need is a second entrance. The bell sits in
+  // the top bar's right-hand group at every width, carries the unread count,
+  // and goes to the same page -- so the dock entry was a duplicate of a
+  // control already on screen beside it, and the only one of the eight that
+  // was.
+  //
+  // Location and Medication take the primary flags it held, because `primary`
+  // decides the bottom tab bar under 900px and dropping Alerts would have
+  // left a caregiver two tabs. They are the two standing questions -- where
+  // are they, and did they take it -- where an alert is something that
+  // arrives rather than something you go looking for.
+  { to: '/medications',    label: 'Medication', icon: Pill,          primary: true },
   { to: '/keyframes',      label: 'Recent keyframes', icon: Images,   badge: 'faces' },
 ];
 
@@ -63,4 +82,11 @@ export const itemsFor = (user) =>
  */
 export const EXTRA_DESTINATIONS = [
   { to: '/settings',  label: 'Settings', icon: Settings, hint: 'Profile, privacy and storage' },
+  // Alerts belongs here now rather than in the caregiver dock. TopDock reads
+  // only itemsFor(), so this does not put it back in the top bar; what it
+  // keeps is the command palette and the More sheet, which are where somebody
+  // goes who is looking for the page by name rather than reacting to the bell.
+  // Listed for both roles because /notifications is a shared route and the
+  // bell is in the top bar for both.
+  { to: '/notifications', label: 'Alerts', icon: Bell, hint: 'Everything the bell has delivered' },
 ];
