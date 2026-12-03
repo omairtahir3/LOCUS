@@ -1103,6 +1103,7 @@ img {
      one. The card is tinted edge to edge now, a little stronger at the top
      left where the light is. */
   background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(180deg, var(--card-band, rgba(94, 234, 212, .40)) 0%,
                             transparent 120px),
     linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
@@ -1151,25 +1152,25 @@ img {
    with, so a page's cards agree with each other and with the same category
    on the Today page. */
 .page-container.tone-day     { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-routine { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-item    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-face    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-talk    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-place   { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 .page-container.tone-dose    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
 
 .card-header {
@@ -2892,31 +2893,31 @@ img {
    washes this replaces were white, whatever the swatch said. Ink on it is
    about 12.5:1, so nothing about legibility changes. */
 .bento-card.tone-day     { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-routine { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-item    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-face    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-talk    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-place   { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 .bento-card.tone-dose    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
+                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
 
@@ -3057,8 +3058,8 @@ img {
      punched holes in it, and "no colour at all" is the thing this whole pass
      is removing. Three levels now: the page, the card deeper than the page,
      and the row lighter than the card. */
-  background: #E8F7F3;
-  border: 1px solid rgba(13, 80, 76, .12);
+  background: #EDF9F6;
+  border: 1px solid rgba(13, 80, 76, .14);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3474,7 +3475,13 @@ img {
    stops now come from the card's own category instead of being mint for
    everything. */
 .bento-card {
+  /* Three layers: a soft wave texture, the band at the top edge, then the
+     body. The texture is the same idea as the topographic lines on the page
+     ground and the landing page -- it gives a large flat card something to
+     catch the light on, at an opacity low enough that nothing sitting on it
+     has to compete. Inline as a data URI: no asset to ship and no request. */
   background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(180deg, var(--card-band, rgba(153, 246, 228, .42)) 0%,
                             transparent 150px),
     linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
@@ -3518,8 +3525,17 @@ img {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .mem-search {
-  background: var(--surface);
-  border: var(--rule);
+  /* The same card it sits among. It was var(--surface) with a hairline rule,
+     which on the Memory page made the one panel you actually type into the
+     palest thing on screen. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--card-band, rgba(45, 212, 191, .55)) 0%,
+                            transparent 120px),
+    linear-gradient(178deg, var(--card-top, #CDEDE6) 0%,
+                            var(--card-mid, #B6E3D9) 55%,
+                            var(--card-bottom, #9FD8CB) 100%);
+  border: 1px solid var(--card-edge, rgba(13, 148, 136, .30));
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
   padding: 16px 18px;
