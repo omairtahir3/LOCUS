@@ -1098,9 +1098,11 @@ img {
      one. The card is tinted edge to edge now, a little stronger at the top
      left where the light is. */
   background:
-    linear-gradient(168deg, var(--card-tint, rgba(15, 118, 110, .10)) 0%,
-                            var(--card-tint-2, rgba(15, 118, 110, .035)) 100%),
-    var(--surface);
+    linear-gradient(180deg, var(--card-band, rgba(94, 234, 212, .40)) 0%,
+                            transparent 120px),
+    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
+                            var(--card-mid, #F1F8F6) 42%,
+                            var(--card-bottom, #E6F2EE) 100%);
   border: 1px solid var(--card-edge, rgba(15, 118, 110, .13));
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1143,19 +1145,19 @@ img {
    wash, the resting edge, the hover edge and the colour its shadow is tinted
    with, so a page's cards agree with each other and with the same category
    on the Today page. */
-.page-container.tone-day     { --card-tint: rgba(15, 118, 110, .11); --card-tint-2: rgba(15, 118, 110, .035);  --card-edge: rgba(15, 118, 110, .13);
+.page-container.tone-day     { --card-band: rgba(94, 234, 212, .50); --card-top: #FBFEFD; --card-mid: #EFF9F6; --card-bottom: #DDF0EA;  --card-edge: rgba(15, 118, 110, .13);
                                --card-edge-hover: rgba(15, 118, 110, .32); --card-glow: rgba(15, 118, 110, .45); }
-.page-container.tone-routine { --card-tint: rgba(13, 148, 136, .13); --card-tint-2: rgba(94, 234, 212, .06);  --card-edge: rgba(13, 148, 136, .16);
+.page-container.tone-routine { --card-band: rgba(45, 212, 191, .45); --card-top: #FAFEFD; --card-mid: #EAF8F4; --card-bottom: #D8F0E9;  --card-edge: rgba(13, 148, 136, .16);
                                --card-edge-hover: rgba(13, 148, 136, .34); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-item    { --card-tint: rgba(43, 92, 158, .12); --card-tint-2: rgba(43, 92, 158, .04);   --card-edge: rgba(43, 92, 158, .15);
+.page-container.tone-item    { --card-band: rgba(147, 197, 253, .55); --card-top: #FBFCFF; --card-mid: #EDF3FC; --card-bottom: #DCE8F8;   --card-edge: rgba(43, 92, 158, .15);
                                --card-edge-hover: rgba(43, 92, 158, .34); --card-glow: rgba(43, 92, 158, .42); }
-.page-container.tone-face    { --card-tint: rgba(200, 130, 25, .15); --card-tint-2: rgba(233, 162, 59, .05);  --card-edge: rgba(138, 85, 8, .15);
+.page-container.tone-face    { --card-band: rgba(253, 186, 116, .48); --card-top: #FFFDF9; --card-mid: #FBF2E4; --card-bottom: #F6E6CE;  --card-edge: rgba(138, 85, 8, .15);
                                --card-edge-hover: rgba(138, 85, 8, .32);  --card-glow: rgba(138, 85, 8, .38); }
-.page-container.tone-talk    { --card-tint: rgba(122, 58, 140, .11); --card-tint-2: rgba(122, 58, 140, .035); --card-edge: rgba(122, 58, 140, .14);
+.page-container.tone-talk    { --card-band: rgba(216, 180, 254, .45); --card-top: #FDFBFF; --card-mid: #F6EDF9; --card-bottom: #EDE0F4; --card-edge: rgba(122, 58, 140, .14);
                                --card-edge-hover: rgba(122, 58, 140, .32); --card-glow: rgba(122, 58, 140, .38); }
-.page-container.tone-place   { --card-tint: rgba(163, 67, 28, .11); --card-tint-2: rgba(163, 67, 28, .035);  --card-edge: rgba(163, 67, 28, .14);
+.page-container.tone-place   { --card-band: rgba(253, 164, 120, .45); --card-top: #FFFCF9; --card-mid: #FBF0E9; --card-bottom: #F6E2D5;  --card-edge: rgba(163, 67, 28, .14);
                                --card-edge-hover: rgba(163, 67, 28, .32);  --card-glow: rgba(163, 67, 28, .38); }
-.page-container.tone-dose    { --card-tint: rgba(30, 107, 87, .12); --card-tint-2: rgba(30, 107, 87, .04);   --card-edge: rgba(30, 107, 87, .15);
+.page-container.tone-dose    { --card-band: rgba(110, 231, 183, .48); --card-top: #FBFEFC; --card-mid: #ECF8F2; --card-bottom: #DAEFE5;   --card-edge: rgba(30, 107, 87, .15);
                                --card-edge-hover: rgba(30, 107, 87, .34);  --card-glow: rgba(30, 107, 87, .42); }
 
 .card-header {
@@ -2828,10 +2830,19 @@ img {
 .bento-card {
   display: flex;
   flex-direction: column;
+  /* THIRD attempt at this, and the first two were both too timid: 5%, then
+     10%, of a category colour laid over near-white. Over #FFFDF9 on a mint
+     page that is still, to the eye, a white card. "Vague" was the right word
+     for it twice.
+
+     The category colour IS the surface now. tokens.css has had a pastel per
+     category all along -- --lc-cap-*-bg, around #E3EBF6 -- sized to be read
+     as a colour rather than as a tint, and that is what these are. Ink on
+     them stays over 12:1, so nothing about legibility changes; what changes
+     is that you can tell the cards apart from across the room. */
   background:
-    linear-gradient(168deg, var(--card-tint, transparent) 0%,
-                            var(--card-tint-2, transparent) 100%),
-    var(--surface);
+    linear-gradient(168deg, var(--card-top, var(--surface)) 0%,
+                            var(--card-bottom, var(--surface)) 100%);
   border: 1px solid var(--card-edge, var(--border));
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
@@ -2851,25 +2862,32 @@ img {
 .bento-card .bento-card-head h3 svg { color: var(--chip-ink, var(--primary-text)); }
 .bento-card .bento-card-head a      { color: var(--chip-ink, var(--primary-text)); }
 
-.bento-card.tone-day     { --card-tint: rgba(15, 118, 110, .10); --card-tint-2: rgba(15, 118, 110, .03); --card-edge: rgba(15, 118, 110, .16);
+.bento-card.tone-day     { --card-band: rgba(94, 234, 212, .50); --card-band-wide: rgba(94, 234, 212, .62);
+                           --card-top: #FBFEFD; --card-mid: #EFF9F6; --card-bottom: #DDF0EA; --card-edge: rgba(15, 118, 110, .16);
                            --chip-bg: #DCEFE9; --chip-edge: rgba(15, 118, 110, .22); --chip-ink: #0B5F58; 
                            --card-edge-hover: rgba(15, 118, 110, .32); --card-glow: rgba(15, 118, 110, .42); }
-.bento-card.tone-routine { --card-tint: rgba(13, 148, 136, .13); --card-tint-2: rgba(94, 234, 212, .06);  --card-edge: rgba(13, 148, 136, .18);
+.bento-card.tone-routine { --card-band: rgba(45, 212, 191, .45); --card-band-wide: rgba(45, 212, 191, .55);
+                           --card-top: #FAFEFD; --card-mid: #EAF8F4; --card-bottom: #D8F0E9;  --card-edge: rgba(13, 148, 136, .18);
                            --chip-bg: #D8F1EC; --chip-edge: rgba(13, 148, 136, .24); --chip-ink: #0E6F66; 
                            --card-edge-hover: rgba(13, 148, 136, .34); --card-glow: rgba(13, 148, 136, .42); }
-.bento-card.tone-item    { --card-tint: rgba(43, 92, 158, .12); --card-tint-2: rgba(43, 92, 158, .04);  --card-edge: rgba(43, 92, 158, .16);
+.bento-card.tone-item    { --card-band: rgba(147, 197, 253, .55); --card-band-wide: rgba(147, 197, 253, .65);
+                           --card-top: #FBFCFF; --card-mid: #EDF3FC; --card-bottom: #DCE8F8;  --card-edge: rgba(43, 92, 158, .16);
                            --chip-bg: #E3EBF6; --chip-edge: rgba(43, 92, 158, .22); --chip-ink: #2B5C9E; 
                            --card-edge-hover: rgba(43, 92, 158, .34); --card-glow: rgba(43, 92, 158, .40); }
-.bento-card.tone-face    { --card-tint: rgba(200, 130, 25, .15); --card-tint-2: rgba(233, 162, 59, .05); --card-edge: rgba(138, 85, 8, .16);
+.bento-card.tone-face    { --card-band: rgba(253, 186, 116, .48); --card-band-wide: rgba(253, 186, 116, .58);
+                           --card-top: #FFFDF9; --card-mid: #FBF2E4; --card-bottom: #F6E6CE; --card-edge: rgba(138, 85, 8, .16);
                            --chip-bg: #F8EBD5; --chip-edge: rgba(138, 85, 8, .22); --chip-ink: #8A5508; 
                            --card-edge-hover: rgba(138, 85, 8, .32); --card-glow: rgba(138, 85, 8, .36); }
-.bento-card.tone-talk    { --card-tint: rgba(122, 58, 140, .11); --card-tint-2: rgba(122, 58, 140, .035); --card-edge: rgba(122, 58, 140, .15);
+.bento-card.tone-talk    { --card-band: rgba(216, 180, 254, .45); --card-band-wide: rgba(216, 180, 254, .55);
+                           --card-top: #FDFBFF; --card-mid: #F6EDF9; --card-bottom: #EDE0F4; --card-edge: rgba(122, 58, 140, .15);
                            --chip-bg: #F1E5F4; --chip-edge: rgba(122, 58, 140, .22); --chip-ink: #7A3A8C; 
                            --card-edge-hover: rgba(122, 58, 140, .32); --card-glow: rgba(122, 58, 140, .36); }
-.bento-card.tone-place   { --card-tint: rgba(163, 67, 28, .11); --card-tint-2: rgba(163, 67, 28, .035);  --card-edge: rgba(163, 67, 28, .15);
+.bento-card.tone-place   { --card-band: rgba(253, 164, 120, .45); --card-band-wide: rgba(253, 164, 120, .55);
+                           --card-top: #FFFCF9; --card-mid: #FBF0E9; --card-bottom: #F6E2D5;  --card-edge: rgba(163, 67, 28, .15);
                            --chip-bg: #F8E6DD; --chip-edge: rgba(163, 67, 28, .22); --chip-ink: #A3431C; 
                            --card-edge-hover: rgba(163, 67, 28, .32); --card-glow: rgba(163, 67, 28, .36); }
-.bento-card.tone-dose    { --card-tint: rgba(30, 107, 87, .12); --card-tint-2: rgba(30, 107, 87, .04);  --card-edge: rgba(30, 107, 87, .17);
+.bento-card.tone-dose    { --card-band: rgba(110, 231, 183, .48); --card-band-wide: rgba(110, 231, 183, .58);
+                           --card-top: #FBFEFC; --card-mid: #ECF8F2; --card-bottom: #DAEFE5;  --card-edge: rgba(30, 107, 87, .17);
                            --chip-bg: #E2F0EA; --chip-edge: rgba(30, 107, 87, .22); --chip-ink: #1E6B57; 
                            --card-edge-hover: rgba(30, 107, 87, .34); --card-glow: rgba(30, 107, 87, .40); }
 
@@ -3409,17 +3427,37 @@ img {
 
    --surface itself is left alone: it is also the ground of inputs, menus and
    the dock pills, where a tint would be wrong. */
+/* THIS is the rule that renders, and it is the third .bento-card block in
+   this file. The two above set a background too, and this one -- being last
+   and equally specific -- quietly won. Three attempts at tinting cards by
+   category were written into those earlier blocks and none of them ever
+   reached the screen, which is why each one looked exactly as washed out as
+   the last.
+
+   The structure above is kept, because its reasoning holds: a band of colour
+   down from the top edge where the title and chip are, a near-white top so
+   the card still separates from the ground, and a deepening body so the
+   large empty middles are not dead white. What changes is that all four
+   stops now come from the card's own category instead of being mint for
+   everything. */
 .bento-card {
   background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+    linear-gradient(180deg, var(--card-band, rgba(153, 246, 228, .42)) 0%,
+                            transparent 150px),
+    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
+                            var(--card-mid, #F3FAF9) 42%,
+                            var(--card-bottom, #EAF5F2) 100%);
 }
 
-/* The hero card earns a little more presence than the rest. */
+/* The hero card earns a little more presence than the rest: a deeper band,
+   carried further down. */
 .bento-card.is-wide {
   background:
-    linear-gradient(180deg, rgba(153, 246, 228, .55) 0%, rgba(153, 246, 228, 0) 190px),
-    linear-gradient(178deg, #FBFEFD 0%, #F2FAF8 42%, #E8F4F1 100%);
+    linear-gradient(180deg, var(--card-band-wide, rgba(153, 246, 228, .55)) 0%,
+                            transparent 190px),
+    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
+                            var(--card-mid, #F2FAF8) 42%,
+                            var(--card-bottom, #E8F4F1) 100%);
   box-shadow: var(--lift-2);
 }
 
