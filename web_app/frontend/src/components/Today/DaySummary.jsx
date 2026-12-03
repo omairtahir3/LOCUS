@@ -59,6 +59,48 @@ const KIND_ICON = {
   anomaly:    AlertTriangle,
 };
 
+/**
+ * What each kind of thing is called, and which of the theme's caption colours
+ * it wears.
+ *
+ * tokens.css already defines a colour per category -- --lc-cap-dose,
+ * --lc-cap-face, --lc-cap-item, --lc-cap-talk, --lc-cap-place -- and until now
+ * the hero used none of them. It showed "Rooms 1 / People 1": two bare numbers
+ * in the same grey, which say nothing a caregiver can act on and nothing about
+ * what KIND of day it was.
+ *
+ * The same five colours now do two jobs at once. They colour the beads on the
+ * day rail, so the line shows the day's composition and not just its busyness,
+ * and they colour the counts underneath, which doubles as the legend for the
+ * line above it. One palette, stated once, read twice.
+ *
+ * `one`/`many` rather than a label plus "(s)": "1 belongings" is the kind of
+ * wrongness that makes a careful product feel automated.
+ */
+const KIND_META = {
+  medication: { label: 'dose',       plural: 'doses',       tone: 'dose'  },
+  // `distinct` counts things, not sightings. The timeline carries one entry
+  // per sighting, so a phone seen five times is five `items` rows -- and a
+  // first pass of this row read "5 belongings" when the wearer owns one that
+  // was on the desk all morning. Same for people: four rows about one
+  // daughter is one person. Deduped on the title, which is the only identity
+  // the timeline carries and is exactly what peopleToday already does.
+  social:     { label: 'person',     plural: 'people',      tone: 'face',  distinct: true },
+  items:      { label: 'belonging',  plural: 'belongings',  tone: 'item',  distinct: true },
+  // These are genuinely per-event. A room VISIT is the unit, not the room:
+  // going to the kitchen twice is two visits and saying "1 room" would hide
+  // the second. An activity row is already a confirmed stretch, not a frame.
+  activity:   { label: 'activity',   plural: 'activities',  tone: 'talk'  },
+  routine:    { label: 'room visit', plural: 'room visits', tone: 'place' },
+  moment:     { label: 'moment',     plural: 'moments',     tone: 'place' },
+  anomaly:    { label: 'alert',      plural: 'alerts',      tone: 'alert' },
+};
+
+// Fixed order, so the row does not reshuffle itself as the day goes on. A
+// count that moves because another count overtook it is a count nobody can
+// keep their place in.
+const KIND_ORDER = ['medication', 'social', 'items', 'activity', 'routine', 'moment', 'anomaly'];
+
 const ROUTINE_TYPES = [
   'routine_medication_gap', 'routine_inactivity', 'routine_camera_off',
   'routine_deviation', 'routine_habitual_item',
@@ -184,8 +226,15 @@ function DayRail({ items }) {
     <div className="day-rail" aria-hidden="true">
       <span className="day-rail-track">
         <span className="day-rail-done" style={{ width: `${nowPct}%` }} />
+        {/* Each bead carries its kind's colour, so the line says what sort of
+            day it was and not only how busy. The counts below are the key to
+            it. */}
         {items.map((it, i) => (
-          <span key={i} className="day-rail-node" style={{ left: `${pct(it.at)}%` }} />
+          <span
+            key={i}
+            className={`day-rail-node is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
+            style={{ left: `${pct(it.at)}%` }}
+          />
         ))}
         <span className="day-rail-now" style={{ left: `${nowPct}%` }} />
       </span>
@@ -193,6 +242,49 @@ function DayRail({ items }) {
         <span>midnight</span><span>6am</span><span>noon</span><span>6pm</span><span>midnight</span>
       </span>
     </div>
+  );
+}
+
+/**
+ * The day's composition, and the legend for the rail above it.
+ *
+ * Counted from the timeline rather than from summary.rooms/activities/social,
+ * which is what the old figures row read: those three numbers came from a
+ * different place than the line did, so the line could show six beads beside a
+ * row that totalled two.
+ */
+function DayTally({ items }) {
+  // Sightings per kind, and the distinct titles within each, so a kind marked
+  // `distinct` can report things rather than times-seen.
+  const seen = {};
+  for (const it of items) {
+    const k = KIND_META[it.kind] ? it.kind : 'moment';
+    (seen[k] || (seen[k] = [])).push((it.title || '').trim().toLowerCase());
+  }
+  const counts = {};
+  for (const [k, titles] of Object.entries(seen)) {
+    counts[k] = KIND_META[k].distinct
+      ? new Set(titles.filter(Boolean)).size || titles.length
+      : titles.length;
+  }
+  const rows = KIND_ORDER.filter(k => counts[k]);
+  if (!rows.length) return null;
+
+  return (
+    <ul className="day-tally">
+      {rows.map(k => {
+        const meta = KIND_META[k];
+        const Glyph = KIND_ICON[k] || Camera;
+        const n = counts[k];
+        return (
+          <li key={k} className={`day-tally-item is-${meta.tone}`}>
+            <span className="day-tally-icon" aria-hidden="true"><Glyph size={15} /></span>
+            <span className="day-tally-n">{n}</span>
+            <span className="day-tally-label">{n === 1 ? meta.label : meta.plural}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -391,15 +483,6 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
     return bits.length ? `All calm — ${bits.join(', ')} so far.` : 'All calm.';
   })();
 
-  // Only what actually happened. A figure with nothing behind it is dropped
-  // rather than shown as a zero, so the row is short on a quiet day instead
-  // of being a wall of noughts.
-  const figures = [
-    summary.rooms?.length && ['Rooms', summary.rooms.length],
-    summary.activities && ['Activities', summary.activities],
-    summary.social && ['People', summary.social],
-  ].filter(Boolean);
-
   if (loading) return <Loading rows={6} label="Loading the day" />;
 
   return (
@@ -503,27 +586,17 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           )}
         </ul>
 
-        {/* The day in figures, under a rule. Deliberately not the headline:
-            the headline is the SENTENCE, because "is everything alright" is
-            the question this page is opened with and a row of counts does not
-            answer it. Nothing here is fetched -- every number is one the
-            status line above already reads.
+        {/* The day as a line, then what it is made of.
+            Deliberately not the headline: the headline is the SENTENCE,
+            because "is everything alright" is the question this page is
+            opened with and a row of counts does not answer it. These say
+            what KIND of day it was, which the sentence cannot.
 
-            Absent entirely on a day with nothing in it. Three zeroes look
+            Both absent on a day with nothing in it. A row of zeroes looks
             like a broken page rather than a quiet morning, and the empty
             cards below already say what is missing. */}
         {timeline.length > 0 && <DayRail items={timeline} />}
-
-        {figures.length > 0 && (
-          <dl className="hero-figures">
-            {figures.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {timeline.length > 0 && <DayTally items={timeline} />}
       </section>
 
       {/* ── Day timeline: the hero ─────────────────────────────────────── */}

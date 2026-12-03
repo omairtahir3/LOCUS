@@ -2521,18 +2521,36 @@ img {
   background: linear-gradient(90deg, rgba(15, 118, 110, .55) 0%, var(--lc-primary, #0F766E) 100%);
 }
 
+/* A bead per event, in its category's colour -- the same five the counts
+   below it wear, so the line shows the day's COMPOSITION and not only its
+   busyness. A morning of belongings and an afternoon of people are different
+   days, and in one teal they looked identical. */
 .day-rail-node {
   position: absolute;
   top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
   border-radius: var(--radius-full);
-  background: #0B5F58;
+  background: var(--node, #0B5F58);
   transform: translateY(-50%);
-  /* The ring is the panel's own ground, so each node reads as a bead ON the
-     line rather than a dot floating over it. */
+  /* The ring is the panel's own ground, so each bead reads as ON the line
+     rather than as a dot floating over it. */
   box-shadow: 0 0 0 2.5px rgba(237, 246, 241, .95);
+}
+
+.day-rail-node.is-dose  { --node: #1E6B57; }
+.day-rail-node.is-face  { --node: #B5720C; }
+.day-rail-node.is-item  { --node: #2B5C9E; }
+.day-rail-node.is-talk  { --node: #7A3A8C; }
+.day-rail-node.is-place { --node: #A3431C; }
+/* An alert is the one bead worth finding at a glance, so it is larger as
+   well as red -- colour alone would put it on equal footing with the rest. */
+.day-rail-node.is-alert {
+  --node: #B42318;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
 }
 
 /* Now: taller than the nodes rather than a different colour, so it reads as
@@ -2570,94 +2588,78 @@ img {
   .day-rail-scale span:nth-child(4) { display: none; }
 }
 
-/* ── The figures ──────────────────────────────────────────────────────── */
+/* ── What the day was made of ────────────────────────────────────────────
+   This replaces .hero-figures, which was "Rooms 1 | People 1": two numbers
+   in one grey, divided by a hairline, saying nothing about what KIND of day
+   it was and nothing a reader could act on.
 
-.hero-figures {
+   Each count wears its category's colour from tokens.css -- the same five
+   --lc-cap-* pairs the rail's beads use -- so this row doubles as the key to
+   the line above it. One palette, stated once, read twice.
+
+   Chips rather than a stat grid. A grid of big numbers under small labels is
+   the default dashboard treatment and would say "metrics"; these are small
+   facts about one person's morning, and they should read at the weight of a
+   sentence, not a scoreboard. */
+.day-tally {
   display: flex;
   flex-wrap: wrap;
-  margin: 20px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid rgba(15, 118, 110, .15);
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hero-figures > div {
-  padding-right: 30px;
-  margin-right: 30px;
-  border-right: 1px solid rgba(15, 118, 110, .13);
-}
-
-.hero-figures > div:last-child {
-  padding-right: 0;
-  margin-right: 0;
-  border-right: 0;
-}
-
-.hero-figures dt {
+.day-tally-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 7px;
+  border-radius: var(--radius-full);
+  background: var(--tally-bg);
+  box-shadow: inset 0 0 0 1px var(--tally-edge);
   font-size: var(--text-sm);
-  color: var(--text-2);
-  margin-bottom: 6px;
+  color: var(--tally-ink);
 }
 
-.hero-figures dd {
-  margin: 0;
-  font-size: var(--text-2xl);
+/* The icon sits in its own lighter well, so the glyph reads at 15px against
+   a tint rather than competing with the number beside it. */
+.day-tally-icon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .75);
+  color: var(--tally-ink);
+}
+
+.day-tally-n {
   font-weight: 700;
-  line-height: 1;
-  color: #0B5F58;
   font-variant-numeric: tabular-nums;
+  font-size: var(--text-base);
+  line-height: 1;
 }
 
-/* ── The pills, on teal ───────────────────────────────────────────────────
-   DARKER than the surface, not lighter. The obvious move is a white glass
-   pill like the ones in the dock, but lightening the ground is what kills
-   this: white at 12% over the gradient's lightest stop leaves #EAFBF7 at
-   3.75:1, under the 4.5 floor, and dropping the opacity does not save it
-   because the stop itself is too light. Sinking the pill instead puts every
-   state over 5.3:1 at the worst stop.
+.day-tally-label { opacity: .92; }
 
-   State is carried by the icon and the words. The tinted BACKGROUNDS the
-   light-theme pills use are dropped here -- an amber fill over teal lands at
-   3.7:1 however the text is coloured. */
-/* Raised chips on a light ground, which is what the pills everywhere else in
-   the product already are -- so the overrides that follow are small, and the
-   long note above about sinking them into a dark field no longer applies.
-   The tinted backgrounds it had to drop are back: on mint they carry state
-   at full strength instead of landing at 3.7:1. */
-.bento-head.is-hero .pill {
-  background: rgba(255, 255, 255, .82);
-  border-color: rgba(15, 118, 110, .16);
-  box-shadow: 0 1px 2px rgba(28, 26, 23, .05);
-  color: var(--text-2);
+/* The five category colours, and two more for the kinds that have no caption
+   of their own. Set as custom properties so the rule above stays one rule. */
+.day-tally-item.is-dose  { --tally-ink: #1E6B57; --tally-bg: #E2F0EA; --tally-edge: rgba(30, 107, 87, .20); }
+.day-tally-item.is-face  { --tally-ink: #8A5508; --tally-bg: #F8EBD5; --tally-edge: rgba(138, 85, 8, .20); }
+.day-tally-item.is-item  { --tally-ink: #2B5C9E; --tally-bg: #E3EBF6; --tally-edge: rgba(43, 92, 158, .20); }
+.day-tally-item.is-talk  { --tally-ink: #7A3A8C; --tally-bg: #F1E5F4; --tally-edge: rgba(122, 58, 140, .20); }
+.day-tally-item.is-place { --tally-ink: #A3431C; --tally-bg: #F8E6DD; --tally-edge: rgba(163, 67, 28, .20); }
+.day-tally-item.is-alert { --tally-ink: #B42318; --tally-bg: #FBE5E1; --tally-edge: rgba(180, 35, 24, .22); }
+
+@media (max-width: 560px) {
+  .day-tally { gap: 6px; }
+  .day-tally-item { padding: 5px 11px 5px 6px; font-size: var(--text-xs); }
+  .day-tally-icon { width: 22px; height: 22px; }
 }
-
-.bento-head.is-hero .pill svg     { color: var(--text-muted); }
-.bento-head.is-hero .pill-sub     { border-left-color: rgba(15, 118, 110, .18);
-                                     color: var(--text-muted); }
-
-/* Recording: the thing most worth knowing is true, so it gets the brand
-   colour and a tinted fill rather than only an outline. */
-.bento-head.is-hero .pill.is-on      { background: rgba(224, 242, 236, .95);
-                                        border-color: rgba(15, 118, 110, .30);
-                                        color: #0B5F58; }               /* 6.9:1 */
-.bento-head.is-hero .pill.is-on svg  { color: var(--lc-primary, #0F766E); }
-
-/* Not recording is a fact, not a fault: grey, not red. */
-.bento-head.is-hero .pill.is-off     { color: var(--text-muted); }
-.bento-head.is-hero .pill.is-off svg { color: var(--text-muted); }
-
-/* Amber is the system's accent and is used almost nowhere else, which is
-   exactly why it works here: on a mint panel it is the one warm thing, and
-   it marks the two states a person is meant to act on. */
-.bento-head.is-hero .pill.is-away,
-.bento-head.is-hero .pill.is-alert   { background: rgba(252, 240, 219, .95);
-                                        border-color: rgba(233, 162, 59, .45);
-                                        color: #8A5508; }               /* 6.4:1 */
-.bento-head.is-hero .pill.is-away svg,
-.bento-head.is-hero .pill.is-alert svg { color: #B5720C; }
 
 @media (max-width: 640px) {
   .bento-head.is-hero { padding: 22px 20px 20px; }
-  .hero-figures > div { padding-right: 18px; margin-right: 18px; }
   /* The shared rule below shrinks avatars to 44px on a phone, and the hero's
      own 60px is more specific than it, so without this the hero would be the
      one avatar that ignored it -- a 60px disc and a 4px ring on a 360px
