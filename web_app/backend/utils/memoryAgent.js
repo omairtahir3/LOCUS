@@ -33,6 +33,12 @@ const INTENTS = [
   'item_last_location',
   'item_history',
   'person_last_interaction',
+  // "Who did I see today?" had no intent of its own, so it resolved to
+  // person_last_interaction, found no name in the question, and came back
+  // "I'm not sure who you mean" -- about a question that names nobody BY
+  // DESIGN. It is the one social question that asks for a list rather than a
+  // person, and it is the commonest one a wearer asks.
+  'people_seen',
   'medication_check',
   'activity_recall',
   // "When did I last go to my bedroom?" had no intent, so it fell through to
@@ -80,7 +86,8 @@ Return ONLY a JSON object with exactly these four fields:
 intent is one of:
 - item_last_location: where a belonging is now, or where it was put down last. "Where are my keys?", "Where did I leave my phone?"
 - item_history: everywhere a belonging has been over a period. "Where has my phone been today?"
-- person_last_interaction: when they last saw or spoke to someone. "When did I last see Omair?"
+- person_last_interaction: when they last saw or spoke to ONE named person, and what was said. "When did I last see Omair?", "What did I talk to Sara about?"
+- people_seen: everyone they saw over a period, with no one person named. "Who did I see today?", "Who have I spoken to this week?"
 - medication_check: whether they took medicine. "Did I take my tablets?"
 - room_last_visit: when they were last in a named room. "When did I last go to my bedroom?"
 - activity_recall: what they were doing. "What did I do this morning?"
@@ -88,8 +95,16 @@ intent is one of:
 
 item must be copied EXACTLY from the belongings list you are given, or "none".
 person must be copied EXACTLY from the people list you are given, or "none".
-Never put a name in these fields that is not on the lists. If the question is about something
-not on the list, use "none" and intent "unknown".
+Never put a name in these fields that is not on the lists.
+
+Match generously before giving up: "my keys" means "Car Keys" if that is the list's name for
+them, "my buds" means "Rover Earbuds". Copy the LIST's spelling, not the question's.
+
+If the question plainly asks WHERE A BELONGING IS but no name on the list fits it, still use
+intent "item_last_location" with item "none". Do NOT use "unknown" for that case -- the app
+answers it by saying which belongings are enrolled, which is useful, and "unknown" produces a
+shrug instead. Keep "unknown" for questions that are not about belongings, people, rooms,
+activities or medicine at all.
 
 range is one of today, yesterday, last_7_days, last_30_days, all.
 "last", "latest", "now" and questions with no time at all mean "all", because the most recent
@@ -190,9 +205,20 @@ function localParse(question, vocab) {
   const person = hit(vocab.people);
   let intent = 'unknown';
   if (/\b(tablet|tablets|pill|pills|medicine|medication|dose|doses)\b/.test(q)) intent = 'medication_check';
+  // Before the named-person test: "who did I see today" names nobody, so
+  // without this it fell past every branch and landed on unknown.
+  else if (/\bwho\b/.test(q)
+           && /\b(see|saw|seen|meet|met|talk|talked|spoke|speak|with)\b/.test(q))
+    intent = 'people_seen';
   else if (person && /\b(see|saw|seen|talk|talked|spoke|speak|conversation|met|meet)\b/.test(q)) intent = 'person_last_interaction';
   else if (item && /\b(been|everywhere|history|all day)\b/.test(q)) intent = 'item_history';
   else if (item) intent = 'item_last_location';
+  // Asked where something IS, but nothing enrolled matches it. Keeping the
+  // intent lets execute() report need:'item', which answers by naming the
+  // belongings that ARE enrolled -- far more use than 'unknown', whose
+  // answer is a shrug. The LLM path is told the same thing in PARSE_RULES.
+  else if (/\b(where|find|left|put|lost|misplaced)\b/.test(q))
+    intent = 'item_last_location';
   // A room, before the activity test: "when did I last go to my bedroom"
   // names a place, and PLACE_WORDS already lists every room this system can
   // recognise.
@@ -305,16 +331,84 @@ async function execute(r, userId) {
 
   if (r.intent === 'person_last_interaction') {
     if (!r.person) return { rows: [], need: 'person' };
+    const personIds = [r.person.id, String(r.person.id),
+      ...(mongoose.Types.ObjectId.isValid(r.person.id) ? [new mongoose.Types.ObjectId(r.person.id)] : [])];
+    // Several, not one. "What did we talk about?" is answered by the newest
+    // sighting that actually HEARD something, and the newest sighting often
+    // did not: 6 of this database's 42 social events carry a conversation,
+    // because the microphone only runs while a face is in view. Asking for
+    // one row and finding no transcript on it reported "no record" about a
+    // person whose conversation was two sightings back.
     const rows = await EventLog.find({
       ...base,
       event_type: 'social_interaction',
-      person_id: { $in: [r.person.id, String(r.person.id), ...(mongoose.Types.ObjectId.isValid(r.person.id) ? [new mongoose.Types.ObjectId(r.person.id)] : [])] },
-    }).sort({ timestamp: -1 }).limit(1).lean();
-    return { rows: rows.map(e => ({
-      at: e.timestamp,
-      keyframe_id: frameStillExists(e.timestamp, e.is_flagged) ? e.keyframe_id : null,
+      person_id: { $in: personIds },
+    }).sort({ timestamp: -1 }).limit(10).lean();
+    if (!rows.length) return { rows: [] };
+
+    // An EXPIRED conversation has an empty transcript and no summary, so a
+    // truthiness test walks straight past it and the answer becomes "nothing
+    // was said" about a talk that was heard and has since aged out. Those are
+    // different facts and the wearer is owed the difference.
+    const spoken = rows.find((e) => {
+      const c = e.details?.conversation;
+      return !!c && (c.summary || c.transcript || c.transcript_expired_at);
+    });
+    const newest = rows[0];
+    const c = spoken?.details?.conversation || null;
+    return { rows: [{
+      at: newest.timestamp,
+      keyframe_id: frameStillExists(newest.timestamp, newest.is_flagged) ? newest.keyframe_id : null,
       person: r.person.name,
-    })) };
+      times_seen: rows.length,
+      // The conversation and the sighting are reported separately because
+      // they can be different moments, and saying "you talked about X" under
+      // a timestamp from a later silent sighting would misdate it.
+      conversation: c ? {
+        at: spoken.timestamp,
+        summary: c.summary || null,
+        // Transcripts expire on their own clock (TRANSCRIPT_TTL_HOURS), and
+        // an expired one is blanked rather than deleted, so an empty string
+        // here means "we heard it and it has aged out", not "nothing said".
+        transcript: c.transcript || null,
+        expired: c.transcript === '' && !!c.transcript_expired_at,
+        heard_seconds: c.heard_seconds ?? null,
+      } : null,
+    }] };
+  }
+
+  // Everyone seen in the window, newest sighting first, one row per person.
+  if (r.intent === 'people_seen') {
+    const rows = await EventLog.find({
+      ...base,
+      event_type: 'social_interaction',
+    }).sort({ timestamp: -1 }).limit(200).lean();
+
+    const byPerson = new Map();
+    for (const e of rows) {
+      // An unrecognised face has no person_id and no name. It still counts as
+      // somebody seen -- "who did I see" answered "nobody" on a day with four
+      // unknown faces in it -- so it is grouped under one entry rather than
+      // being dropped or listed four times as "Unknown".
+      const name = e.details?.person_name || e.person_name || null;
+      const key = name ? `n:${name.toLowerCase()}` : 'unknown';
+      const prev = byPerson.get(key);
+      if (prev) { prev.times += 1; continue; }
+      const c = e.details?.conversation || null;
+      byPerson.set(key, {
+        person: name,
+        unknown: !name,
+        at: e.timestamp,
+        times: 1,
+        keyframe_id: frameStillExists(e.timestamp, e.is_flagged) ? e.keyframe_id : null,
+        summary: c?.summary || null,
+      });
+    }
+    // Named people first: an unrecognised face is the least useful row and
+    // should not head a list of the wearer's own family.
+    const out = [...byPerson.values()].sort((a, b) =>
+      (a.unknown === b.unknown) ? new Date(b.at) - new Date(a.at) : (a.unknown ? 1 : -1));
+    return { rows: out };
   }
 
   if (r.intent === 'medication_check') {
@@ -410,9 +504,26 @@ async function execute(r, userId) {
 /** The answer that ships when the model is unreachable or writes something
  *  that fails a guard. Stating the time and pointing at the photo is the whole
  *  useful content, so this is a real answer and not a degraded one. */
-function template(r, rows, need, subject) {
-  if (need === 'item') return "I'm not sure which belonging you mean. You can ask about the things you have enrolled.";
-  if (need === 'person') return "I'm not sure who you mean. You can ask about the people you have enrolled.";
+function template(r, rows, need, subject, vocab = null) {
+  // Naming what IS enrolled, rather than "I'm not sure which belonging you
+  // mean". Asked "where are my keys?" by someone whose keys are not enrolled,
+  // the old line gave no clue why, and the real reason -- this wearer has
+  // Phone and Rover Earbuds active, and both Car Keys rows are is_active
+  // false -- is both knowable and the only useful thing to say.
+  const list = ns => (ns.length === 1 ? ns[0]
+    : `${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`);
+  if (need === 'item') {
+    const names = (vocab?.items || []).map(i => i.name);
+    return names.length
+      ? `I don't have that one. ${subject ? `${subject} has` : 'You have'} ${list(names)} enrolled — ask me about any of those.`
+      : `Nothing is enrolled yet, so there are no belongings for me to track.`;
+  }
+  if (need === 'person') {
+    const names = (vocab?.people || []).map(pp => pp.name);
+    return names.length
+      ? `I'm not sure who you mean. I know ${list(names)}.`
+      : "Nobody is enrolled yet, so I have no one to look up.";
+  }
   if (need === 'intent') return "I can't answer that one yet. Try asking where you left something, or when you last saw someone.";
   if (!rows.length) return "I don't have a record of that.";
   const when = d => `${dateWords(d)} at ${timeWords(d)}`;
@@ -430,7 +541,43 @@ function template(r, rows, need, subject) {
     // what the obvious wording produces, and half of these names are plural.
     return `I have ${rows.length} record${rows.length === 1 ? '' : 's'} of ${their} ${rows[0].item.toLowerCase()} being put down, most recently on ${when(rows[0].at)}.`;
   }
-  if (r.intent === 'person_last_interaction') return `${they} last saw ${rows[0].person} on ${when(rows[0].at)}.`;
+  if (r.intent === 'person_last_interaction') {
+    const x = rows[0];
+    const head = `${they} last saw ${x.person} on ${when(x.at)}.`;
+    if (!x.conversation) return head;
+    const c = x.conversation;
+    // The summary is the answer to "what did we talk about". The sighting
+    // time is the answer to "when did I see them". They are often different
+    // moments, so the sentence says which is which rather than implying the
+    // talk happened at the time printed above.
+    const sameMoment = Math.abs(new Date(c.at) - new Date(x.at)) < 60e3;
+    const whenTalk = sameMoment ? 'Then' : `On ${when(c.at)}`;
+    if (c.summary) return `${head} ${whenTalk} ${subject ? 'they' : 'you'} talked about ${c.summary.replace(/^You were with [^,]+ and talked about /i, '').replace(/\.$/, '')}.`;
+    if (c.expired) return `${head} A conversation was recorded, but what was said has since been cleared.`;
+    if (c.transcript) return `${head} ${whenTalk} ${subject ? 'they' : 'you'} were heard saying: "${c.transcript.slice(0, 160)}".`;
+    return head;
+  }
+
+  if (r.intent === 'people_seen') {
+    const named = rows.filter(x => !x.unknown);
+    const unknown = rows.find(x => x.unknown);
+    const span = r.window ? '' : ' in anything I still have';
+    if (!named.length && unknown) {
+      return `${they} ${subject ? 'was' : 'were'} with ${unknown.times} ${unknown.times === 1 ? 'face' : 'faces'} I do not recognise${span}, and nobody enrolled.`;
+    }
+    const names = named.map(x => x.person);
+    const list = names.length === 1 ? names[0]
+      : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    let out = `${they} saw ${list}${span}.`;
+    const latest = named[0];
+    if (latest?.summary) {
+      out += ` With ${latest.person}${subject ? ' they' : ' you'} talked about ${latest.summary.replace(/^You were with [^,]+ and talked about /i, '').replace(/\.$/, '')}.`;
+    } else if (latest) {
+      out += ` The last was ${latest.person} at ${timeWords(latest.at)}.`;
+    }
+    if (unknown) out += ` There ${unknown.times === 1 ? 'was' : 'were'} also ${unknown.times} unrecognised ${unknown.times === 1 ? 'face' : 'faces'}.`;
+    return out;
+  }
   if (r.intent === 'medication_check') {
     const taken = rows.filter(x => x.status === 'taken').length;
     // "so far today": the window ends at now, so a dose due this evening is
@@ -490,8 +637,8 @@ function template(r, rows, need, subject) {
 /** Phase 4: the model phrases the rows. The notes are deliberately pre-worded
  *  (times already in words, no ISO dates, no ids) so there is nothing in them
  *  the model could copy out that a person should not read. */
-async function phrase(question, r, rows, need, subject) {
-  const fallback = template(r, rows, need, subject);
+async function phrase(question, r, rows, need, subject, vocab = null) {
+  const fallback = template(r, rows, need, subject, vocab);
   if (!isConfigured() || need) return fallback;
 
   const when = d => `${dateWords(d)} at ${timeWords(d)}`;
@@ -518,7 +665,37 @@ async function phrase(question, r, rows, need, subject) {
         return `${x.medicine}, due ${when(x.scheduled_at)}, recorded as ${x.status}`;
       }).join('. ');
   } else if (r.intent === 'person_last_interaction') {
-    notes = `Last seen with ${rows[0].person} on ${when(rows[0].at)}.`;
+    const x = rows[0];
+    notes = `Last seen with ${x.person} on ${when(x.at)}.`;
+    if (x.times_seen > 1) notes += ` Seen ${x.times_seen} times in the period searched.`;
+    const c = x.conversation;
+    if (c?.summary) {
+      // Given the summary alone the model stated it as the whole content of
+      // the meeting. It is a summary of what the microphone HEARD, which runs
+      // only while a face is in view, so the notes say so.
+      notes += ` What was heard of that conversation, on ${when(c.at)}, was summarised as: "${c.summary}".`
+        + ' That summary covers only what the microphone picked up, not the whole meeting.';
+    } else if (c?.expired) {
+      notes += ' A conversation was recorded at the time but what was said has since been cleared on its retention schedule, so it cannot be quoted.';
+    } else if (c?.transcript) {
+      notes += ` The words heard at the time were: "${c.transcript.slice(0, 300)}".`;
+    } else {
+      notes += ' Nothing was heard or recorded of what was said, so do not describe any conversation.';
+    }
+  } else if (r.intent === 'people_seen') {
+    const named = rows.filter(x => !x.unknown);
+    const unknown = rows.find(x => x.unknown);
+    if (!named.length && !unknown) {
+      notes = 'Nobody was recognised in this period.';
+    } else {
+      notes = named.length
+        ? `People seen, newest first: ${named.map(x => `${x.person} on ${when(x.at)}${x.times > 1 ? ` (${x.times} times)` : ''}${x.summary ? `, and what was heard was summarised as "${x.summary}"` : ''}`).join('; ')}.`
+        : 'Nobody enrolled was recognised.';
+      if (unknown) {
+        notes += ` There ${unknown.times === 1 ? 'was' : 'were'} also ${unknown.times} sighting${unknown.times === 1 ? '' : 's'} of a face the system does not recognise. Do not give that face a name.`;
+      }
+      notes += ' List the people by name. Do not invent anyone who is not on this list.';
+    }
   } else if (r.intent === 'activity_recall') {
     notes = rows.map(x => `${x.action} on ${when(x.at)}`).join('. ');
   } else {
@@ -635,7 +812,7 @@ async function ask(question, userId, { subjectName = null } = {}) {
   // Only a first name reaches the model: it is what a person is called, and a
   // full name in a one-line answer reads like a medical record.
   const subject = subjectName ? firstName(subjectName) : null;
-  const answer = await phrase(q, r, rows, need, subject);
+  const answer = await phrase(q, r, rows, need, subject, vocab);
   return {
     answer,
     intent: r.intent,
