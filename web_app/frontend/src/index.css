@@ -2395,10 +2395,16 @@ img {
      what stops a mint panel on a mint page from being a single flat note,
      and it is placed where the eye arrives after the greeting rather than
      behind it. */
+  /* Both blooms are from the aurora set in tokens.css -- sky at the top
+     right, teal at the bottom left. The top one was amber, which put a wash
+     of yellow across a mint panel: warm enough to read as a different
+     product's header, and the first thing the eye met. Sky is still a second
+     hue, so the surface is not one flat note, but it is a hue the theme
+     already owns. */
   background:
-    radial-gradient(70% 110% at 95% -15%, rgba(250, 214, 158, .72) 0%, rgba(250, 214, 158, 0) 62%),
-    radial-gradient(80% 125% at 2% 110%, rgba(94, 234, 212, .40) 0%, rgba(94, 234, 212, 0) 58%),
-    linear-gradient(158deg, #E4F1EA 0%, #D2E7DD 52%, #C2DED2 100%);
+    radial-gradient(72% 115% at 95% -15%, rgba(125, 211, 252, .45) 0%, rgba(125, 211, 252, 0) 62%),
+    radial-gradient(80% 125% at 2% 110%, rgba(94, 234, 212, .50) 0%, rgba(94, 234, 212, 0) 58%),
+    linear-gradient(158deg, #E6F3ED 0%, #D3E8DE 52%, #C2DFD5 100%);
   box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
               0 10px 26px -14px rgba(11, 95, 88, .35);
 }
@@ -2495,6 +2501,32 @@ img {
 /* Room for the avatar's ring. */
 .bento-head.is-hero .bento-identity { gap: 18px; }
 
+/* The two states a person is meant to act on, inside the hero only.
+   They are amber everywhere in the product, and on a mint panel that was the
+   loudest yellow on the page. Here they are the brand at full strength: a
+   FILLED teal chip among outlined ones, so the difference is still immediate
+   at a glance -- fill and weight carrying the emphasis that colour
+   temperature used to.
+
+   Scoped to the hero on purpose. The same pills appear on other pages
+   against other grounds, and recolouring them globally is a change nobody
+   asked for. */
+.bento-head.is-hero .pill.is-away,
+.bento-head.is-hero .pill.is-alert {
+  background: var(--lc-primary, #0F766E);
+  border-color: var(--lc-primary, #0F766E);
+  color: #FFFFFF;                                  /* 5.9:1 */
+  font-weight: 600;
+  box-shadow: 0 2px 8px -3px rgba(11, 95, 88, .55);
+}
+.bento-head.is-hero .pill.is-away svg,
+.bento-head.is-hero .pill.is-alert svg { color: #BBF7E4; }
+.bento-head.is-hero .pill.is-away .pill-sub,
+.bento-head.is-hero .pill.is-alert .pill-sub {
+  border-left-color: rgba(255, 255, 255, .35);
+  color: rgba(255, 255, 255, .88);
+}
+
 /* ── The day as a line ───────────────────────────────────────────────────
    Midnight to midnight across the panel, filled to the current minute, a
    node where each thing happened. It uses the width the hero had going
@@ -2563,12 +2595,14 @@ img {
   margin-left: -1.5px;
   width: 3px;
   border-radius: 2px;
-  /* Amber, the one warm note on the panel. It marks a POSITION, not an
-     event, and the nodes beside it are teal -- so colour carries the
-     distinction the height alone was being asked to make. */
-  background: #E9A23B;
+  /* The darkest teal on the panel, which is how it stays legible ON the
+     filled part of the bar rather than only beside it. It marks a POSITION,
+     not an event: the beads are round and coloured by category, this is a
+     straight notch, so SHAPE separates it from them and no colour from
+     outside the palette is needed. */
+  background: #06403B;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 2px rgba(237, 246, 241, .95), 0 1px 3px rgba(138, 85, 8, .35);
+  box-shadow: 0 0 0 2px rgba(237, 246, 241, .95), 0 1px 3px rgba(6, 64, 59, .40);
 }
 
 .day-rail-scale {
@@ -3872,16 +3906,26 @@ img {
 
 /* Pale amber rather than a solid wash, a thick accent on the leading edge,
    and the actions visible instead of a chevron. */
+/* The ordinary alert banner wears the brand, not amber.
+   A band of yellow across the top of a mint-and-cream product reads as
+   borrowed from somewhere else, and it was the first thing on the page.
+   What makes it an alert is the icon, the count and the word
+   "unacknowledged" -- none of which needs a warning colour to be read.
+
+   The EMERGENCY variant below stays red, and that is the point of spending
+   the brand colour here: when every banner is yellow, the red one is just
+   another coloured bar. Now there are two states and they do not look
+   alike. */
 .bento-banner {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px 18px;
-  border: 1px solid rgba(245, 158, 11, .35);
-  border-left: 5px solid var(--warning);
+  border: 1px solid rgba(15, 118, 110, .22);
+  border-left: 5px solid var(--lc-primary, #0F766E);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(254, 243, 199, .80), rgba(255, 251, 235, .92));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 18px -10px rgba(146, 97, 7, .35);
+  background: linear-gradient(180deg, rgba(222, 240, 233, .92), rgba(240, 249, 245, .96));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 6px 18px -10px rgba(11, 95, 88, .30);
   color: var(--text-primary);
 }
 
@@ -3893,8 +3937,8 @@ img {
   height: 38px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, .18);
-  color: var(--warning-text);
+  background: rgba(15, 118, 110, .14);
+  color: #0B5F58;
 }
 
 .bento-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -3911,18 +3955,18 @@ img {
 .bento-banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
 .banner-review {
-  background: var(--warning-text);
-  border: 1px solid var(--warning-text);
+  background: var(--lc-primary, #0F766E);
+  border: 1px solid var(--lc-primary, #0F766E);
   color: #fff;
   font-weight: 600;
 }
 
-.banner-review:hover { background: #7d5106; color: #fff; }
+.banner-review:hover { background: var(--lc-primary-hover, #115E59); color: #fff; }
 
 .banner-dismiss {
   background: rgba(255,255,255,.9);
-  border: 1px solid rgba(146, 97, 7, .3);
-  color: var(--warning-text);
+  border: 1px solid rgba(15, 118, 110, .30);
+  color: #0B5F58;
   font-weight: 600;
 }
 
