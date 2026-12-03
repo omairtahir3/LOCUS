@@ -539,11 +539,16 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
 
         {timeline.length === 0 ? (
           /* A ghost of the thing that will be here, rather than a shrug. The
-             rail and four muted nodes show the SHAPE of a day, so an empty
-             page still explains what this card is for. */
+             rail and a couple of muted nodes show the SHAPE of a day, so an
+             empty page still explains what this card is for.
+
+             Two rows, not four. The point is made by the first one and
+             repeated by the second; the third and fourth only made an empty
+             day take as much vertical space as a full one, which is the
+             opposite of what an empty state is for. */
           <div className="day-ghost">
             <ol className="day-line is-ghost" aria-hidden="true">
-              {[0, 1, 2, 3].map(i => (
+              {[0, 1].map(i => (
                 <li key={i}>
                   <time />
                   <span className="day-line-node" />

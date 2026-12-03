@@ -2356,26 +2356,63 @@ img {
    Every stop is dark enough that white clears 4.5:1 -- darkest 7.4:1,
    lightest 4.9:1. An earlier attempt ran up to #0D9488, where white is
    3.74:1 and the labels failed outright. */
+/* ── The hero ────────────────────────────────────────────────────────────
+   This was a dark teal slab: #085952 → #0b7e74, white text, a lit inner
+   edge. It was the only dark surface in the product. tokens.css opens with
+   "Light theme only; there is no dark set", and a near-black panel sitting
+   on a cream page is not a bold choice so much as a different app's header
+   borrowed for the top of this one. On an empty day it was at its worst --
+   a large saturated rectangle carrying three short lines and nothing else.
+
+   It is the page's own ground now, raised: mint deepening downward, with a
+   warm bloom at the top right so the surface has somewhere to catch light.
+   The colour it is made of is the colour the rest of the app is made of.
+
+   BOLDNESS GOES TO TWO PLACES AND NOWHERE ELSE
+
+   The avatar, a solid teal disc, and the day rail, where teal fill meets a
+   single amber marker for the current minute. Those are the two things on
+   this panel that reward a second look: who this is, and how the day has
+   gone. Everything else -- date, status line, pills, figures -- is ink on a
+   quiet ground and competes with neither.
+
+   Text is near-black (--lc-text) rather than white, which is both the
+   system's own ink and a far easier read: about 13:1 here against the 6.3:1
+   the white-on-teal pills were being hand-tuned to reach. */
 .bento-head.is-hero {
   position: relative;
   overflow: hidden;
   padding: 26px 30px 24px;
   border-radius: var(--radius-xl);
-  color: #EAFBF7;
+  color: var(--text);
+  /* Deeper than the page, not the same mint one shade down. The first pass
+     of this used --lc-ground itself and the panel dissolved into the
+     background: correct colours, no presence, which on an empty day left a
+     faint rectangle saying almost nothing. A hero has to read as its own
+     surface from across the room.
+
+     The warm bloom top right is the one thing here that is not green. It is
+     what stops a mint panel on a mint page from being a single flat note,
+     and it is placed where the eye arrives after the greeting rather than
+     behind it. */
   background:
-    radial-gradient(118% 140% at 88% -18%, rgba(94, 234, 212, .22) 0%, rgba(94, 234, 212, 0) 58%),
-    linear-gradient(152deg, #085952 0%, #0a766d 52%, #0b7e74 100%);
-  box-shadow: var(--lift-3);
+    radial-gradient(70% 110% at 95% -15%, rgba(250, 214, 158, .72) 0%, rgba(250, 214, 158, 0) 62%),
+    radial-gradient(80% 125% at 2% 110%, rgba(94, 234, 212, .40) 0%, rgba(94, 234, 212, 0) 58%),
+    linear-gradient(158deg, #E4F1EA 0%, #D2E7DD 52%, #C2DED2 100%);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
+              0 10px 26px -14px rgba(11, 95, 88, .35);
 }
 
-/* A lit edge rather than a printed one. */
+/* A drawn edge, since there is no longer a dark field for a lit one to show
+   against. Teal at low alpha rather than the neutral border, so the panel
+   belongs to the same family as the cards under it without repeating them. */
 .bento-head.is-hero::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18),
-              inset 0 0 0 1px rgba(255, 255, 255, .07);
+  box-shadow: inset 0 0 0 1px rgba(15, 118, 110, .14),
+              inset 0 1px 0 rgba(255, 255, 255, .75);
   pointer-events: none;
 }
 
@@ -2412,23 +2449,51 @@ img {
 .bento-head.is-hero::after { animation: none; }
 
 
-.bento-head.is-hero .bento-date   { color: rgba(233, 252, 248, .82); }  /* 5.4:1 */
-.bento-head.is-hero .bento-status { color: rgba(233, 252, 248, .92); }
+/* The date is the quietest thing on the panel and the status line the
+   second loudest, so they are separated by weight and colour rather than by
+   size alone. Both clear 6.8:1 on this ground (see tokens.css). */
+.bento-head.is-hero .bento-date {
+  color: var(--text-2);
+  text-transform: none;
+  letter-spacing: .01em;
+}
+
+.bento-head.is-hero .bento-status {
+  color: var(--text-2);
+  font-size: var(--text-base);
+}
+
 .bento-head.is-hero .bento-greeting {
-  color: #FFFFFF;
+  color: var(--text);
   font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.3rem);
   letter-spacing: -0.025em;
   line-height: 1.14;
   text-wrap: balance;
 }
 
-/* The avatar was a teal gradient disc, which on teal is a disc-shaped smudge.
-   Here it is a glass well instead. */
+/* One of the two saturated things on the panel. It was a glass well, which
+   is what you reach for when the disc and its background are the same
+   colour; on mint it can simply be teal, and being the only solid fill
+   above the fold is what makes a name findable at a glance. */
 .bento-head.is-hero .bento-avatar {
-  background: rgba(255, 255, 255, .14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(145deg, #12867C 0%, #0F766E 55%, #0A5952 100%);
+  /* A cream ring separates the disc from the mint without a border drawn on
+     top of it, and the long shadow under it is what makes the panel read as
+     having depth at all. */
+  box-shadow: 0 0 0 4px rgba(255, 253, 249, .85),
+              0 8px 18px -8px rgba(10, 89, 82, .55),
+              inset 0 1px 0 rgba(255, 255, 255, .28);
   color: #FFFFFF;
 }
+
+/* The greeting is set large, so 2px under it crowds the sentence that
+   explains it. */
+.bento-head.is-hero .bento-status { margin-top: 5px; }
+
+/* Room for the avatar's ring. */
+.bento-head.is-hero .bento-identity { gap: 18px; }
 
 /* ── The day as a line ───────────────────────────────────────────────────
    Midnight to midnight across the panel, filled to the current minute, a
@@ -2441,17 +2506,19 @@ img {
 .day-rail-track {
   position: relative;
   display: block;
-  height: 4px;
+  height: 5px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .17);
+  background: rgba(15, 118, 110, .13);
 }
 
-/* How much of the day has gone. */
+/* How much of the day has gone. Teal, and the second of the panel's two
+   saturated things -- a filled bar reads as elapsed time at a glance where
+   a tint only reads as decoration. */
 .day-rail-done {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: rgba(153, 246, 228, .42);
+  background: linear-gradient(90deg, rgba(15, 118, 110, .55) 0%, var(--lc-primary, #0F766E) 100%);
 }
 
 .day-rail-node {
@@ -2461,9 +2528,11 @@ img {
   height: 7px;
   margin-left: -3.5px;
   border-radius: var(--radius-full);
-  background: #CCFBF1;
+  background: #0B5F58;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 2.5px rgba(8, 89, 82, .55);
+  /* The ring is the panel's own ground, so each node reads as a bead ON the
+     line rather than a dot floating over it. */
+  box-shadow: 0 0 0 2.5px rgba(237, 246, 241, .95);
 }
 
 /* Now: taller than the nodes rather than a different colour, so it reads as
@@ -2473,11 +2542,15 @@ img {
   top: 50%;
   width: 2px;
   height: 15px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: #FFFFFF;
+  margin-left: -1.5px;
+  width: 3px;
+  border-radius: 2px;
+  /* Amber, the one warm note on the panel. It marks a POSITION, not an
+     event, and the nodes beside it are teal -- so colour carries the
+     distinction the height alone was being asked to make. */
+  background: #E9A23B;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 2px rgba(8, 89, 82, .4);
+  box-shadow: 0 0 0 2px rgba(237, 246, 241, .95), 0 1px 3px rgba(138, 85, 8, .35);
 }
 
 .day-rail-scale {
@@ -2485,7 +2558,7 @@ img {
   justify-content: space-between;
   margin-top: 9px;
   font-size: var(--text-xs);
-  color: rgba(233, 252, 248, .62);
+  color: var(--text-muted);
 }
 
 /* The end labels sit under the ends of the track, not centred on them. */
@@ -2504,13 +2577,13 @@ img {
   flex-wrap: wrap;
   margin: 20px 0 0;
   padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, .16);
+  border-top: 1px solid rgba(15, 118, 110, .15);
 }
 
 .hero-figures > div {
   padding-right: 30px;
   margin-right: 30px;
-  border-right: 1px solid rgba(255, 255, 255, .13);
+  border-right: 1px solid rgba(15, 118, 110, .13);
 }
 
 .hero-figures > div:last-child {
@@ -2521,7 +2594,7 @@ img {
 
 .hero-figures dt {
   font-size: var(--text-sm);
-  color: rgba(233, 252, 248, .88);   /* 6.0:1 on the mid stop */
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -2530,7 +2603,7 @@ img {
   font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
-  color: #FFFFFF;
+  color: #0B5F58;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2545,33 +2618,59 @@ img {
    State is carried by the icon and the words. The tinted BACKGROUNDS the
    light-theme pills use are dropped here -- an amber fill over teal lands at
    3.7:1 however the text is coloured. */
+/* Raised chips on a light ground, which is what the pills everywhere else in
+   the product already are -- so the overrides that follow are small, and the
+   long note above about sinking them into a dark field no longer applies.
+   The tinted backgrounds it had to drop are back: on mint they carry state
+   at full strength instead of landing at 3.7:1. */
 .bento-head.is-hero .pill {
-  background: rgba(6, 60, 56, .35);
-  border-color: rgba(255, 255, 255, .20);
-  box-shadow: none;
-  color: #EAFBF7;                                  /* 6.30:1 at the worst stop */
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(15, 118, 110, .16);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .05);
+  color: var(--text-2);
 }
 
-.bento-head.is-hero .pill svg     { color: rgba(233, 252, 248, .82); }
-.bento-head.is-hero .pill-sub     { border-left-color: rgba(255, 255, 255, .22);
-                                     color: rgba(233, 252, 248, .74); }
+.bento-head.is-hero .pill svg     { color: var(--text-muted); }
+.bento-head.is-hero .pill-sub     { border-left-color: rgba(15, 118, 110, .18);
+                                     color: var(--text-muted); }
 
-.bento-head.is-hero .pill.is-on      { border-color: rgba(94, 234, 212, .45);
-                                        color: #99F6E4; }               /* 5.34:1 */
-.bento-head.is-hero .pill.is-on svg  { color: #5EEAD4; }
+/* Recording: the thing most worth knowing is true, so it gets the brand
+   colour and a tinted fill rather than only an outline. */
+.bento-head.is-hero .pill.is-on      { background: rgba(224, 242, 236, .95);
+                                        border-color: rgba(15, 118, 110, .30);
+                                        color: #0B5F58; }               /* 6.9:1 */
+.bento-head.is-hero .pill.is-on svg  { color: var(--lc-primary, #0F766E); }
 
-.bento-head.is-hero .pill.is-off     { color: rgba(233, 252, 248, .86); }
+/* Not recording is a fact, not a fault: grey, not red. */
+.bento-head.is-hero .pill.is-off     { color: var(--text-muted); }
+.bento-head.is-hero .pill.is-off svg { color: var(--text-muted); }
 
+/* Amber is the system's accent and is used almost nowhere else, which is
+   exactly why it works here: on a mint panel it is the one warm thing, and
+   it marks the two states a person is meant to act on. */
 .bento-head.is-hero .pill.is-away,
-.bento-head.is-hero .pill.is-alert   { background: rgba(6, 60, 56, .35);
-                                        border-color: rgba(253, 230, 138, .45);
-                                        color: #FEF3C7; }               /* 6.05:1 */
+.bento-head.is-hero .pill.is-alert   { background: rgba(252, 240, 219, .95);
+                                        border-color: rgba(233, 162, 59, .45);
+                                        color: #8A5508; }               /* 6.4:1 */
 .bento-head.is-hero .pill.is-away svg,
-.bento-head.is-hero .pill.is-alert svg { color: #FDE68A; }
+.bento-head.is-hero .pill.is-alert svg { color: #B5720C; }
 
 @media (max-width: 640px) {
   .bento-head.is-hero { padding: 22px 20px 20px; }
   .hero-figures > div { padding-right: 18px; margin-right: 18px; }
+  /* The shared rule below shrinks avatars to 44px on a phone, and the hero's
+     own 60px is more specific than it, so without this the hero would be the
+     one avatar that ignored it -- a 60px disc and a 4px ring on a 360px
+     screen. Specificity matched here rather than weakened there, because the
+     ring is what the hero's size is for and other avatars have none. */
+  .bento-head.is-hero .bento-avatar {
+    width: 46px;
+    height: 46px;
+    box-shadow: 0 0 0 3px rgba(255, 253, 249, .85),
+                0 6px 14px -7px rgba(10, 89, 82, .55),
+                inset 0 1px 0 rgba(255, 255, 255, .28);
+  }
+  .bento-head.is-hero .bento-identity { gap: 13px; }
 }
 
 .bento-date {
