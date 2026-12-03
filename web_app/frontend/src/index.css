@@ -2891,31 +2891,31 @@ img {
    The card is cyan, not white with cyan in it. #DCF2EE is a colour; the 10%
    washes this replaces were white, whatever the swatch said. Ink on it is
    about 12.5:1, so nothing about legibility changes. */
-.bento-card.tone-day     { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-day     { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-routine { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-routine { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-item    { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-item    { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-face    { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-face    { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-talk    { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-talk    { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-place   { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-place   { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-dose    { --card-band: rgba(45, 212, 191, .55); --card-band-wide: rgba(45, 212, 191, .68);
+.bento-card.tone-dose    { --card-band: rgba(45, 212, 191, .55);
                            --card-top: #D9F1EC; --card-mid: #C6E9E1; --card-bottom: #B2DFD4;
                            --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
                            --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
@@ -3482,15 +3482,16 @@ img {
                             var(--card-bottom, #EAF5F2) 100%);
 }
 
-/* The hero card earns a little more presence than the rest: a deeper band,
-   carried further down. */
+/* The wide card is the SAME colour as the rest.
+   It used to get a deeper band carried 190px down instead of 150, on the
+   theory that the hero should have more presence. With one shared cyan that
+   stopped reading as presence and started reading as a mistake: Today sat
+   visibly lighter than every card beside it, because a stronger band of pale
+   mint over the top is a lighter card, not a louder one.
+
+   It keeps the deeper SHADOW, which is how a hero can carry more weight
+   without being a different colour from its neighbours. */
 .bento-card.is-wide {
-  background:
-    linear-gradient(180deg, var(--card-band-wide, rgba(153, 246, 228, .55)) 0%,
-                            transparent 190px),
-    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
-                            var(--card-mid, #F2FAF8) 42%,
-                            var(--card-bottom, #E8F4F1) 100%);
   box-shadow: var(--lift-2);
 }
 
@@ -3843,14 +3844,21 @@ img {
   .bento-card:has(.card-empty):hover { transform: none; box-shadow: none; }
 }
 
-/* The primary card is the only tinted surface, so it reads as the centre of
-   the page without being bigger than it already is. */
+/* The wide card keeps a deeper shadow and nothing else of its own.
+   It used to set its own background, and the comment here read "the primary
+   card is the only tinted surface, so it reads as the centre of the page" --
+   true when every other card was white, and the reason Today stayed lighter
+   than its neighbours through several passes of making the others cyan. That
+   gradient ended at #fff, so the hero was the one card still going white in
+   the middle while everything around it had colour.
+
+   This was the FIFTH .bento-card.is-wide rule in this file and the last one,
+   which is why it won. Weight now comes from the shadow alone; the colour is
+   the shared one. */
 .bento-card.is-wide {
-  background:
-    linear-gradient(168deg, rgba(204, 251, 241, .55) 0%, rgba(236, 253, 250, .35) 34%, #fff 76%);
-  border-color: rgba(13, 148, 136, .18);
+  border-color: var(--card-edge-hover, rgba(13, 148, 136, .30));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 1px 0 rgba(255, 255, 255, .55),
     0 2px 5px rgba(13, 80, 76, .06),
     0 18px 40px -14px rgba(13, 80, 76, .22);
 }
