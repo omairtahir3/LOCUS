@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import TopDock from '../Nav/TopDock';
 import BottomTabs from '../Nav/BottomTabs';
@@ -10,8 +10,39 @@ import VoiceCall from '../Call/VoiceCall';
 import { useVoiceCall } from '../../hooks/useVoiceCall';
 import { ToastProvider } from '../Feedback/Toast';
 
+/**
+ * Which of the theme's category colours a page wears.
+ *
+ * The Today page tints each card by its subject -- Belongings blue, People
+ * amber, Location terracotta, doses green -- using the --lc-cap-* set from
+ * tokens.css. Every OTHER page is a single subject, so the same idea applies
+ * a level up: the whole page takes that subject's colour, and the cards on it
+ * inherit it.
+ *
+ * Derived from the path here rather than set by hand in fifteen components.
+ * A page with no entry gets the default teal, which is what every card looked
+ * like before any of this, so nothing can break by omission.
+ */
+const PAGE_TONE = [
+  ['/my-medications', 'dose'],
+  ['/medications',    'dose'],
+  ['/belongings',     'item'],
+  ['/relationships',  'face'],
+  ['/interactions',   'face'],
+  ['/family',         'face'],
+  ['/location',       'place'],
+  ['/routine',        'routine'],
+  ['/memory-search',  'talk'],
+];
+
+function toneFor(pathname) {
+  const hit = PAGE_TONE.find(([prefix]) => pathname.startsWith(prefix));
+  return hit ? hit[1] : 'day';
+}
+
 export default function AppLayout() {
   const { user, token } = useAuth();
+  const { pathname } = useLocation();
 
   // Start syncing keyframes in the background
   useKeyframeSync();
@@ -48,7 +79,7 @@ export default function AppLayout() {
         <BottomTabs />
 
         <main className="main-content">
-          <div className="page-container">
+          <div className={`page-container tone-${toneFor(pathname)}`}>
             <Outlet context={{
               socket,
               openChat: (userId, userName) => setActiveChat({ userId, userName, isEmergency: false }),

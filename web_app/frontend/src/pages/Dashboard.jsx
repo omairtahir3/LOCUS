@@ -78,16 +78,6 @@ export default function Dashboard() {
   // The dose aggregates that fed the old hero are gone with it. They summed
   // today_adherence, which is labelled today and carries period '7_days', so
   // every one of them stated a week's figure as a day's.
-  const handleClearNotifications = async () => {
-    try {
-      await notificationAPI.markAllRead();
-      setNotifications([]);
-    } catch (err) {
-      console.error('Error clearing notifications', err);
-    }
-  };
-
-
   if (loading && users.length === 0) {
     return (
       <div className="empty-state" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -351,19 +341,26 @@ export default function Dashboard() {
             </div>
             
             {notifications.length > 0 && (
-              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {/* The way to the rest of the feed. The number comes from the
-                    API's own unread_count, so the link never claims a total the
-                    list cannot account for -- and when there is nothing beyond
-                    the five shown it says no number at all. */}
+              <div style={{ marginTop: 16 }}>
+                {/* The way to the rest of the feed, and the only control here.
+                    The number comes from the API's own unread_count, so the
+                    link never claims a total the list cannot account for --
+                    and when there is nothing beyond the five shown it says no
+                    number at all.
+
+                    "Clear all" used to sit under it. It called markAllRead,
+                    which marks every notification for every person this
+                    caregiver watches as seen -- a destructive, irreversible
+                    action, one tap from a summary card, with no confirmation
+                    and no undo. A card that shows five of ninety-four is a
+                    place to go and read them, not a place to dismiss them
+                    unread. The notifications page still offers it, where the
+                    person can see what they are clearing. */}
                 <Link to="/notifications" className="btn btn-secondary w-full" style={{ borderRadius: 12 }}>
                   {unreadCount > notifications.length
                     ? `See all ${unreadCount} notifications`
                     : 'See all notifications'}
                 </Link>
-                <button className="btn btn-ghost btn-sm" onClick={handleClearNotifications}>
-                  Clear all
-                </button>
               </div>
             )}
           </div>
