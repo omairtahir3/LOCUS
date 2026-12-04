@@ -139,6 +139,121 @@
   font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--text-primary);
 }
+/* ═══ Dark ════════════════════════════════════════════════════════════════
+   Set by data-theme="dark" on <html>, from Settings. Only the NEUTRALS move:
+   the page, the surfaces, the rules and the ink.
+
+   What deliberately does not move:
+
+     the hero          It is a dark teal panel in both themes. That was true
+                       before there was a dark theme, and it is the one
+                       surface whose job is to be darker than the page --
+                       in dark mode the page comes down to meet it rather
+                       than the other way round.
+     category colours  Dose teal, person amber, belonging blue. A colour
+                       that means "medication" has to mean it in both
+                       themes or the legend is a lie in one of them.
+     the alert amber   Same reason, and it is the one thing on the page
+                       somebody must not miss in either theme.
+
+   Every pair below was measured against the surface it sits on: body ink
+   12.5:1 on a card, secondary 7.8, muted 5.9, and the lightest action
+   colour 9.6. Nothing here is under the floor. */
+html[data-theme="dark"] {
+  --bg: #0B1E1D;
+  --surface: #12302D;
+  --surface-2: #0E2724;
+  --surface-hover: #173936;
+  --border: #1F443F;
+  --border-light: #193A36;
+
+  --text-primary: #E8F3F0;      /* 12.5:1 on a card */
+  --text-secondary: #A9C6C2;    /*  7.8:1 */
+  --text-muted: #8DAEAA;        /*  5.9:1 -- still clear of the floor */
+  --text-inverse: #06201E;      /* ink for the few light fills that remain */
+
+  /* Tints become wells. A light chip on a dark card is a hole in it, so
+     every *-light goes dark and the matching *-text goes bright. */
+  --primary-light: #11443F;
+  --accent-light:  #1B2242;
+  --success-light: #0C3A2B;
+  --warning-light: #3A2C09;
+  --danger-light:  #3A1715;
+  --info-light:    #11294A;
+
+  --primary-text: #5EEAD4;      /*  9.6:1 on a card */
+  --success-text: #6EE7B7;      /*  9.3:1 */
+  --warning-text: #FCD34D;      /*  9.8:1 */
+  --danger-text:  #FCA5A5;      /*  7.4:1 */
+  --info-text:    #93C5FD;      /*  7.8:1 */
+
+  /* Depth cannot come from a drop shadow on a dark ground -- there is
+     nothing darker to cast onto. It comes from the border instead, so the
+     lift scale softens rather than disappears. */
+  --lift-1: 0 1px 2px rgba(0, 0, 0, .34);
+  --lift-2: 0 2px 6px rgba(0, 0, 0, .38), 0 10px 24px -10px rgba(0, 0, 0, .46);
+
+  color-scheme: dark;
+}
+
+/* The page's own ground layer, which .app-shell::before paints and no token
+   reaches. */
+html[data-theme="dark"] .app-shell::before { background: #0B1E1D; }
+
+/* The empty-state discs read from the capability tints in tokens.css. Those
+   are light by design; on a dark card they are the hole the rule above
+   describes. */
+html[data-theme="dark"] {
+  --lc-cap-dose-bg:  #0C3A2B;
+  --lc-cap-face-bg:  #3A2C09;
+  --lc-cap-item-bg:  #11294A;
+  --lc-cap-talk-bg:  #2A1740;
+  --lc-cap-place-bg: #3A1F12;
+  --lc-cap-dose:  #6EE7B7;
+  --lc-cap-face:  #FCD34D;
+  --lc-cap-item:  #93C5FD;
+  --lc-cap-talk:  #D8B4FE;
+  --lc-cap-place: #FDBA74;
+}
+
+/* The floating tiles are glass over the page; dark glass over a dark page. */
+html[data-theme="dark"] .backdrop-tile > i {
+  background: rgba(18, 48, 45, .62);
+  border-color: rgba(94, 234, 212, .16);
+  box-shadow:
+    inset 0 1px 0 rgba(94, 234, 212, .12),
+    0 2px 6px rgba(0, 0, 0, .34),
+    0 20px 36px -18px color-mix(in srgb, var(--cat, #5EEAD4) 40%, transparent);
+}
+
+html[data-theme="dark"] .trace-path { stroke: rgba(94, 234, 212, .20); }
+html[data-theme="dark"] .trace-stop { stroke: rgba(94, 234, 212, .28); }
+
+/* --primary-dark is the ink that pairs with --primary-light. The tint goes
+   dark above, so the ink has to come up to meet it or every chip in the
+   product is dark teal on dark teal -- which is what the theme toggle itself
+   looked like on the first pass.
+
+   Its one use as a BACKGROUND is the avatar gradient, which pairs with
+   --primary and reads fine either way. */
+html[data-theme="dark"] { --primary-dark: #5EEAD4; }
+
+/* The card chip's gradient ends in a literal near-white, which no token
+   reaches. */
+html[data-theme="dark"] .card-chip {
+  background: linear-gradient(160deg, var(--primary-light), #0C3330);
+  color: var(--primary-text);
+}
+
+/* Hover tints that were written as a lighter mint than --primary-light. */
+html[data-theme="dark"] .bento-card-head a:hover,
+html[data-theme="dark"] .card-empty-action:hover { background: #17564F; }
+
+/* The landing's aurora is its own system and stays light: the marketing page
+   is not behind the Settings toggle, and a half-converted hero is worse than
+   one that was never asked to change. */
+
+
 
 /* ── Global Reset ───────────────────────────────────────────────────────── */
 
@@ -307,8 +422,8 @@ img {
    the depth scale, so the dock belongs to this palette. */
 .dock {
   justify-self: center;
-  background: #F1F7F3;
-  border: 1px solid #DCEBE8;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
   box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 14px 32px -14px rgba(13, 80, 76, .22);
   padding: 6px;
@@ -317,7 +432,7 @@ img {
 
 .is-shrunk .dock {
   padding: 4px;
-  background: #E5F2EF;
+  background: var(--surface-2);
 }
 
 .dock ul {
@@ -443,16 +558,16 @@ img {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid #DCEBE8;
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
-  background: #F1F7F3;
+  background: var(--surface);
   box-shadow: var(--lift-1);
   color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.dock-icon-btn:hover { color: var(--text-primary); background: #E5F2EF; }
+.dock-icon-btn:hover { color: var(--text-primary); background: var(--surface-2); }
 
 /* ── Alerts bell ─────────────────────────────────────────────────────────── */
 
@@ -581,9 +696,9 @@ img {
   gap: 8px;
   height: 40px;
   padding: 0 10px 0 4px;
-  border: 1px solid #DCEBE8;
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
-  background: #F1F7F3;
+  background: var(--surface);
   box-shadow: var(--lift-1);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -592,7 +707,7 @@ img {
   cursor: pointer;
 }
 
-.person-chip:hover { background: #E5F2EF; }
+.person-chip:hover { background: var(--surface-2); }
 
 .person-chip-avatar {
   display: inline-flex;
@@ -2090,7 +2205,7 @@ img {
     top: 0;
     height: 56px;
     padding: 0 12px;
-    background: #F1F7F3;
+    background: var(--surface);
     border-bottom: var(--rule);
   }
 
@@ -2124,8 +2239,8 @@ img {
     align-items: stretch;
     gap: 2px;
     padding: 6px;
-    background: #F1F7F3;
-    border: 1px solid #DCEBE8;
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: var(--radius-xl);
     box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 16px 36px -14px rgba(13, 80, 76, .26);
   }
@@ -3479,7 +3594,7 @@ img {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #F1F7F3;
+  background: var(--surface);
   border: 2px solid rgba(13, 148, 136, .34);
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgba(13, 80, 76, .12);
@@ -3544,7 +3659,7 @@ img {
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
-  background: #F1F7F3;
+  background: var(--surface);
 }
 
 .day-line.is-ghost .day-line-card {
@@ -3883,7 +3998,7 @@ img {
 .bento > *:nth-child(n + 10) { animation-delay: 330ms; }
 
 /* ── The cards stop being pure white ─────────────────────────────────────
-   --surface is #F1F7F3 and the cards cover most of the page, so however much
+   --surface is var(--surface) and the cards cover most of the page, so however much
    colour went into the ground the dashboard still read as white rectangles.
 
    Two layers. A mint band down from the top edge, which puts the colour where
@@ -4230,7 +4345,7 @@ img {
    top edge, which is what keeps a white card from dissolving into a light
    ground without resorting to a hard border. */
 .bento-card {
-  border: 1px solid #DCEBE8;
+  border: 1px solid var(--border);
   border-radius: 18px;
   /* The inset white highlight is gone. It was a bevel, and on a flat cream
      card it reads as a gradient the card does not have. */
@@ -4273,8 +4388,8 @@ img {
    It is cream like the rest now. The emphasis comes from the shadow, which
    cannot drift out of step with a palette the way a second fill can. */
 .bento-card.is-wide {
-  background: #F1F7F3;
-  border-color: #CFE3DF;
+  background: var(--surface);
+  border-color: var(--border);
   box-shadow:
     0 2px 5px rgba(17, 94, 89, .06),
     0 18px 40px -14px rgba(17, 94, 89, .20);
@@ -4424,8 +4539,8 @@ img {
   /* A shade DOWN from the cream card, not a translucent white up from it.
      At .78 white these were the last near-white shapes left inside a card,
      and on cream a white chip reads as a hole rather than as a chip. */
-  background: #E5F2EF;
-  border: 1px solid #DCEBE8;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   box-shadow: none;
   font-size: var(--text-sm);
   font-weight: 500;

@@ -128,16 +128,16 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: '#EAE2D0', borderLeft: '1px solid #E0D8C9' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--surface-2)', borderLeft: '1px solid var(--border)' }}>
       
       {/* Header */}
-      <div style={{ padding: '16px 20px', backgroundColor: '#F7F3EC', borderBottom: '1px solid #E0D8C9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', zIndex: 10 }}>
+      <div style={{ padding: '16px 20px', backgroundColor: 'var(--surface)', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', zIndex: 10 }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#1E293B' }}>{activeRecipientName}</h3>
+          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)' }}>{activeRecipientName}</h3>
           {isEmergency && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
               <AlertCircle size={14} color="#EF4444" />
-              <span style={{ fontSize: '11px', fontWeight: '800', color: '#EF4444' }}>Emergency Active</span>
+              <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--danger)' }}>Emergency Active</span>
             </div>
           )}
         </div>
@@ -152,14 +152,14 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
               cursor: 'pointer',
               // Red during an emergency, so the quickest way to a voice is the
               // thing the eye lands on.
-              color: isEmergency ? '#EF4444' : '#0D9488',
+              color: isEmergency ? 'var(--danger)' : 'var(--primary)',
               opacity: (callState && callState !== 'idle' && callState !== 'ended') ? 0.4 : 1,
             }}
           >
             <Phone size={20} />
           </button>
         )}
-        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px', color: '#59646F', borderRadius: '50%', transition: 'background-color 0.2s' }} onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#EAE2D0'} onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px', color: 'var(--text-muted)', borderRadius: '50%', transition: 'background-color 0.2s' }} onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--surface-2)'} onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
           <X size={20} />
         </button>
         </div>
@@ -169,13 +169,13 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
       <div style={{ flex: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-            <div style={{ width: '32px', height: '32px', border: '3px solid #E0E7FF', borderTopColor: '#0D9488', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+            <div style={{ width: '32px', height: '32px', border: '3px solid #E0E7FF', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
             <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
           </div>
         ) : messages.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#59646F' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
             <MessageCircle size={48} style={{ marginBottom: '16px', opacity: 0.5 }} />
-            <p style={{ margin: 0, fontWeight: '600', color: '#64748B' }}>No messages yet.</p>
+            <p style={{ margin: 0, fontWeight: '600', color: 'var(--text-muted)' }}>No messages yet.</p>
             <p style={{ margin: '4px 0 0', fontSize: '12px' }}>Start the conversation below.</p>
           </div>
         ) : (
@@ -187,16 +187,16 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
                 <div style={{
                   maxWidth: '75%',
                   padding: '12px 16px',
-                  backgroundColor: isMe ? '#0D9488' : '#F7F3EC',
-                  color: isMe ? '#F7F3EC' : '#1E293B',
+                  backgroundColor: isMe ? 'var(--primary)' : 'var(--surface)',
+                  color: isMe ? 'var(--surface)' : 'var(--text-primary)',
                   borderRadius: '16px',
                   borderTopRightRadius: isMe ? '4px' : '16px',
                   borderTopLeftRadius: isMe ? '16px' : '4px',
                   boxShadow: isMe ? '0 4px 6px -1px rgba(13, 148, 136, 0.2)' : '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                  border: isMe ? 'none' : '1px solid #E0D8C9',
+                  border: isMe ? 'none' : '1px solid var(--border)',
                 }}>
                   <p style={{ margin: 0, fontSize: '14px', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{msg.text}</p>
-                  <div style={{ fontSize: '10px', marginTop: '6px', textAlign: 'right', color: isMe ? 'rgba(255,255,255,0.7)' : '#59646F' }}>
+                  <div style={{ fontSize: '10px', marginTop: '6px', textAlign: 'right', color: isMe ? 'rgba(255,255,255,0.7)' : 'var(--text-muted)' }}>
                     {formatTime(msg.timestamp)}
                   </div>
                 </div>
@@ -211,14 +211,14 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
         <div style={{
           padding: '10px 16px', backgroundColor: 'var(--danger-light, #FEE2E2)',
           color: 'var(--danger-text, #CE3A3A)', fontSize: '13px',
-          borderTop: '1px solid #E0D8C9',
+          borderTop: '1px solid var(--border)',
         }}>
           {sendError}
         </div>
       )}
 
       {/* Input Area */}
-      <div style={{ padding: '16px', backgroundColor: '#F7F3EC', borderTop: '1px solid #E0D8C9', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ padding: '16px', backgroundColor: 'var(--surface)', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <input
           type="text"
           value={inputText}
@@ -227,7 +227,7 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
           placeholder="Type a message..."
           style={{
             flex: 1,
-            backgroundColor: '#EAE2D0',
+            backgroundColor: 'var(--surface-2)',
             border: '1px solid transparent',
             borderRadius: '9999px',
             padding: '12px 20px',
@@ -235,8 +235,8 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
             outline: 'none',
             transition: 'all 0.2s',
           }}
-          onFocus={(e) => { e.target.style.backgroundColor = '#F7F3EC'; e.target.style.borderColor = '#0D9488'; e.target.style.boxShadow = '0 0 0 3px rgba(13, 148, 136, 0.1)'; }}
-          onBlur={(e) => { e.target.style.backgroundColor = '#EAE2D0'; e.target.style.borderColor = 'transparent'; e.target.style.boxShadow = 'none'; }}
+          onFocus={(e) => { e.target.style.backgroundColor = 'var(--surface)'; e.target.style.borderColor = 'var(--primary)'; e.target.style.boxShadow = '0 0 0 3px rgba(13, 148, 136, 0.1)'; }}
+          onBlur={(e) => { e.target.style.backgroundColor = 'var(--surface-2)'; e.target.style.borderColor = 'transparent'; e.target.style.boxShadow = 'none'; }}
         />
         <button 
           onClick={handleSend}
@@ -248,8 +248,8 @@ const ChatPanel = ({ socket, recipientId, recipientName, isEmergency, onClose,
             width: '40px',
             height: '40px',
             borderRadius: '50%',
-            backgroundColor: inputText.trim() ? '#0D9488' : '#E0D8C9',
-            color: '#F7F3EC',
+            backgroundColor: inputText.trim() ? 'var(--primary)' : 'var(--border)',
+            color: 'var(--text-inverse)',
             border: 'none',
             cursor: inputText.trim() ? 'pointer' : 'not-allowed',
             transition: 'background-color 0.2s',

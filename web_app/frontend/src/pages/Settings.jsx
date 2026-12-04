@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, Bell, Shield, Save, Link as LinkIcon, Users, Package } from 'lucide-react';
+import { User, Bell, Shield, Save, Link as LinkIcon, Users, Package, Sun, Moon, Monitor } from 'lucide-react';
 import PrivacyPanel from '../components/Privacy/PrivacyPanel';
 import StorageUsage from '../components/Storage/StorageUsage';
 import CameraSetup from '../components/Camera/CameraSetup';
 import { Link } from 'react-router-dom';
 import { authAPI } from '../services/api';
 import PageHeader from '../components/Layout/PageHeader';
+import { useTheme } from '../hooks/useTheme';
 
 export default function SettingsPage() {
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [linkEmail, setLinkEmail] = useState('');
   const [linkMsg, setLinkMsg] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -93,6 +95,41 @@ export default function SettingsPage() {
       {/* Privacy Mode, and the rooms and places that switch recording off by
           themselves. Above Personal Belongings deliberately: what the camera
           must NOT see belongs before what it is told to look for. */}
+      {/* Appearance. Three choices rather than a switch: "system" is the
+          default because this app gets opened at every hour and the device
+          already knows which one is wanted at 3am. The other two are for
+          when it is wrong. */}
+      <div className="card mb-4">
+        <div className="card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Sun size={18} style={{ color: 'var(--primary-text)' }} />
+            <div style={{ flex: 1 }}>
+              <div className="card-title">Appearance</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                Light, dark, or whatever this device is set to
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="seg" role="group" aria-label="Theme">
+          {[
+            { id: 'system', label: 'System', Icon: Monitor },
+            { id: 'light', label: 'Light', Icon: Sun },
+            { id: 'dark', label: 'Dark', Icon: Moon },
+          ].map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`seg-btn${theme === id ? ' is-on' : ''}`}
+              aria-pressed={theme === id}
+              onClick={() => setTheme(id)}
+            >
+              <Icon size={14} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="card mb-4">
         <div className="card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
