@@ -2645,9 +2645,7 @@ img {
   .bento-head.is-hero .bento-date     { grid-column: 1; grid-row: 1; }
   .bento-head.is-hero .bento-identity { grid-column: 1; grid-row: 2; }
   .bento-head.is-hero .pill-row       { grid-column: 1; grid-row: 3; margin-top: 14px; }
-  /* The bar spans the panel. It is the only thing here that wants width,
-     which is the whole reason it replaced a circle in the corner. */
-  .bento-head.is-hero .day-bar        { grid-column: 1 / -1; grid-row: 4; }
+
 }
 
 /* A plain edge. It used to be a translucent inset ring plus a white inner
@@ -2842,111 +2840,369 @@ img {
 .bento-head.is-hero .pill.is-away svg,
 .bento-head.is-hero .pill.is-alert svg { color: #FDBA74; }
 
-/* ── The day as one bar ──────────────────────────────────────────────────
-   Midnight to midnight across the whole panel. Replaces a 148px clock face
-   plus a row of five counts underneath it: two objects, sharing no geometry,
-   answering "when" and "what kinds" separately -- and the clock answered
-   "when" badly, because nine marks inside a 148px circle touch.
+/* ═══ The hero's furniture ═══════════════════════════════════════════════
+   Category colours, once. Every mark, dot and key in the panel reads from
+   these, so a dot on the strip and its count in the legend can never drift
+   apart the way two hand-written lists do.
 
-   The bar uses the width the hero actually has, so density reads honestly:
-   six things in one hour look like six things in one hour. */
-.day-bar { margin: 20px 0 0; }
+   Scoped to the hero rather than written as bare .is-dose and friends.
+   Those names are already taken elsewhere in this file -- .bento-card.is-dose
+   carries grid placement, .pill.is-alert and .hero-tile.is-alert carry their
+   own colours -- and a global rule handing every one of them a --cat they
+   never asked for is the kind of thing that is harmless until the day
+   somebody adds a rule that reads it. */
+.bento-head.is-hero .is-dose  { --cat: #5EEAD4; }
+.bento-head.is-hero .is-face  { --cat: #FCD34D; }
+.bento-head.is-hero .is-item  { --cat: #93C5FD; }
+.bento-head.is-hero .is-talk  { --cat: #D8B4FE; }
+.bento-head.is-hero .is-place { --cat: #CCFBF1; }
+.bento-head.is-hero .is-alert { --cat: #FCA5A5; }
 
-.day-bar-rail {
-  position: relative;
-  height: 10px;
-  border-radius: var(--radius-full);
-  background: rgba(8, 54, 51, .34);
-  overflow: visible;
-}
-
-/* How much of the day has gone. */
-.day-bar-elapsed {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgba(94, 234, 212, .34), rgba(94, 234, 212, .62));
-}
-
-/* One per event, at the minute it happened, in its category's colour. The
-   translate pulls each mark back by half its width so it sits ON its minute
-   rather than starting at it -- at the right-hand end that is the difference
-   between "now" and "a minute past the end of the day". */
-.day-bar-tick {
-  position: absolute;
-  top: -3px;
-  width: 3px;
-  height: 16px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--tick, #CCFBF1);
-}
-
-.day-bar-tick.is-dose  { --tick: #5EEAD4; }
-.day-bar-tick.is-face  { --tick: #FCD34D; }
-.day-bar-tick.is-item  { --tick: #93C5FD; }
-.day-bar-tick.is-talk  { --tick: #D8B4FE; }
-.day-bar-tick.is-place { --tick: #CCFBF1; }
-.day-bar-tick.is-alert { --tick: #FCA5A5; width: 4px; height: 20px; top: -5px; }
-
-/* Now: taller than a tick and amber, because it marks a position rather
-   than a thing that happened. */
-.day-bar-now {
-  position: absolute;
-  top: -6px;
-  width: 2px;
-  height: 22px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: #FCD34D;
-  box-shadow: 0 0 0 3px rgba(252, 211, 77, .16);
-}
-
-.day-bar-scale {
+/* ── Top row: who, and what time it is ────────────────────────────────── */
+.hero-top {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-top: 9px;
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  color: rgba(214, 237, 234, .72);
+  gap: 28px;
 }
 
-/* The counts, as the key to the marks rather than a second display of the
-   same facts. A dot in the category's colour ties each one to its ticks. */
-.day-bar-legend {
+.hero-who { min-width: 0; }
+
+/* The clock panel. A well sunk into the banner rather than a card raised off
+   it -- it belongs to the hero, and a second raised surface inside a panel
+   reads as a card that has escaped the grid. */
+.now-panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+  padding: 14px 20px 14px 14px;
+  border-radius: 18px;
+  background: rgba(6, 46, 43, .42);
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, .14);
+}
+
+.now-dial { width: 86px; height: 86px; flex-shrink: 0; }
+.now-dial svg { width: 100%; height: 100%; display: block; }
+.now-dial-track { fill: none; stroke: rgba(94, 234, 212, .16); stroke-width: 5; }
+.now-dial-lit   { fill: none; stroke: #5EEAD4; stroke-width: 5; stroke-linecap: round; opacity: .85; }
+.now-dial-hour  { stroke: rgba(195, 230, 226, .45); stroke-width: 1.6; stroke-linecap: round; }
+.now-dial-mark  { fill: var(--cat, #CCFBF1); }
+.now-dial-hand  { stroke: #FCD34D; stroke-width: 2; stroke-linecap: round; }
+
+.now-read { min-width: 0; }
+
+.now-time {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.now-time small { font-size: .72rem; font-weight: 700; color: rgba(195, 230, 226, .80); }
+
+.now-cam {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0 0;
   font-size: var(--text-sm);
+  font-weight: 600;
   color: #C3E6E2;
 }
 
-.day-bar-key {
+.now-cam-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgba(195, 230, 226, .45);
+}
+.now-cam-dot.is-on { background: #5EEAD4; box-shadow: 0 0 0 3px rgba(94, 234, 212, .18); }
+
+.now-share { margin: 3px 0 0; font-size: var(--text-xs); color: rgba(195, 230, 226, .62); }
+
+/* ── Four tiles ───────────────────────────────────────────────────────── */
+.hero-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-tile {
+  min-width: 0;
+  padding: 11px 14px 12px;
+  border-radius: 14px;
+  background: rgba(6, 46, 43, .38);
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, .12);
+}
+
+.hero-tile-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgba(195, 230, 226, .62);
+}
+
+.hero-tile-label svg { color: rgba(94, 234, 212, .80); }
+
+.hero-tile-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--text-base);
+  font-weight: 650;
+  color: #FFFFFF;
+}
+
+.hero-tile-value em {
+  font-style: normal;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: rgba(195, 230, 226, .70);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one tile worth acting on, and the only one that is tinted. */
+.hero-tile.is-alert {
+  background: rgba(94, 24, 22, .46);
+  box-shadow: inset 0 0 0 1px rgba(252, 165, 165, .26);
+}
+.hero-tile.is-alert .hero-tile-label,
+.hero-tile.is-alert .hero-tile-label svg { color: #FCA5A5; }
+.hero-tile.is-alert .hero-tile-value { color: #FECACA; }
+
+.hero-tile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: #FCA5A5;
+}
+.hero-tile-link:hover { color: #FFFFFF; }
+
+/* ── The 24-hour strip ────────────────────────────────────────────────── */
+.day-act {
+  margin: 18px 0 0;
+  padding: 16px 18px 15px;
+  border-radius: 18px;
+  background: rgba(6, 46, 43, .38);
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, .12);
+}
+
+.day-act-head { display: flex; align-items: baseline; gap: 12px; }
+
+.day-act-head h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.day-act-count { font-size: var(--text-xs); color: rgba(195, 230, 226, .62); }
+
+/* How people actually describe when something happened. The hour scale is
+   still underneath for anyone who wants the number. */
+.day-act-periods,
+.day-act-scale {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: var(--text-xs);
+  color: rgba(195, 230, 226, .55);
+}
+
+.day-act-periods { margin: 14px 0 8px; }
+.day-act-scale {
+  grid-template-columns: repeat(4, 1fr) 0;
+  margin-top: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.day-act-scale span:last-child { justify-self: end; white-space: nowrap; }
+
+.day-act-rail {
+  position: relative;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: rgba(8, 54, 51, .70);
+}
+
+.day-act-elapsed {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(94, 234, 212, .30), rgba(94, 234, 212, .58));
+}
+
+/* Every event is a target, not a decoration: this is the only place in the
+   panel that says WHAT happened, and before this the marks could not be
+   read at all. 24px of hit area around a 9px dot, because a dot that small
+   is not a thing anyone can click. */
+.day-act-dot {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.day-act-dot::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--cat, #CCFBF1);
+  box-shadow: 0 0 0 2px rgba(6, 46, 43, .75);
+  transition: inset var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.day-act-dot:hover::after { inset: 5px; }
+
+.day-act-dot.is-picked::after {
+  inset: 4px;
+  box-shadow: 0 0 0 2px rgba(6, 46, 43, .75), 0 0 0 5px color-mix(in srgb, var(--cat) 45%, transparent);
+}
+
+.day-act-now {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: #FFFFFF;
+  border-radius: 2px;
+}
+
+.day-act-now b {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #0C3B38;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── What the chosen mark was ─────────────────────────────────────────── */
+.day-act-detail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 54, 51, .58);
+}
+
+.day-act-detail-dot {
+  width: 9px; height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--cat, #CCFBF1);
+}
+
+.day-act-detail-time {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-act-detail-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+}
+.day-act-detail-text b { font-weight: 650; color: #FFFFFF; font-size: var(--text-sm); }
+.day-act-detail-text span { font-size: var(--text-sm); color: rgba(195, 230, 226, .78); }
+
+.day-act-pager { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.day-act-pos {
+  margin-right: 6px;
+  font-size: var(--text-xs);
+  color: rgba(195, 230, 226, .62);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-act-pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(94, 234, 212, .12);
+  color: #C3E6E2;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.day-act-pager button:hover:not(:disabled) { background: rgba(94, 234, 212, .24); color: #FFFFFF; }
+.day-act-pager button:disabled { opacity: .3; cursor: default; }
+
+/* ── The key ──────────────────────────────────────────────────────────── */
+.day-act-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-act-key {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-full);
+  background: rgba(8, 54, 51, .58);
+  font-size: var(--text-xs);
+  color: #C3E6E2;
 }
 
-.day-bar-key svg { color: rgba(195, 230, 226, .70); }
-.day-bar-key b { color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }
+.day-act-key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cat, #CCFBF1); }
+.day-act-key b { color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.day-bar-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tick, #CCFBF1);
+/* ── Narrow ───────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .hero-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.day-bar-key.is-dose  { --tick: #5EEAD4; }
-.day-bar-key.is-face  { --tick: #FCD34D; }
-.day-bar-key.is-item  { --tick: #93C5FD; }
-.day-bar-key.is-talk  { --tick: #D8B4FE; }
-.day-bar-key.is-place { --tick: #CCFBF1; }
-.day-bar-key.is-alert { --tick: #FCA5A5; }
-.day-bar-key.is-alert b { color: #FCA5A5; }
+@media (max-width: 820px) {
+  .hero-top { flex-direction: column; }
+  .now-panel { width: 100%; }
+  .day-act-detail { flex-wrap: wrap; }
+  .day-act-pager { margin-left: auto; }
+}
 
 @media (max-width: 640px) {
   .bento-head.is-hero { padding: 22px 20px 20px; }

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle, Siren, Home, MapPin, Package, Users, Pill,
   MessageSquare, CalendarClock, Images, ChevronRight, Clock,
-  Camera, CameraOff, Activity, ChevronDown,
+  Camera, CameraOff, Activity, ChevronDown, ChevronLeft, Eye,
 } from 'lucide-react';
 import api, {
   eventLogsAPI, userItemsAPI, medicationAPI, notificationAPI, detectionAPI,
@@ -200,81 +200,195 @@ function Conversation({ c }) {
   );
 }
 
-/**
- * The day, as one bar across the width of the panel.
- *
- * This replaces two things that were stacked here: a 148px clock face in the
- * corner and, under it, a row of five counts. Between them they answered
- * "when did things happen" and "what kinds", in two separate objects that
- * shared no geometry -- and the clock answered the first one badly, because
- * a circle 148px across in the corner of a 1300px panel has nowhere to put
- * nine marks without them touching.
- *
- * One bar instead, midnight to midnight, using the width the panel actually
- * has. Elapsed time is filled, every event is a mark at the minute it
- * happened in its category's colour, and now is a line. The same five counts
- * read underneath as a legend, which is what they always were: the key to
- * the marks, not a second display of the same facts.
- *
- * A bar is also honest about density in a way the dial was not. Six things
- * between nine and ten in the morning look like six things between nine and
- * ten; on the dial they were six ticks inside a 15-degree wedge.
- */
-function DayBar({ items }) {
-  const mins = (d) => { const t = new Date(d); return t.getHours() * 60 + t.getMinutes(); };
-  const pct = (m) => (m / 1440) * 100;
-  const now = mins(new Date());
+const minsInto = (d) => { const t = new Date(d); return t.getHours() * 60 + t.getMinutes(); };
+const pctOfDay = (m) => (m / 1440) * 100;
 
-  // Counts per kind, deduped where the kind counts things rather than
-  // sightings -- the same rule the row under the bar always used.
+/**
+ * The clock panel: what time it is, and how much of the day the camera saw.
+ *
+ * It sits beside the greeting rather than under it because it answers a
+ * different question. The greeting says who and how the day is going; this
+ * says where in the day you are standing while you read that -- which is the
+ * context every other number on the panel is relative to, and which nothing
+ * on the page stated before.
+ *
+ * The ring is the day; the lit part is what has passed. Event marks sit on
+ * it in their category colours, which makes the small ring a legend for the
+ * long bar below without repeating its labels.
+ */
+function NowPanel({ items, trackedMinutes }) {
+  // A clock that is wrong looks broken, so it ticks. Twenty seconds keeps
+  // the displayed minute honest without re-rendering for the sake of it.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 20000);
+    return () => clearInterval(t);
+  }, []);
+
+  const elapsed = minsInto(now);
+  const R = 34, C = 2 * Math.PI * R;
+  const lit = (elapsed / 1440) * C;
+  const hours = Math.round((trackedMinutes || 0) / 60);
+  const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const [clock, meridiem] = [time.replace(/\s*[AP]M$/i, ''), (time.match(/[AP]M$/i) || [''])[0]];
+
+  return (
+    <div className="now-panel">
+      <div className="now-dial" aria-hidden="true">
+        <svg viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r={R} className="now-dial-track" />
+          <circle
+            cx="40" cy="40" r={R} className="now-dial-lit"
+            strokeDasharray={`${lit} ${C - lit}`} transform="rotate(-90 40 40)"
+          />
+          {[0, 6, 12, 18].map((h) => (
+            <line key={h} x1="40" y1="3" x2="40" y2="8" className="now-dial-hour"
+                  transform={`rotate(${(h / 24) * 360} 40 40)`} />
+          ))}
+          {items.map((it, i) => (
+            <circle
+              key={i} cx="40" cy="6" r="2.1"
+              className={`now-dial-mark is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
+              transform={`rotate(${(minsInto(it.at) / 1440) * 360} 40 40)`}
+            />
+          ))}
+          <line x1="40" y1="2" x2="40" y2="14" className="now-dial-hand"
+                transform={`rotate(${(elapsed / 1440) * 360} 40 40)`} />
+        </svg>
+      </div>
+
+      <div className="now-read">
+        <p className="now-time">
+          <span>{clock}</span>
+          {meridiem && <small>{meridiem.toUpperCase()}</small>}
+        </p>
+        <p className="now-cam">
+          <span className={`now-cam-dot${hours > 0 ? ' is-on' : ''}`} aria-hidden="true" />
+          {hours > 0 ? `Cam active · ${hours}h` : 'No frames today'}
+        </p>
+        <p className="now-share">{Math.round((elapsed / 1440) * 100)}% of day</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The day's events, as one 24-hour strip you can step through.
+ *
+ * Three things were separate before: a bar of marks, a row of counts, and no
+ * way at all to find out what any mark WAS. The marks were the only thing on
+ * the panel that held information nothing else carried, and they were the one
+ * thing you could not read.
+ *
+ * So the strip is selectable now. Every event is a dot at the minute it
+ * happened in its category's colour; clicking one -- or stepping with the
+ * arrows -- names it underneath, with its time and detail. The counts stay at
+ * the bottom as the key to the colours.
+ *
+ * Period labels (Night, Morning, Afternoon, Evening) sit above the hours
+ * because "mid-afternoon" is how people describe when something happened;
+ * "14:20" is how a machine does, and the hour scale is still there for
+ * anyone who wants it.
+ */
+function DayActivity({ items }) {
+  const ordered = useMemo(
+    () => [...items].sort((a, b) => new Date(a.at) - new Date(b.at)), [items]);
+  const [picked, setPicked] = useState(null);
+
+  // Default to the newest, and follow it as the day fills, until somebody
+  // chooses one -- after which the choice is theirs and must not be moved.
+  const i = picked === null ? ordered.length - 1 : Math.min(picked, ordered.length - 1);
+  const cur = ordered[i];
+
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 20000);
+    return () => clearInterval(t);
+  }, []);
+  const elapsed = minsInto(now);
+
+  const counts = {};
   const seen = {};
-  for (const it of items) {
+  for (const it of ordered) {
     const k = KIND_META[it.kind] ? it.kind : 'moment';
     (seen[k] || (seen[k] = [])).push((it.title || '').trim().toLowerCase());
   }
-  const counts = {};
   for (const [k, titles] of Object.entries(seen)) {
     counts[k] = KIND_META[k].distinct
       ? new Set(titles.filter(Boolean)).size || titles.length
       : titles.length;
   }
-  const rows = KIND_ORDER.filter((k) => counts[k]);
+  const keys = KIND_ORDER.filter((k) => counts[k]);
+
+  const step = (d) => setPicked(Math.min(ordered.length - 1, Math.max(0, i + d)));
 
   return (
-    <div className="day-bar">
-      <div className="day-bar-rail" aria-hidden="true">
-        <span className="day-bar-elapsed" style={{ width: `${pct(now)}%` }} />
-        {items.map((it, i) => (
-          <span
-            key={i}
-            className={`day-bar-tick is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
-            style={{ left: `${pct(mins(it.at))}%` }}
+    <section className="day-act">
+      <header className="day-act-head">
+        <h3>24-hour activity</h3>
+        <span className="day-act-count">{ordered.length} {ordered.length === 1 ? 'event' : 'events'}</span>
+      </header>
+
+      <div className="day-act-periods" aria-hidden="true">
+        <span>Night</span><span>Morning</span><span>Afternoon</span><span>Evening</span>
+      </div>
+
+      <div className="day-act-rail">
+        <span className="day-act-elapsed" style={{ width: `${pctOfDay(elapsed)}%` }} />
+        {ordered.map((it, n) => (
+          <button
+            key={n}
+            type="button"
+            className={`day-act-dot is-${(KIND_META[it.kind] || {}).tone || 'place'}${n === i ? ' is-picked' : ''}`}
+            style={{ left: `${pctOfDay(minsInto(it.at))}%` }}
+            onClick={() => setPicked(n)}
+            aria-label={`${formatClockTime(it.at)} ${it.title || ''}`}
           />
         ))}
-        <span className="day-bar-now" style={{ left: `${pct(now)}%` }} />
+        <span className="day-act-now" style={{ left: `${pctOfDay(elapsed)}%` }} aria-hidden="true">
+          <b>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>
+        </span>
       </div>
 
-      <div className="day-bar-scale" aria-hidden="true">
-        <span>12am</span><span>6am</span><span>noon</span><span>6pm</span><span>12am</span>
+      <div className="day-act-scale" aria-hidden="true">
+        <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span>
       </div>
 
-      {rows.length > 0 && (
-        <ul className="day-bar-legend">
-          {rows.map((k) => {
+      {cur && (
+        <div className="day-act-detail">
+          <span className={`day-act-detail-dot is-${(KIND_META[cur.kind] || {}).tone || 'place'}`} aria-hidden="true" />
+          <time className="day-act-detail-time">{formatClockTime(cur.at)}</time>
+          <p className="day-act-detail-text">
+            <b>{cur.title}</b>
+            {cur.detail && <span>{cur.detail}</span>}
+          </p>
+          <span className="day-act-pager">
+            <span className="day-act-pos">{i + 1} / {ordered.length}</span>
+            <button type="button" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous event">
+              <ChevronLeft size={15} />
+            </button>
+            <button type="button" onClick={() => step(1)} disabled={i === ordered.length - 1} aria-label="Next event">
+              <ChevronRight size={15} />
+            </button>
+          </span>
+        </div>
+      )}
+
+      {keys.length > 0 && (
+        <ul className="day-act-legend">
+          {keys.map((k) => {
             const meta = KIND_META[k];
-            const Glyph = KIND_ICON[k] || Camera;
             const n = counts[k];
             return (
-              <li key={k} className={`day-bar-key is-${meta.tone}`}>
-                <span className="day-bar-dot" aria-hidden="true" />
-                <Glyph size={13} aria-hidden="true" />
+              <li key={k} className={`day-act-key is-${meta.tone}`}>
+                <span className="day-act-key-dot" aria-hidden="true" />
                 <b>{n}</b> {n === 1 ? meta.label : meta.plural}
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -460,17 +574,25 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
   }, [fix, homeLocation, fixStale]);
 
   // One sentence about the day, and it is about the DAY -- not about doses.
-  const statusLine = (() => {
-    if (emergency.length) return 'An emergency alert is active.';
+  /* The sentence, in three parts rather than one string, so the FACTS in it
+     can be set apart from the words holding them together. It used to render
+     as a single run of body text in which "three rooms, one conversation"
+     carried the same weight as "so far" -- and those are the only words on
+     the panel somebody is actually reading for. */
+  const status = (() => {
+    if (emergency.length) return { lead: 'An emergency alert is active.', facts: [], tail: '' };
     if (unread.length) {
-      return `${unread.length} ${unread.length === 1 ? 'alert needs' : 'alerts need'} a look.`;
+      return { lead: '', facts: [`${unread.length} ${unread.length === 1 ? 'alert' : 'alerts'}`],
+               tail: `${unread.length === 1 ? ' needs' : ' need'} a look.` };
     }
-    if (!timeline.length) return 'Nothing has been recorded yet today.';
-    const bits = [];
-    if (summary.rooms?.length) bits.push(`${summary.rooms.length} ${summary.rooms.length === 1 ? 'room' : 'rooms'}`);
-    if (summary.activities) bits.push(`${summary.activities} ${summary.activities === 1 ? 'activity' : 'activities'}`);
-    if (summary.social) bits.push(`${summary.social} ${summary.social === 1 ? 'person' : 'people'}`);
-    return bits.length ? `All calm — ${bits.join(', ')} so far.` : 'All calm.';
+    if (!timeline.length) return { lead: 'Nothing has been recorded yet today.', facts: [], tail: '' };
+    const facts = [];
+    if (summary.rooms?.length) facts.push(`${summary.rooms.length} ${summary.rooms.length === 1 ? 'room' : 'rooms'}`);
+    if (summary.activities) facts.push(`${summary.activities} ${summary.activities === 1 ? 'activity' : 'activities'}`);
+    if (summary.social) facts.push(`${summary.social} ${summary.social === 1 ? 'person' : 'people'}`);
+    return facts.length
+      ? { lead: 'A quiet day so far — ', facts, tail: '.' }
+      : { lead: 'All calm.', facts: [], tail: '' };
   })();
 
   if (loading) return <Loading rows={6} label="Loading the day" />;
@@ -519,73 +641,95 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           data behind it exists -- an absent camera, room or fix shows no pill
           rather than a pill reading "unknown". */}
       <section className="bento-head is-hero">
-        <p className="bento-date">
-          {new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
-        </p>
+        {/* Two columns. The left is who and how the day is going; the right
+            is where in the day you are standing while you read it. They
+            answer different questions, so they sit beside each other rather
+            than stacked, and the clock gets the corner the old dial had. */}
+        <div className="hero-top">
+          <div className="hero-who">
+            <p className="bento-date">
+              {new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
 
-        <div className="bento-identity">
-          <span className="bento-avatar" aria-hidden="true">
-            {(name || '?').charAt(0).toUpperCase()}
-          </span>
-          <div>
-            <h2 className="bento-greeting">
-              {self ? `${greeting()}${who ? `, ${who}` : ''}` : (who ? `${who}'s day` : 'Your day')}
-            </h2>
-            <p className="bento-status">{statusLine}</p>
+            <div className="bento-identity">
+              <span className="bento-avatar" aria-hidden="true">
+                {(name || '?').charAt(0).toUpperCase()}
+              </span>
+              <div>
+                <h2 className="bento-greeting">
+                  {self ? `${greeting()}${who ? `, ${who}` : ''}` : (who ? `${who}'s day` : 'Your day')}
+                </h2>
+                <p className="bento-status">
+                  {status.lead}
+                  {status.facts.map((f, n) => (
+                    <Fragment key={f}>
+                      <b>{f}</b>{n < status.facts.length - 1 ? ', ' : ''}
+                    </Fragment>
+                  ))}
+                  {status.tail}
+                </p>
+              </div>
+            </div>
           </div>
+
+          <NowPanel items={timeline} trackedMinutes={summary.tracked_minutes} />
         </div>
 
-        <ul className="pill-row">
-          {/* Not a live camera state -- nothing reports one. This is what was
-              observed today, which is a fact the timeline already rests on. */}
-          {summary.tracked_minutes > 0 ? (
-            <li className="pill is-on">
-              <Camera size={14} aria-hidden="true" />
-              Camera recorded {Math.round(summary.tracked_minutes / 60) >= 1
-                ? `${Math.round(summary.tracked_minutes / 60)}h today`
-                : `${Math.round(summary.tracked_minutes)} min today`}
-            </li>
-          ) : coverageKnown && (
-            <li className="pill is-off">
-              <CameraOff size={14} aria-hidden="true" />
-              No frames recorded today
-            </li>
-          )}
+        {/* Four facts, each in its own tile with a label above the value.
+            They were chips in a sentence-like row before, which read as prose
+            and hid that each is a different KIND of fact: one is coverage,
+            one a place, one a position, one a thing to act on. Only the last
+            is actionable, and it is the only one that is tinted. */}
+        <ul className="hero-tiles">
+          <li className="hero-tile">
+            <span className="hero-tile-label">
+              {summary.tracked_minutes > 0
+                ? <Camera size={12} aria-hidden="true" />
+                : <CameraOff size={12} aria-hidden="true" />}
+              Camera
+            </span>
+            <span className="hero-tile-value">
+              {summary.tracked_minutes > 0
+                ? (Math.round(summary.tracked_minutes / 60) >= 1
+                    ? `${Math.round(summary.tracked_minutes / 60)}h recorded`
+                    : `${Math.round(summary.tracked_minutes)} min recorded`)
+                : coverageKnown ? 'Nothing recorded' : 'Unknown'}
+            </span>
+          </li>
 
-          {lastRoom && (
-            <li className="pill">
-              <Home size={14} aria-hidden="true" />
-              Last in the {titleCase(lastRoom)}
-              {lastEvent && <span className="pill-sub">{formatClockTime(lastEvent.at)}</span>}
-            </li>
-          )}
+          <li className="hero-tile">
+            <span className="hero-tile-label"><Home size={12} aria-hidden="true" /> Last seen</span>
+            <span className="hero-tile-value">
+              {lastRoom ? titleCase(lastRoom) : 'No room yet'}
+              {lastRoom && lastEvent && <em>{formatClockTime(lastEvent.at)}</em>}
+            </span>
+          </li>
 
-          {away !== null && (
-            <li className={`pill ${away ? 'is-away' : 'is-on'}`}>
-              <MapPin size={14} aria-hidden="true" />
-              {away ? 'Away' : 'At home'}
-              {fix?.timestamp && <span className="pill-sub">{formatSmartDate(fix.timestamp)}</span>}
-            </li>
-          )}
+          <li className="hero-tile">
+            <span className="hero-tile-label"><MapPin size={12} aria-hidden="true" /> Location</span>
+            <span className="hero-tile-value">
+              {away === null ? 'Not reported' : away ? 'Away' : 'At home'}
+              {fix?.timestamp && <em>{formatSmartDate(fix.timestamp)}</em>}
+            </span>
+          </li>
 
-          {unread.length > 0 && (
-            <li className="pill is-alert">
-              <AlertTriangle size={14} aria-hidden="true" />
-              {unread.length} {unread.length === 1 ? 'alert' : 'alerts'}
-            </li>
-          )}
+          <li className={`hero-tile${unread.length ? ' is-alert' : ''}`}>
+            <span className="hero-tile-label"><AlertTriangle size={12} aria-hidden="true" /> Alerts</span>
+            <span className="hero-tile-value">
+              {unread.length
+                ? <>{unread.length} {unread.length === 1 ? 'alert' : 'alerts'}
+                    <Link to="/notifications" className="hero-tile-link">
+                      Review <ChevronRight size={12} aria-hidden="true" />
+                    </Link></>
+                : 'All clear'}
+            </span>
+          </li>
         </ul>
 
-        {/* The day as a line, then what it is made of.
-            Deliberately not the headline: the headline is the SENTENCE,
-            because "is everything alright" is the question this page is
-            opened with and a row of counts does not answer it. These say
-            what KIND of day it was, which the sentence cannot.
-
-            Both absent on a day with nothing in it. A row of zeroes looks
-            like a broken page rather than a quiet morning, and the empty
-            cards below already say what is missing. */}
-        {timeline.length > 0 && <DayBar items={timeline} />}
+        {/* The day itself. Absent when nothing has happened: an empty strip
+            with a legend of zeroes looks like a broken page rather than a
+            quiet morning, and the cards below already say what is missing. */}
+        {timeline.length > 0 && <DayActivity items={timeline} />}
       </section>
 
       {/* ── Day timeline: the hero ─────────────────────────────────────── */}
