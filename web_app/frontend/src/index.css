@@ -2639,19 +2639,15 @@ img {
 @media (min-width: 980px) {
   .bento-head.is-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 40px;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
   .bento-head.is-hero .bento-date     { grid-column: 1; grid-row: 1; }
   .bento-head.is-hero .bento-identity { grid-column: 1; grid-row: 2; }
   .bento-head.is-hero .pill-row       { grid-column: 1; grid-row: 3; margin-top: 14px; }
-  /* The face spans the left column's rows, so it sits beside the name
-     rather than under the pills. */
-  .bento-head.is-hero .day-dial       { grid-column: 2; grid-row: 1 / span 3;
-                                         align-self: center; }
-  .bento-head.is-hero .day-tally      { grid-column: 1 / -1; grid-row: 4;
-                                         margin-top: 16px; }
+  /* The bar spans the panel. It is the only thing here that wants width,
+     which is the whole reason it replaced a circle in the corner. */
+  .bento-head.is-hero .day-bar        { grid-column: 1 / -1; grid-row: 4; }
 }
 
 /* A plain edge. It used to be a translucent inset ring plus a white inner
@@ -2707,9 +2703,40 @@ img {
    ground: the date 4.6:1, the sentence 6.2:1. */
 .bento-head.is-hero .bento-date { color: #9DD5CF; text-transform: none; letter-spacing: .01em; }
 
-.bento-head.is-hero .bento-status { color: #D6EDEA; font-size: var(--text-base); margin-top: 5px; }
+.bento-head.is-hero .bento-status {
+  color: #D6EDEA;
+  font-size: var(--text-base);
+  margin-top: 5px;
+  /* A beat behind the name, so the two read in order rather than together. */
+  animation: hero-settle 620ms cubic-bezier(.22, 1, .36, 1) 620ms both;
+}
+
+/* ── The one text transition ─────────────────────────────────────────────
+   The name wipes in from the left behind a moving mask, and the sentence
+   under it follows a beat later. Everything else on the panel simply
+   arrives.
+
+   A wipe rather than another fade-and-rise: every other block on this page
+   already fades and rises, so one more of those would read as the same
+   effect applied again rather than as the page's opening line. This is the
+   only element in the product that does it, which is what keeps it from
+   becoming decoration.
+
+   clip-path and opacity only -- both composited, so the wipe costs no
+   layout and no paint. The global reduced-motion rule collapses the
+   duration, which leaves the name simply present. */
+@keyframes hero-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 -6% 0 0); }
+}
+
+@keyframes hero-settle {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
 
 .bento-head.is-hero .bento-greeting {
+  animation: hero-wipe 900ms cubic-bezier(.16, 1, .3, 1) 140ms both;
   color: #FFFFFF;
   font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.35rem);
   letter-spacing: -0.025em;
@@ -2815,264 +2842,111 @@ img {
 .bento-head.is-hero .pill.is-away svg,
 .bento-head.is-hero .pill.is-alert svg { color: #FDBA74; }
 
-/* ── The day as a line ───────────────────────────────────────────────────
-   Midnight to midnight across the panel, filled to the current minute, a
-   node where each thing happened. It uses the width the hero had going
-   spare, and it says something no list can: whether the day was busy early,
-   busy late, or quiet all through. */
+/* ── The day as one bar ──────────────────────────────────────────────────
+   Midnight to midnight across the whole panel. Replaces a 148px clock face
+   plus a row of five counts underneath it: two objects, sharing no geometry,
+   answering "when" and "what kinds" separately -- and the clock answered
+   "when" badly, because nine marks inside a 148px circle touch.
 
-.day-rail { display: block; margin: 20px 0 0; }
+   The bar uses the width the hero actually has, so density reads honestly:
+   six things in one hour look like six things in one hour. */
+.day-bar { margin: 20px 0 0; }
 
-.day-rail-track {
+.day-bar-rail {
   position: relative;
-  display: block;
-  height: 5px;
+  height: 10px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .16);
+  background: rgba(8, 54, 51, .34);
+  overflow: visible;
 }
 
-/* How much of the day has gone. Teal, and the second of the panel's two
-   saturated things -- a filled bar reads as elapsed time at a glance where
-   a tint only reads as decoration. */
-.day-rail-done {
+/* How much of the day has gone. */
+.day-bar-elapsed {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: rgba(167, 243, 208, .55);
+  background: linear-gradient(90deg, rgba(94, 234, 212, .34), rgba(94, 234, 212, .62));
 }
 
-/* A bead per event, in its category's colour -- the same five the counts
-   below it wear, so the line shows the day's COMPOSITION and not only its
-   busyness. A morning of belongings and an afternoon of people are different
-   days, and in one teal they looked identical. */
-.day-rail-node {
+/* One per event, at the minute it happened, in its category's colour. The
+   translate pulls each mark back by half its width so it sits ON its minute
+   rather than starting at it -- at the right-hand end that is the difference
+   between "now" and "a minute past the end of the day". */
+.day-bar-tick {
   position: absolute;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: var(--radius-full);
-  background: #D1FAE5;
-  transform: translateY(-50%);
-  /* The ring is the panel's own ground, so each bead reads as ON the line
-     rather than as a dot floating over it. */
-  box-shadow: 0 0 0 2.5px rgba(4, 78, 59, .70);
-}
-
-.day-rail-node.is-dose  { --node: #1E6B57; }
-.day-rail-node.is-face  { --node: #B5720C; }
-.day-rail-node.is-item  { --node: #2B5C9E; }
-.day-rail-node.is-talk  { --node: #7A3A8C; }
-.day-rail-node.is-place { --node: #A3431C; }
-/* An alert is the one bead worth finding at a glance, so it is larger as
-   well as red -- colour alone would put it on equal footing with the rest. */
-.day-rail-node.is-alert {
-  --node: #B42318;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-}
-
-/* Now: taller than the nodes rather than a different colour, so it reads as
-   a position on the line and not as another event. */
-.day-rail-now {
-  position: absolute;
-  top: 50%;
-  width: 2px;
-  height: 15px;
-  margin-left: -1.5px;
+  top: -3px;
   width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
   border-radius: 2px;
-  /* The darkest teal on the panel, which is how it stays legible ON the
-     filled part of the bar rather than only beside it. It marks a POSITION,
-     not an event: the beads are round and coloured by category, this is a
-     straight notch, so SHAPE separates it from them and no colour from
-     outside the palette is needed. */
-  background: #FDE68A;
-  transform: translateY(-50%);
-  box-shadow: 0 0 0 2px rgba(4, 78, 59, .65);
+  background: var(--tick, #CCFBF1);
 }
 
-.day-rail-scale {
+.day-bar-tick.is-dose  { --tick: #5EEAD4; }
+.day-bar-tick.is-face  { --tick: #FCD34D; }
+.day-bar-tick.is-item  { --tick: #93C5FD; }
+.day-bar-tick.is-talk  { --tick: #D8B4FE; }
+.day-bar-tick.is-place { --tick: #CCFBF1; }
+.day-bar-tick.is-alert { --tick: #FCA5A5; width: 4px; height: 20px; top: -5px; }
+
+/* Now: taller than a tick and amber, because it marks a position rather
+   than a thing that happened. */
+.day-bar-now {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #FCD34D;
+  box-shadow: 0 0 0 3px rgba(252, 211, 77, .16);
+}
+
+.day-bar-scale {
   display: flex;
   justify-content: space-between;
   margin-top: 9px;
   font-size: var(--text-xs);
-  color: rgba(209, 250, 229, .68);
-}
-
-/* The end labels sit under the ends of the track, not centred on them. */
-.day-rail-scale span:first-child { margin-left: -2px; }
-.day-rail-scale span:last-child  { margin-right: -2px; }
-
-@media (max-width: 560px) {
-  .day-rail-scale span:nth-child(2),
-  .day-rail-scale span:nth-child(4) { display: none; }
-}
-
-/* ── The day as a face ───────────────────────────────────────────────────
-   Midnight at the top, morning down the right, afternoon along the bottom,
-   read the way a clock already is. The ring is the whole day, the filled arc
-   is how much of it has gone, and each tick is a thing that happened at the
-   minute it happened -- so a glance says "busy early, quiet since" without a
-   word being read.
-
-   Sized in rem so it holds its proportions against the greeting beside it,
-   and hidden below 980px where the hero is one column and a 150px circle
-   would push the sentence off the screen. */
-.day-dial {
-  position: relative;
-  width: 9.25rem;
-  height: 9.25rem;
-  flex-shrink: 0;
-}
-
-.day-dial-svg { width: 100%; height: 100%; display: block; }
-
-.dial-track {
-  fill: none;
-  stroke: #2F7D77;
-  stroke-width: 7;
-}
-
-.dial-elapsed {
-  fill: none;
-  /* Two things have to hold at once here: the arc must read against the
-     panel, and the ticks that cross it must read against the arc. Darkening
-     the arc helps the first and hurts the second. This pair is the balance
-     -- on a dark panel the arc is the bright thing at 5.1:1, and the ticks
-     go DARK rather than light. That is not a reversal for its own sake: an
-     event's time is always in the past, so every tick lands on the elapsed
-     arc and never on the unlit remainder. Dark on mint is 9.3:1; light on
-     mint would have been 1.5:1. */
-  stroke: #5EEAD4;
-  stroke-width: 7;
-  stroke-linecap: round;
-  opacity: .80;
-}
-
-/* Quarters of the day, so the face is readable without numerals. */
-.dial-hour { stroke: #7FB8B2; stroke-width: 2; stroke-linecap: round; }
-
-/* One per event. Near-black green, with an alert in red -- the same two
-   colours the counts underneath use, so the face and its legend agree. */
-.dial-tick {
-  stroke: #07332F;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-}
-.dial-tick.is-alert { stroke: #B42318; stroke-width: 3.5; }
-
-/* Now: longer than a tick and amber, because it marks a position rather
-   than a thing that happened. Darkened from #B5720C, which cleared 3:1 on
-   mint but not on a light one. */
-.dial-now { stroke: #FCD34D; stroke-width: 3; stroke-linecap: round; }
-
-.day-dial-centre {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  line-height: 1.1;
-}
-
-.day-dial-n {
-  display: block;
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: #FFFFFF;
   font-variant-numeric: tabular-nums;
+  color: rgba(214, 237, 234, .72);
 }
 
-.day-dial-label {
-  display: block;
-  font-size: var(--text-xs);
-  color: #9DD5CF;
-}
-
-@media (max-width: 979px) {
-  .day-dial { display: none; }
-}
-
-/* ── What the day was made of ────────────────────────────────────────────
-   This replaces .hero-figures, which was "Rooms 1 | People 1": two numbers
-   in one grey, divided by a hairline, saying nothing about what KIND of day
-   it was and nothing a reader could act on.
-
-   Each count wears its category's colour from tokens.css -- the same five
-   --lc-cap-* pairs the rail's beads use -- so this row doubles as the key to
-   the line above it. One palette, stated once, read twice.
-
-   Chips rather than a stat grid. A grid of big numbers under small labels is
-   the default dashboard treatment and would say "metrics"; these are small
-   facts about one person's morning, and they should read at the weight of a
-   sentence, not a scoreboard. */
-.day-tally {
+/* The counts, as the key to the marks rather than a second display of the
+   same facts. A dot in the category's colour ties each one to its ticks. */
+.day-bar-legend {
   display: flex;
   flex-wrap: wrap;
-  margin: 18px 0 0;
-  padding: 16px 0 0;
+  gap: 6px 20px;
+  margin: 14px 0 0;
+  padding: 0;
   list-style: none;
-  border-top: 1px solid #2A716C;
+  font-size: var(--text-sm);
+  color: #C3E6E2;
 }
 
-/* Icon on the left, the number and its word stacked to the right of it, and
-   a hairline between each -- the shape a figure takes, rather than another
-   pill. Divided rather than boxed: six boxes in a row is a toolbar. */
-.day-tally-item {
-  display: grid;
-  grid-template-columns: auto auto;
+.day-bar-key {
+  display: inline-flex;
   align-items: center;
-  column-gap: 9px;
-  padding-right: 22px;
-  margin-right: 22px;
-  border-right: 1px solid #2A716C;
+  gap: 7px;
 }
 
-.day-tally-item:last-child { padding-right: 0; margin-right: 0; border-right: 0; }
+.day-bar-key svg { color: rgba(195, 230, 226, .70); }
+.day-bar-key b { color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.day-tally-icon {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  /* A well sunk INTO the green, not a white tile sitting on it. At .72 white
-     these read as five pale squares -- the washed-out look the panel went
-     lime to get away from -- and they were the only near-white thing left
-     above the fold. */
-  background: #1B6B65;
-  box-shadow: inset 0 0 0 1px #27736D;
-  color: #99F6E4;
+.day-bar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tick, #CCFBF1);
 }
 
-.day-tally-n {
-  grid-column: 2;
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1.05;
-  color: #FFFFFF;
-  font-variant-numeric: tabular-nums;
-}
-
-.day-tally-label {
-  grid-column: 2;
-  font-size: var(--text-xs);
-  color: #9DD5CF;
-}
-
-/* An alert is the one figure meant to stop the eye. */
-.day-tally-item.is-alert .day-tally-icon { background: #5C2320; box-shadow: none; color: #FCA5A5; }
-.day-tally-item.is-alert .day-tally-n    { color: #FCA5A5; }
-.day-tally-item.is-alert .day-tally-label { color: #FECACA; }
-
-@media (max-width: 560px) {
-  .day-tally-item { padding-right: 14px; margin-right: 14px; }
-  .day-tally-n { font-size: 1.2rem; }
-  .day-tally-icon { width: 26px; height: 26px; }
-}
+.day-bar-key.is-dose  { --tick: #5EEAD4; }
+.day-bar-key.is-face  { --tick: #FCD34D; }
+.day-bar-key.is-item  { --tick: #93C5FD; }
+.day-bar-key.is-talk  { --tick: #D8B4FE; }
+.day-bar-key.is-place { --tick: #CCFBF1; }
+.day-bar-key.is-alert { --tick: #FCA5A5; }
+.day-bar-key.is-alert b { color: #FCA5A5; }
 
 @media (max-width: 640px) {
   .bento-head.is-hero { padding: 22px 20px 20px; }

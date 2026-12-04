@@ -201,126 +201,32 @@ function Conversation({ c }) {
 }
 
 /**
- * The day as a line: midnight to midnight, filled as far as now, with a node
- * where each thing happened.
+ * The day, as one bar across the width of the panel.
  *
- * The card below lists the same events and is the thing to read; this answers
- * a different question in one glance -- how much of the day has gone, and
- * whether it was busy early, busy late or quiet throughout. A list cannot
- * show that shape, which is why it is worth the space.
+ * This replaces two things that were stacked here: a 148px clock face in the
+ * corner and, under it, a row of five counts. Between them they answered
+ * "when did things happen" and "what kinds", in two separate objects that
+ * shared no geometry -- and the clock answered the first one badly, because
+ * a circle 148px across in the corner of a 1300px panel has nowhere to put
+ * nine marks without them touching.
  *
- * aria-hidden on purpose: every node here is an entry in the timeline card,
- * with its own time and its own words. A screen reader meeting the same day
- * twice, the second time as unlabelled dots, is worse served than by the
- * card alone.
+ * One bar instead, midnight to midnight, using the width the panel actually
+ * has. Elapsed time is filled, every event is a mark at the minute it
+ * happened in its category's colour, and now is a line. The same five counts
+ * read underneath as a legend, which is what they always were: the key to
+ * the marks, not a second display of the same facts.
+ *
+ * A bar is also honest about density in a way the dial was not. Six things
+ * between nine and ten in the morning look like six things between nine and
+ * ten; on the dial they were six ticks inside a 15-degree wedge.
  */
-function DayRail({ items }) {
-  const minutesInto = (d) => {
-    const t = new Date(d);
-    return t.getHours() * 60 + t.getMinutes();
-  };
-  const pct = (d) => (minutesInto(d) / 1440) * 100;
-  const nowPct = (minutesInto(new Date()) / 1440) * 100;
-
-  return (
-    <div className="day-rail" aria-hidden="true">
-      <span className="day-rail-track">
-        <span className="day-rail-done" style={{ width: `${nowPct}%` }} />
-        {/* Each bead carries its kind's colour, so the line says what sort of
-            day it was and not only how busy. The counts below are the key to
-            it. */}
-        {items.map((it, i) => (
-          <span
-            key={i}
-            className={`day-rail-node is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
-            style={{ left: `${pct(it.at)}%` }}
-          />
-        ))}
-        <span className="day-rail-now" style={{ left: `${nowPct}%` }} />
-      </span>
-      <span className="day-rail-scale">
-        <span>midnight</span><span>6am</span><span>noon</span><span>6pm</span><span>midnight</span>
-      </span>
-    </div>
-  );
-}
-
-/**
- * The day as a 24-hour face.
- *
- * The hero used a bar: midnight on the left, midnight on the right, a bead per
- * event. It worked and it looked like every other progress bar, which is what
- * "not unique" meant -- a banner with a greeting and a strip under it is the
- * shape of any dashboard header anywhere.
- *
- * A clock face is the shape of a DAY, which is the thing this panel is about,
- * and it is read the way people already read one: midnight at the top, morning
- * down the right, afternoon along the bottom. A glance says whether the day has
- * been busy early or late without a single label being read, and it fills the
- * width the greeting was leaving empty rather than stretching to fill it.
- *
- * Drawn with stroke-dasharray rather than arc paths: one circle, one number,
- * no trigonometry to get wrong at the wrap-around.
- */
-function DayDial({ items }) {
-  const R = 54;
-  const C = 2 * Math.PI * R;
-  const mins = d => { const t = new Date(d); return t.getHours() * 60 + t.getMinutes(); };
+function DayBar({ items }) {
+  const mins = (d) => { const t = new Date(d); return t.getHours() * 60 + t.getMinutes(); };
+  const pct = (m) => (m / 1440) * 100;
   const now = mins(new Date());
-  const elapsed = (now / 1440) * C;
 
-  return (
-    <div className="day-dial" aria-hidden="true">
-      <svg viewBox="0 0 140 140" className="day-dial-svg">
-        {/* The whole day, unlit. */}
-        <circle cx="70" cy="70" r={R} className="dial-track" />
-        {/* How much of it has gone. -90deg puts midnight at the top. */}
-        <circle
-          cx="70" cy="70" r={R}
-          className="dial-elapsed"
-          strokeDasharray={`${elapsed} ${C - elapsed}`}
-          transform="rotate(-90 70 70)"
-        />
-        {/* Six-hourly marks, so the face can be read without numbers. */}
-        {[0, 6, 12, 18].map(h => (
-          <line
-            key={h} x1="70" y1="8" x2="70" y2="15" className="dial-hour"
-            transform={`rotate(${(h / 24) * 360} 70 70)`}
-          />
-        ))}
-        {/* One tick per thing that happened, at the minute it happened. */}
-        {items.map((it, i) => (
-          <line
-            key={i} x1="70" y1="10" x2="70" y2="24"
-            className={`dial-tick is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
-            transform={`rotate(${(mins(it.at) / 1440) * 360} 70 70)`}
-          />
-        ))}
-        {/* Now. */}
-        <line
-          x1="70" y1="6" x2="70" y2="28" className="dial-now"
-          transform={`rotate(${(now / 1440) * 360} 70 70)`}
-        />
-      </svg>
-      <div className="day-dial-centre">
-        <span className="day-dial-n">{items.length}</span>
-        <span className="day-dial-label">{items.length === 1 ? 'moment' : 'moments'}</span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The day's composition, and the legend for the rail above it.
- *
- * Counted from the timeline rather than from summary.rooms/activities/social,
- * which is what the old figures row read: those three numbers came from a
- * different place than the line did, so the line could show six beads beside a
- * row that totalled two.
- */
-function DayTally({ items }) {
-  // Sightings per kind, and the distinct titles within each, so a kind marked
-  // `distinct` can report things rather than times-seen.
+  // Counts per kind, deduped where the kind counts things rather than
+  // sightings -- the same rule the row under the bar always used.
   const seen = {};
   for (const it of items) {
     const k = KIND_META[it.kind] ? it.kind : 'moment';
@@ -332,24 +238,43 @@ function DayTally({ items }) {
       ? new Set(titles.filter(Boolean)).size || titles.length
       : titles.length;
   }
-  const rows = KIND_ORDER.filter(k => counts[k]);
-  if (!rows.length) return null;
+  const rows = KIND_ORDER.filter((k) => counts[k]);
 
   return (
-    <ul className="day-tally">
-      {rows.map(k => {
-        const meta = KIND_META[k];
-        const Glyph = KIND_ICON[k] || Camera;
-        const n = counts[k];
-        return (
-          <li key={k} className={`day-tally-item is-${meta.tone}`}>
-            <span className="day-tally-icon" aria-hidden="true"><Glyph size={15} /></span>
-            <span className="day-tally-n">{n}</span>
-            <span className="day-tally-label">{n === 1 ? meta.label : meta.plural}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="day-bar">
+      <div className="day-bar-rail" aria-hidden="true">
+        <span className="day-bar-elapsed" style={{ width: `${pct(now)}%` }} />
+        {items.map((it, i) => (
+          <span
+            key={i}
+            className={`day-bar-tick is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
+            style={{ left: `${pct(mins(it.at))}%` }}
+          />
+        ))}
+        <span className="day-bar-now" style={{ left: `${pct(now)}%` }} />
+      </div>
+
+      <div className="day-bar-scale" aria-hidden="true">
+        <span>12am</span><span>6am</span><span>noon</span><span>6pm</span><span>12am</span>
+      </div>
+
+      {rows.length > 0 && (
+        <ul className="day-bar-legend">
+          {rows.map((k) => {
+            const meta = KIND_META[k];
+            const Glyph = KIND_ICON[k] || Camera;
+            const n = counts[k];
+            return (
+              <li key={k} className={`day-bar-key is-${meta.tone}`}>
+                <span className="day-bar-dot" aria-hidden="true" />
+                <Glyph size={13} aria-hidden="true" />
+                <b>{n}</b> {n === 1 ? meta.label : meta.plural}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -660,8 +585,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             Both absent on a day with nothing in it. A row of zeroes looks
             like a broken page rather than a quiet morning, and the empty
             cards below already say what is missing. */}
-        {timeline.length > 0 && <DayDial items={timeline} />}
-        {timeline.length > 0 && <DayTally items={timeline} />}
+        {timeline.length > 0 && <DayBar items={timeline} />}
       </section>
 
       {/* ── Day timeline: the hero ─────────────────────────────────────── */}
