@@ -53,7 +53,7 @@ export default function SettingsPage() {
             <div className="card-title">Profile Information</div>
           </div>
           {(user?.picture || user?.profile_picture) ? (
-            <img 
+            <img loading="lazy" decoding="async" 
               src={user.picture || user.profile_picture} 
               alt="" 
               referrerPolicy="no-referrer"

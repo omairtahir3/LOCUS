@@ -224,7 +224,7 @@ export function GoogleRoleDialog({ modal, setModal, loading, onConfirm }) {
     <div className="auth-overlay">
       <div className="auth-dialog auth-center" role="dialog" aria-modal="true" aria-labelledby="google-role-title">
         {modal.picture && (
-          <img
+          <img loading="lazy" decoding="async"
             src={modal.picture}
             alt=""
             referrerPolicy="no-referrer"

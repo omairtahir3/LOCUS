@@ -41,7 +41,7 @@ export default function ProfileMenu() {
         aria-label={`Account: ${user?.name || 'signed in'}`}
       >
         {picture ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={picture}
             alt=""
             referrerPolicy="no-referrer"

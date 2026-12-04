@@ -232,7 +232,7 @@ export default function Dashboard() {
                   <div key={u._id} className="member-card">
                     <div className="member-header">
                       {(u.picture || u.profile_picture) ? (
-                        <img 
+                        <img loading="lazy" decoding="async" 
                           src={u.picture || u.profile_picture} 
                           alt="" 
                           className="avatar" 

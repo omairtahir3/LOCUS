@@ -292,7 +292,7 @@ function EnrolDialog({ onClose, onDone, onError }) {
           }}>
             {frames.map((src, i) => (
               <div key={i} style={{ position: 'relative' }}>
-                <img src={src} alt="" style={{
+                <img loading="lazy" decoding="async" src={src} alt="" style={{
                   width: '100%', height: 78, objectFit: 'cover', borderRadius: 8,
                 }} />
                 <div style={{

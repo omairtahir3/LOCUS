@@ -198,26 +198,42 @@ export default function KeyframeAudit() {
         title="Live feed"
         description="Captured frames, medication evidence and unnamed faces"
         actions={<>
+          {/* Three filters and a Refresh used to be four .btn in a row, the
+              selected filter a solid primary among outlined ones -- so the
+              set read as four actions rather than one choice with three
+              options, and Refresh looked like a fourth filter.
+
+              A segmented control instead, the same object the date stepper
+              on Activity and Memory Search is built from: one surface, three
+              segments, hairlines between them, the chosen one filled. Refresh
+              sits outside it, because reloading is not a filter.
+
+              The counts move into a badge. They are how MANY, not part of
+              the name, and inline they made each label a different length
+              every time the data changed. */}
           <div className="kf-filters">
-          <button
-            className={`btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setFilter('all')}
-          >All frames ({keyframes.length})</button>
-          <button
-            className={`btn btn-sm ${filter === 'medicine_only' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setFilter('medicine_only')}
-          >
-            <Pill size={14} /> Medicine evidence ({evidenceFrames.length})
-          </button>
-          <button
-            className={`btn btn-sm ${filter === 'unknown_faces' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setFilter('unknown_faces')}
-          >
-            <User size={14} /> Unknown faces ({unknownFaces.length})
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={loadData}>
-            <Eye size={16} /> Refresh
-          </button>
+            <div className="seg" role="tablist" aria-label="Filter frames">
+              {[
+                { id: 'all', label: 'All frames', n: keyframes.length, Icon: null },
+                { id: 'medicine_only', label: 'Medicine evidence', n: evidenceFrames.length, Icon: Pill },
+                { id: 'unknown_faces', label: 'Unknown faces', n: unknownFaces.length, Icon: User },
+              ].map(({ id, label, n, Icon }) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={filter === id}
+                  className={`seg-btn${filter === id ? ' is-on' : ''}`}
+                  onClick={() => setFilter(id)}
+                >
+                  {Icon && <Icon size={14} aria-hidden="true" />}
+                  {label}
+                  <span className="seg-count">{n}</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-secondary btn-sm" onClick={loadData}>
+              <Eye size={16} /> Refresh
+            </button>
           </div>
         </>}
       />
@@ -303,7 +319,7 @@ export default function KeyframeAudit() {
                   overflow: 'hidden',
                   background: 'var(--surface)',
                 }}>
-                  <img
+                  <img decoding="async"
                     loading="lazy"
                     src={detectionAPI.getMedicationFrameImage(evId, 480)}
                     alt={phaseInfo.label}
@@ -385,7 +401,7 @@ export default function KeyframeAudit() {
                       onClick={() => setExpanded(prev => ({ ...prev, [evId]: !prev[evId] }))}
                       style={{ padding: '10px 12px', display: 'flex', gap: 12, cursor: 'pointer', background: 'var(--surface-hover)', alignItems: 'center' }}
                     >
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={detectionAPI.getMedicationFrameImage(evId, 480)}
                         alt={phaseInfo.label}
                         style={{ width: '100%', height: 180, objectFit: 'cover', borderBottom: `2px solid ${phaseInfo.color}44` }}
@@ -425,7 +441,7 @@ export default function KeyframeAudit() {
                     {/* Expanded: full-size image */}
                     {isOpen && (
                       <div style={{ padding: 12, borderTop: '1px solid var(--border-light)' }}>
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={detectionAPI.getMedicationFrameImage(evId)}
                           alt={`Evidence ${evId}`}
                           style={{ width: '100%', maxHeight: 400, objectFit: 'contain', borderRadius: 'var(--radius-md)', background: '#000' }}
@@ -468,7 +484,7 @@ export default function KeyframeAudit() {
                     position: 'relative'
                   }}>
                     {kfId && (
-                      <img
+                      <img decoding="async"
                         loading="lazy"
                         src={detectionAPI.getKeyframeImage(kfId, 480)}
                         alt="Unknown Face"
@@ -532,7 +548,7 @@ export default function KeyframeAudit() {
                       overflow: 'hidden', flexShrink: 0, border: '1px solid var(--border)',
                       background: '#f1f5f9'
                     }}>
-                      <img
+                      <img decoding="async"
                         loading="lazy"
                         src={kf.base64_image ? `data:image/jpeg;base64,${kf.base64_image}` : detectionAPI.getKeyframeImage(kf.keyframe_id, 160)}
                         alt=""
@@ -597,7 +613,7 @@ export default function KeyframeAudit() {
                   {/* Expanded view: full image */}
                   {isOpen && (
                     <div style={{ padding: 16, borderTop: '1px solid var(--border-light)' }}>
-                      <img
+                      <img decoding="async"
                         loading="lazy"
                         src={kf.base64_image ? `data:image/jpeg;base64,${kf.base64_image}` : detectionAPI.getKeyframeImage(kf.keyframe_id)}
                         alt={`Keyframe ${kf.keyframe_id}`}

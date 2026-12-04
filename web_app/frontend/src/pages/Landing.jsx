@@ -226,7 +226,7 @@ export default function Landing() {
       <LandingEffects root={rootRef} sections={SECTIONS} />
       <nav className="lp-nav" aria-label="Main">
         <div className="lp-nav-inner">
-          <Link to="/" className="lp-logo"><img src="/logo.png" alt="LOCUS" /></Link>
+          <Link to="/" className="lp-logo"><img loading="lazy" decoding="async" src="/logo.png" alt="LOCUS" /></Link>
           <div className="lp-nav-links">
             <a href="#how">How it works</a>
             <a href="#privacy">Privacy</a>
@@ -385,7 +385,7 @@ export default function Landing() {
       </main>
 
       <footer className="lp-footer lp-grid tone-plain">
-        <img src="/logo.png" alt="LOCUS" />
+        <img loading="lazy" decoding="async" src="/logo.png" alt="LOCUS" />
         <p>A final-year project and research prototype. LOCUS is not a medical device.</p>
         <p>© 2026 LOCUS</p>
       </footer>

@@ -1470,6 +1470,74 @@ img {
   color: var(--primary-dark);
 }
 
+/* ── A segmented control ─────────────────────────────────────────────────
+   One choice with several options, built like the date stepper above it:
+   a single surface divided by hairlines rather than a row of loose buttons.
+   Used by Live feed; .date-step is the same object with a field in it. */
+
+.seg {
+  display: inline-flex;
+  align-items: stretch;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.seg-btn + .seg-btn { border-left: 1px solid var(--border-light); }
+.seg-btn:hover:not(.is-on) { background: var(--surface-hover); color: var(--text-primary); }
+
+.seg-btn.is-on {
+  background: var(--primary-light, #CCFBF1);
+  color: var(--primary-dark);
+}
+
+.seg-btn svg { color: currentColor; opacity: .8; }
+
+/* How many, not part of the name. Its own chip so the label keeps its
+   width when the number changes, and tabular figures so the chip does
+   not jump between 9 and 10. */
+.seg-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(13, 80, 76, .08);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.seg-btn.is-on .seg-count {
+  background: rgba(13, 148, 136, .18);
+  color: var(--primary-dark);
+}
+
+/* The segments stack rather than shrink to an unreadable width. */
+@media (max-width: 760px) {
+  .seg { height: auto; flex-direction: column; align-items: stretch; }
+  .seg-btn { height: 38px; justify-content: space-between; }
+  .seg-btn + .seg-btn { border-left: 0; border-top: 1px solid var(--border-light); }
+}
+
 /* ── Badges ─────────────────────────────────────────────────────────────── */
 
 .badge {

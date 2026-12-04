@@ -76,7 +76,7 @@ export default function FamilyMembers() {
                 <div className="card" style={{ cursor: 'pointer' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     {(u.picture || u.profile_picture) ? (
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={u.picture || u.profile_picture} 
                         alt="" 
                         className="avatar avatar-lg" 

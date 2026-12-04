@@ -128,7 +128,7 @@ export default function FamilyMemberDetail() {
         title={
           <span className="person-title">
             {(user?.picture || user?.profile_picture) ? (
-          <img 
+          <img loading="lazy" decoding="async" 
             src={user.picture || user.profile_picture} 
             alt="" 
             className="avatar avatar-lg" 

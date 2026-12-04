@@ -48,7 +48,7 @@ export default function MemorySearch() {
   // agent, which answers from the whole record rather than the rows loaded.
   const [answer, setAnswer] = useState(null);
   // A frame can be deleted between the answer being written and the image being
-  // fetched, and an <img> that 404s leaves an empty box that reads as a photo
+  // fetched, and an <img loading="lazy" decoding="async"> that 404s leaves an empty box that reads as a photo
   // which failed to load rather than one that no longer exists. The backend
   // already withholds ids past the retention window; this is the race.
   const [answerImageBroken, setAnswerImageBroken] = useState(false);
@@ -423,7 +423,7 @@ export default function MemorySearch() {
         {answer && !asking && (
           <div className="mem-answer">
             {answer.keyframe_id && !answerImageBroken && (
-              <img
+              <img decoding="async"
                 src={detectionAPI.getKeyframeImage(answer.keyframe_id, 240)}
                 alt=""
                 loading="lazy"
@@ -695,7 +695,7 @@ export default function MemorySearch() {
                 <X size={22} />
               </button>
             </div>
-            <img
+            <img loading="lazy" decoding="async"
               src={lightbox.url}
               alt={lightbox.title}
               style={{

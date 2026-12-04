@@ -714,7 +714,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
                   </span>
                   <span className="day-line-card">
                     {e.keyframe_id && (
-                      <img
+                      <img decoding="async"
                         className="day-line-thumb"
                         src={detectionAPI.getKeyframeImage(e.keyframe_id, 160)}
                         alt=""
