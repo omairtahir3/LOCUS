@@ -2448,25 +2448,22 @@ img {
      declaration was invalid at computed-value time, so the panel inherited
      body ink and the three lines below it all came out the same weight of
      the same colour. That is a large part of what "vague" was. The ink is
-     the panel's own hue run almost black: 9.9:1 on it. */
-  color: #0A240A;
-  /* PURE GREEN, flat, at full strength. Hue 120 exactly -- red and blue
-     equal, green above them -- at 77 per cent saturation, which is the same
-     chroma the lime pass used with the hue rotated off its yellow lean.
+     white, now that the panel is the dark one: 7.6:1 on it. */
+  color: #FFFFFF;
+  /* Teal-800, flat, as given. This is the first DARK ground the panel has
+     had, so every value on it is inverted from the passes before: the ink
+     is light and the panel is the dark thing, rather than the other way
+     round. It is the one dark surface in a cream-and-teal app, which is
+     what makes it the thing the eye lands on -- the same job the saturated
+     greens were doing, done by value instead of by chroma.
 
-     Flat is the point, not the shade. Every pass before these two was a
-     gradient with translucent washes over it, which is why each one came
-     out looking like a tint of the page rather than a colour: layers of
-     part-opacity green average towards the cream underneath them. One solid
-     fill does not average towards anything.
-
-     Everything that sits on this panel is a solid value too, computed by
-     flattening what used to be an rgba against this exact ground, so the
-     panel is one colour with ink on it and no translucency anywhere. Ink is
-     9.9:1 on it. */
-  background: #35E635;
+     Flat and opaque throughout, as before. Nothing here is a gradient and
+     nothing is part-opacity: each value was chosen against this exact
+     ground, so there is no compositing to reason about. White on it is
+     7.6:1. */
+  background: #115E59;
   box-shadow: 0 1px 2px rgba(28, 26, 23, .05),
-              0 12px 28px -14px rgba(10, 68, 10, .45);
+              0 12px 28px -14px rgba(6, 46, 43, .45);
 }
 
 @media (min-width: 980px) {
@@ -2495,7 +2492,7 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px #2ABC2A;
+  box-shadow: inset 0 0 0 1px #2A716C;
   pointer-events: none;
 }
 
@@ -2537,13 +2534,13 @@ img {
    Both named outright: --text-2 is not a token either, and while it was
    undefined these two inherited the greeting's ink and the hierarchy the
    rule describes did not exist. Measured against the gradient's darkest
-   ground: the date 4.8:1, the sentence 6.6:1. */
-.bento-head.is-hero .bento-date { color: #2A5A2A; text-transform: none; letter-spacing: .01em; }
+   ground: the date 4.6:1, the sentence 6.2:1. */
+.bento-head.is-hero .bento-date { color: #9DD5CF; text-transform: none; letter-spacing: .01em; }
 
-.bento-head.is-hero .bento-status { color: #1C441C; font-size: var(--text-base); margin-top: 5px; }
+.bento-head.is-hero .bento-status { color: #D6EDEA; font-size: var(--text-base); margin-top: 5px; }
 
 .bento-head.is-hero .bento-greeting {
-  color: #0A240A;
+  color: #FFFFFF;
   font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.35rem);
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -2554,14 +2551,17 @@ img {
    a glance. The panel's own hue run dark, rather than the product's teal:
    a teal disc on green is two near-but-not-equal hues touching, which is
    the one way to make both look like a mistake. One flat value rather than
-   a gradient, for the same reason the panel is: white on it is 7.9:1. */
+   a gradient, for the same reason the panel is. On a dark panel it
+   inverts: a bright mint disc with dark ink on it, 7.9:1, and 5.1:1
+   against the panel. The white ring it wore goes -- a white halo on a dark
+   ground is a second bright shape competing with the disc inside it. */
 .bento-head.is-hero .bento-avatar {
   width: 60px;
   height: 60px;
-  background: #0F5F0F;
-  box-shadow: 0 0 0 4px #FFFFFF,
-              0 8px 18px -8px rgba(10, 68, 10, .55);
-  color: #FFFFFF;
+  background: #5EEAD4;
+  box-shadow: 0 0 0 4px #115E59,
+              0 8px 18px -8px rgba(6, 46, 43, .55);
+  color: #0F3F3B;
   /* The shared rule sizes its glyph for a 54px disc; at 60px the initial
      floated in the middle of it looking like a typo rather than a monogram. */
   font-size: 1.6rem;
@@ -2615,7 +2615,7 @@ img {
   box-shadow: none;
   padding: 0;
   gap: 6px;
-  color: #285028;
+  color: #C3E6E2;
   font-size: var(--text-sm);
 }
 
@@ -2628,22 +2628,22 @@ img {
      margin is the remainder and not the whole gutter. */
   margin: 0 12px 0 6px;
   border-radius: 50%;
-  background: #25A825;
+  background: #3E7F7A;
 }
 
-.bento-head.is-hero .pill svg     { color: #1A821A; }
+.bento-head.is-hero .pill svg     { color: #8FC9C3; }
 .bento-head.is-hero .pill-sub     { border-left: 0; margin-left: 5px; padding-left: 0;
-                                     color: #1A821A; }
-.bento-head.is-hero .pill.is-on     { color: #0C5A0C; font-weight: 600; }
-.bento-head.is-hero .pill.is-on svg { color: #0F5F0F; }
+                                     color: #8FC9C3; }
+.bento-head.is-hero .pill.is-on     { color: #5EEAD4; font-weight: 600; }
+.bento-head.is-hero .pill.is-on svg { color: #5EEAD4; }
 .bento-head.is-hero .pill.is-off,
-.bento-head.is-hero .pill.is-off svg { color: #1D8D1D; }
+.bento-head.is-hero .pill.is-off svg { color: #A8D8D3; }
 /* The one fact worth acting on keeps a mark, because losing the bubbles
    would otherwise flatten it into the rest of the line. */
 .bento-head.is-hero .pill.is-away,
-.bento-head.is-hero .pill.is-alert   { color: #8A3A08; font-weight: 600; }
+.bento-head.is-hero .pill.is-alert   { color: #FCD34D; font-weight: 600; }
 .bento-head.is-hero .pill.is-away svg,
-.bento-head.is-hero .pill.is-alert svg { color: #B5450C; }
+.bento-head.is-hero .pill.is-alert svg { color: #FDBA74; }
 
 /* ── The day as a line ───────────────────────────────────────────────────
    Midnight to midnight across the panel, filled to the current minute, a
@@ -2761,7 +2761,7 @@ img {
 
 .dial-track {
   fill: none;
-  stroke: #2CC22C;
+  stroke: #2F7D77;
   stroke-width: 7;
 }
 
@@ -2770,21 +2770,24 @@ img {
   /* Two things have to hold at once here: the arc must read against the
      panel, and the ticks that cross it must read against the arc. Darkening
      the arc helps the first and hurts the second. This pair is the balance
-     -- arc 3.8:1 on the panel, ticks 10.2:1 on the panel and 2.7:1 against
-     the arc, so neither ever merges. */
-  stroke: #116E11;
+     -- on a dark panel the arc is the bright thing at 5.1:1, and the ticks
+     go DARK rather than light. That is not a reversal for its own sake: an
+     event's time is always in the past, so every tick lands on the elapsed
+     arc and never on the unlit remainder. Dark on mint is 9.3:1; light on
+     mint would have been 1.5:1. */
+  stroke: #5EEAD4;
   stroke-width: 7;
   stroke-linecap: round;
   opacity: .80;
 }
 
 /* Quarters of the day, so the face is readable without numerals. */
-.dial-hour { stroke: #229D22; stroke-width: 2; stroke-linecap: round; }
+.dial-hour { stroke: #7FB8B2; stroke-width: 2; stroke-linecap: round; }
 
 /* One per event. Near-black green, with an alert in red -- the same two
    colours the counts underneath use, so the face and its legend agree. */
 .dial-tick {
-  stroke: #052105;
+  stroke: #07332F;
   stroke-width: 2.8;
   stroke-linecap: round;
 }
@@ -2792,8 +2795,8 @@ img {
 
 /* Now: longer than a tick and amber, because it marks a position rather
    than a thing that happened. Darkened from #B5720C, which cleared 3:1 on
-   mint but not on this one. */
-.dial-now { stroke: #8A5508; stroke-width: 3; stroke-linecap: round; }
+   mint but not on a light one. */
+.dial-now { stroke: #FCD34D; stroke-width: 3; stroke-linecap: round; }
 
 .day-dial-centre {
   position: absolute;
@@ -2808,14 +2811,14 @@ img {
   display: block;
   font-size: 1.85rem;
   font-weight: 700;
-  color: #0B4A0B;
+  color: #FFFFFF;
   font-variant-numeric: tabular-nums;
 }
 
 .day-dial-label {
   display: block;
   font-size: var(--text-xs);
-  color: #2A5A2A;
+  color: #9DD5CF;
 }
 
 @media (max-width: 979px) {
@@ -2841,7 +2844,7 @@ img {
   margin: 18px 0 0;
   padding: 16px 0 0;
   list-style: none;
-  border-top: 1px solid #2CC62C;
+  border-top: 1px solid #2A716C;
 }
 
 /* Icon on the left, the number and its word stacked to the right of it, and
@@ -2854,7 +2857,7 @@ img {
   column-gap: 9px;
   padding-right: 22px;
   margin-right: 22px;
-  border-right: 1px solid #2ECC2E;
+  border-right: 1px solid #2A716C;
 }
 
 .day-tally-item:last-child { padding-right: 0; margin-right: 0; border-right: 0; }
@@ -2870,9 +2873,9 @@ img {
      these read as five pale squares -- the washed-out look the panel went
      lime to get away from -- and they were the only near-white thing left
      above the fold. */
-  background: #30D630;
-  box-shadow: inset 0 0 0 1px #31D631;
-  color: #0C5A0C;
+  background: #1B6B65;
+  box-shadow: inset 0 0 0 1px #27736D;
+  color: #99F6E4;
 }
 
 .day-tally-n {
@@ -2880,20 +2883,20 @@ img {
   font-size: 1.45rem;
   font-weight: 700;
   line-height: 1.05;
-  color: #0B4A0B;
+  color: #FFFFFF;
   font-variant-numeric: tabular-nums;
 }
 
 .day-tally-label {
   grid-column: 2;
   font-size: var(--text-xs);
-  color: #2A5A2A;
+  color: #9DD5CF;
 }
 
 /* An alert is the one figure meant to stop the eye. */
-.day-tally-item.is-alert .day-tally-icon { background: #FBE5E1; box-shadow: none; color: #B42318; }
-.day-tally-item.is-alert .day-tally-n    { color: #B42318; }
-.day-tally-item.is-alert .day-tally-label { color: #8A2017; }
+.day-tally-item.is-alert .day-tally-icon { background: #5C2320; box-shadow: none; color: #FCA5A5; }
+.day-tally-item.is-alert .day-tally-n    { color: #FCA5A5; }
+.day-tally-item.is-alert .day-tally-label { color: #FECACA; }
 
 @media (max-width: 560px) {
   .day-tally-item { padding-right: 14px; margin-right: 14px; }
