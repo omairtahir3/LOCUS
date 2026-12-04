@@ -600,7 +600,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       </section>
 
       {/* ── Day timeline: the hero ─────────────────────────────────────── */}
-      <section className="bento-card is-wide tone-day">
+      <section className="bento-card is-wide">
         <header className="bento-card-head">
           <h3><span className="card-chip"><CalendarClock size={15} aria-hidden="true" /></span> Today</h3>
           <Link to="/activity">
@@ -677,7 +677,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       </section>
 
       {/* ── Routine ────────────────────────────────────────────────────── */}
-      <section className="bento-card tone-routine">
+      <section className="bento-card">
         <header className="bento-card-head">
           <h3><span className="card-chip"><CalendarClock size={15} aria-hidden="true" /></span> Routine</h3>
           <Link to="/routine">Open <ChevronRight size={14} aria-hidden="true" /></Link>
@@ -722,7 +722,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       </section>
 
       {/* ── Belongings ─────────────────────────────────────────────────── */}
-      <section className="bento-card tone-item">
+      <section className="bento-card">
         <header className="bento-card-head">
           <h3><span className="card-chip"><Package size={15} aria-hidden="true" /></span> Belongings</h3>
           <Link to="/belongings">Open <ChevronRight size={14} aria-hidden="true" /></Link>
@@ -777,7 +777,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       </section>
 
       {/* ── People ─────────────────────────────────────────────────────── */}
-      <section className="bento-card tone-face">
+      <section className="bento-card">
         <header className="bento-card-head">
           <h3><span className="card-chip"><Users size={15} aria-hidden="true" /></span> People</h3>
           <Link to="/relationships">Open <ChevronRight size={14} aria-hidden="true" /></Link>
@@ -802,7 +802,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       </section>
 
       {/* ── Conversations ──────────────────────────────────────────────── */}
-      <section className="bento-card tone-talk">
+      <section className="bento-card">
         <header className="bento-card-head">
           <h3><span className="card-chip"><MessageSquare size={15} aria-hidden="true" /></span> Conversations</h3>
         </header>
@@ -827,7 +827,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           somebody is is a caregiver's question; nobody needs an app to place
           them in the room they are standing in. */}
       {canAct && (
-      <section className="bento-card is-loc tone-place">
+      <section className="bento-card is-loc">
         <header className="bento-card-head">
           <h3><span className="card-chip"><MapPin size={15} aria-hidden="true" /></span> Location</h3>
           <Link to="/location">Map <ChevronRight size={14} aria-hidden="true" /></Link>
@@ -862,7 +862,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           row ends in a hole. It takes whatever is left of that row: two of
           the three columns beside Location for a caregiver, and the whole
           row for a wearer, who has no Location card. */}
-      <section className={`bento-card is-dose tone-dose ${canAct ? 'is-rest' : 'is-full'}`}>
+      <section className={`bento-card is-dose ${canAct ? 'is-rest' : 'is-full'}`}>
         <header className="bento-card-head">
           <h3><span className="card-chip"><Pill size={15} aria-hidden="true" /></span> Next dose</h3>
           <Link to={canAct ? '/medications' : '/my-medications'}>

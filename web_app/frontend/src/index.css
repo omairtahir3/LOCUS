@@ -30,12 +30,7 @@
 
   /* Neutrals */
   --bg: #F8FAFC;
-  /* Not #FFFFFF. This is the ground of every panel the card rules do not
-     reach -- stat tiles, inputs, menus, the dock pills, modals -- and pure
-     white in a cyan product reads as a hole punched in the page rather than
-     as a surface. Pale enough that ink on it is 17:1 and a focused input
-     still looks focused; cyan enough that nothing on screen is colourless. */
-  --surface: #F3FBF9;
+  --surface: #FFFFFF;
   --surface-hover: #F1F5F9;
   --border: #E2E8F0;
   --border-light: #F1F5F9;
@@ -1086,59 +1081,18 @@ img {
 
 /* ── Cards ──────────────────────────────────────────────────────────────── */
 
-/* The same wash the bento cards get, for the plain .card that every other
-   page is built from -- about 113 of them across fifteen pages. A fall of
-   colour from the top left rather than flat near-white: enough that a card
-   reads as a surface with a light on it instead of a rectangle cut out of
-   the page, and far too little to touch the contrast of anything on it.
-
-   The colour comes from the page's tone (see AppLayout), so Medications is
-   green, Belongings blue, People amber, Location terracotta -- the same
-   meanings the Today page gives those colours card by card. Defaults to teal
-   for any page without one. */
 .card {
-  /* Two tinted stops, not tint-to-transparent. A gradient that reaches
-     transparent at 70% leaves most of a large card plain white, which is how
-     the first pass of this ended up invisible on every page but the dense
-     one. The card is tinted edge to edge now, a little stronger at the top
-     left where the light is. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--card-band, rgba(94, 234, 212, .40)) 0%,
-                            transparent 120px),
-    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
-                            var(--card-mid, #F1F8F6) 42%,
-                            var(--card-bottom, #E6F2EE) 100%);
-  border: 1px solid var(--card-edge, rgba(15, 118, 110, .13));
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--shadow-xs);
+  /* Named properties rather than `all`: transitioning everything means the
+     browser watches every property for change, and it is what makes a hover
+     feel loose rather than deliberate. */
   transition: transform .22s cubic-bezier(.22, .61, .36, 1),
               box-shadow .22s cubic-bezier(.22, .61, .36, 1),
               border-color .22s ease;
-}
-
-/* ── Hover ───────────────────────────────────────────────────────────────
-   A card rises a little, its edge takes its own colour, and the shadow it
-   casts is tinted with that colour rather than grey. Tinting the shadow is
-   the whole trick: a neutral drop shadow under a coloured card reads as a
-   sticker on glass, and a shadow that agrees with the surface reads as the
-   surface lifting.
-
-   2px, not 6. The page is a grid of cards; anything that moves far enough to
-   notice as MOTION turns a cursor crossing the page into a wave, and the
-   effect is supposed to say "this one" rather than announce itself.
-
-   Only where a pointer can actually hover, so a touch device does not get a
-   state it cannot leave -- a tapped card on a phone keeps the hover look
-   until something else is tapped. */
-@media (hover: hover) {
-  .card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
-                0 14px 28px -16px var(--card-glow, rgba(15, 118, 110, .45));
-    border-color: var(--card-edge-hover, rgba(15, 118, 110, .30));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1146,32 +1100,14 @@ img {
   .card:hover, .bento-card:hover { transform: none; }
 }
 
-/* ── One palette, applied a page at a time ───────────────────────────────
-   Set on .page-container by AppLayout from the route. Each tone names the
-   wash, the resting edge, the hover edge and the colour its shadow is tinted
-   with, so a page's cards agree with each other and with the same category
-   on the Today page. */
-.page-container.tone-day     { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-routine { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-item    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-face    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-talk    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-place   { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
-.page-container.tone-dose    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45); }
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(13, 148, 136, .28);
+    box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
+                0 14px 28px -16px rgba(13, 148, 136, .38);
+  }
+}
 
 .card-header {
   display: flex;
@@ -1204,13 +1140,8 @@ img {
 }
 
 .stat-card {
-  /* The same gradient as .card -- these are cards, and on the Activity page
-     six of them sat white beside four cyan ones. */
-  background:
-    linear-gradient(178deg, var(--card-top, #D9F1EC) 0%,
-                            var(--card-mid, #C6E9E1) 55%,
-                            var(--card-bottom, #B2DFD4) 100%);
-  border: 1px solid var(--card-edge, rgba(13, 148, 136, .30));
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
   display: flex;
@@ -2655,12 +2586,11 @@ img {
   box-shadow: 0 0 0 2.5px rgba(237, 246, 241, .95);
 }
 
-/* The beads match the counts: one teal, with red reserved for an alert. */
-.day-rail-node.is-dose,
-.day-rail-node.is-face,
-.day-rail-node.is-item,
-.day-rail-node.is-talk,
-.day-rail-node.is-place { --node: #0E7A70; }
+.day-rail-node.is-dose  { --node: #1E6B57; }
+.day-rail-node.is-face  { --node: #B5720C; }
+.day-rail-node.is-item  { --node: #2B5C9E; }
+.day-rail-node.is-talk  { --node: #7A3A8C; }
+.day-rail-node.is-place { --node: #A3431C; }
 /* An alert is the one bead worth finding at a glance, so it is larger as
    well as red -- colour alone would put it on equal footing with the rest. */
 .day-rail-node.is-alert {
@@ -2764,11 +2694,11 @@ img {
 
 /* The five category colours, and two more for the kinds that have no caption
    of their own. Set as custom properties so the rule above stays one rule. */
-/* The counts were five colours keyed to five categories. They are one teal
-   now, and they still read apart because the icon and the word differ --
-   which was always doing more of the work than the hue was. Alerts keep red:
-   that is a state, not a category, and it is the one chip worth finding. */
-.day-tally-item         { --tally-ink: #0B5F58; --tally-bg: #D6EFEA; --tally-edge: rgba(13, 148, 136, .22); }
+.day-tally-item.is-dose  { --tally-ink: #1E6B57; --tally-bg: #E2F0EA; --tally-edge: rgba(30, 107, 87, .20); }
+.day-tally-item.is-face  { --tally-ink: #8A5508; --tally-bg: #F8EBD5; --tally-edge: rgba(138, 85, 8, .20); }
+.day-tally-item.is-item  { --tally-ink: #2B5C9E; --tally-bg: #E3EBF6; --tally-edge: rgba(43, 92, 158, .20); }
+.day-tally-item.is-talk  { --tally-ink: #7A3A8C; --tally-bg: #F1E5F4; --tally-edge: rgba(122, 58, 140, .20); }
+.day-tally-item.is-place { --tally-ink: #A3431C; --tally-bg: #F8E6DD; --tally-edge: rgba(163, 67, 28, .20); }
 .day-tally-item.is-alert { --tally-ink: #B42318; --tally-bg: #FBE5E1; --tally-edge: rgba(180, 35, 24, .22); }
 
 @media (max-width: 560px) {
@@ -2823,46 +2753,11 @@ img {
 
 /* ── Cards ───────────────────────────────────────────────────────────────── */
 
-/* ── A card is the colour of what it holds ───────────────────────────────
-   Every card was the same near-white on the same mint page: seven identical
-   containers whose only difference was the words inside them, which is most
-   of why the page read as vague. Nothing told you where the belongings were
-   before you read the heading, and a page of white rectangles gives the eye
-   nothing to navigate by.
-
-   Each card now carries a wash of its own subject's colour, from the same
-   --lc-cap-* set in tokens.css that the hero's tally and the day rail's
-   beads use. So Belongings is the blue card in every sense: blue chip, blue
-   wash, blue beads on the rail, blue count in the hero. The colour means
-   something and means the same thing everywhere.
-
-   A WASH, NOT A FILL
-
-   These are 4-7% tints. The content is still ink on near-white and nothing
-   about legibility changes; what changes is that the cards stop being
-   interchangeable. Anything stronger would turn a working page into a
-   colour chart, and the hero above is the thing that should be looked at
-   first.
-
-   The variables default to the old neutral card, so any card without a tone
-   -- and there are several outside this page -- is exactly as it was. */
 .bento-card {
   display: flex;
   flex-direction: column;
-  /* THIRD attempt at this, and the first two were both too timid: 5%, then
-     10%, of a category colour laid over near-white. Over #FFFDF9 on a mint
-     page that is still, to the eye, a white card. "Vague" was the right word
-     for it twice.
-
-     The category colour IS the surface now. tokens.css has had a pastel per
-     category all along -- --lc-cap-*-bg, around #E3EBF6 -- sized to be read
-     as a colour rather than as a tint, and that is what these are. Ink on
-     them stays over 12:1, so nothing about legibility changes; what changes
-     is that you can tell the cards apart from across the room. */
-  background:
-    linear-gradient(168deg, var(--card-top, var(--surface)) 0%,
-                            var(--card-bottom, var(--surface)) 100%);
-  border: 1px solid var(--card-edge, var(--border));
+  background: var(--surface);
+  border: var(--rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
   padding: 16px 18px 18px;
@@ -2870,59 +2765,7 @@ img {
   transition: box-shadow var(--transition-base), transform var(--transition-base);
 }
 
-/* The chip in the heading is the card's colour at full strength -- the one
-   saturated thing in it, so the eye can find a card by colour alone. */
-.bento-card .card-chip {
-  background: var(--chip-bg, linear-gradient(160deg, var(--primary-light), #E6FFFA));
-  border-color: var(--chip-edge, rgba(13, 148, 136, .20));
-  color: var(--chip-ink, var(--primary-dark));
-}
-
-.bento-card .bento-card-head h3 svg { color: var(--chip-ink, var(--primary-text)); }
-.bento-card .bento-card-head a      { color: var(--chip-ink, var(--primary-text)); }
-
-/* ── One colour, and it is the brand's ───────────────────────────────────
-   The per-category scheme is gone. It was defensible -- Belongings blue,
-   People amber, Conversations purple, each colour meaning the same thing
-   wherever it appeared -- but a dashboard of five different hues reads as
-   five different products, and this one is teal. The tones are kept as
-   CLASSES rather than ripped out of the markup, so a category palette is one
-   edit away if it is ever wanted back; they simply all resolve to cyan now.
-
-   The card is cyan, not white with cyan in it. #DCF2EE is a colour; the 10%
-   washes this replaces were white, whatever the swatch said. Ink on it is
-   about 12.5:1, so nothing about legibility changes. */
-.bento-card.tone-day     { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-routine { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-item    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-face    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-talk    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-place   { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-.bento-card.tone-dose    { --card-band: rgba(45, 212, 191, .55);
-                           --card-top: #CDEDE6; --card-mid: #B6E3D9; --card-bottom: #9FD8CB;
-                           --card-edge: rgba(13, 148, 136, .30); --card-edge-hover: rgba(13, 148, 136, .40); --card-glow: rgba(13, 148, 136, .45);
-                           --chip-bg: #CFEEE8; --chip-edge: rgba(13, 148, 136, .28); --chip-ink: #0B5F58; }
-
-/* The hover for .bento-card lives beside the block that wins for its
-   border, further down this file. */
+.bento-card:hover { box-shadow: var(--lift-2); transform: translateY(-1px); }
 
 .bento-card-head {
   display: flex;
@@ -2975,7 +2818,7 @@ img {
    is still there, still says what it is for, still offers its action. It just
    stops competing with the cards that have something to say. */
 .bento-card:has(.card-empty) {
-  background: linear-gradient(178deg, #EDF8F5 0%, #E4F4F0 100%);
+  background: rgba(255, 255, 255, .45);
   border-style: dashed;
   border-color: var(--border);
   box-shadow: none;
@@ -3054,12 +2897,8 @@ img {
   min-width: 0;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  /* Lighter than the card it sits on, not white. White rows on a cyan card
-     punched holes in it, and "no colour at all" is the thing this whole pass
-     is removing. Three levels now: the page, the card deeper than the page,
-     and the row lighter than the card. */
-  background: #EDF9F6;
-  border: 1px solid rgba(13, 80, 76, .14);
+  background: rgba(255, 255, 255, .72);
+  border: 1px solid rgba(13, 80, 76, .07);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3180,17 +3019,13 @@ img {
   padding: 8px 10px;
   margin-bottom: 10px;
   border-radius: var(--radius-sm);
-  /* Teal, for the same reason the alerts banner is: a yellow strip inside a
-     card was the last of the amber, and on a tinted card it read as a
-     separate product's warning pasted in. The icon and the sentence say what
-     it is. Emergencies are red and stay red. */
-  background: rgba(15, 118, 110, .09);
-  border-left: 3px solid var(--lc-primary, #0F766E);
+  background: var(--warning-light);
+  border-left: 3px solid var(--warning);
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
 
-.bento-flag svg { flex-shrink: 0; color: #0B5F58; }
+.bento-flag svg { flex-shrink: 0; color: var(--warning-text); }
 
 .bento-action {
   display: inline-flex;
@@ -3461,44 +3296,17 @@ img {
 
    --surface itself is left alone: it is also the ground of inputs, menus and
    the dock pills, where a tint would be wrong. */
-/* THIS is the rule that renders, and it is the third .bento-card block in
-   this file. The two above set a background too, and this one -- being last
-   and equally specific -- quietly won. Three attempts at tinting cards by
-   category were written into those earlier blocks and none of them ever
-   reached the screen, which is why each one looked exactly as washed out as
-   the last.
-
-   The structure above is kept, because its reasoning holds: a band of colour
-   down from the top edge where the title and chip are, a near-white top so
-   the card still separates from the ground, and a deepening body so the
-   large empty middles are not dead white. What changes is that all four
-   stops now come from the card's own category instead of being mint for
-   everything. */
 .bento-card {
-  /* Three layers: a soft wave texture, the band at the top edge, then the
-     body. The texture is the same idea as the topographic lines on the page
-     ground and the landing page -- it gives a large flat card something to
-     catch the light on, at an opacity low enough that nothing sitting on it
-     has to compete. Inline as a data URI: no asset to ship and no request. */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--card-band, rgba(153, 246, 228, .42)) 0%,
-                            transparent 150px),
-    linear-gradient(178deg, var(--card-top, #FBFEFD) 0%,
-                            var(--card-mid, #F3FAF9) 42%,
-                            var(--card-bottom, #EAF5F2) 100%);
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
 }
 
-/* The wide card is the SAME colour as the rest.
-   It used to get a deeper band carried 190px down instead of 150, on the
-   theory that the hero should have more presence. With one shared cyan that
-   stopped reading as presence and started reading as a mistake: Today sat
-   visibly lighter than every card beside it, because a stronger band of pale
-   mint over the top is a lighter card, not a louder one.
-
-   It keeps the deeper SHADOW, which is how a hero can carry more weight
-   without being a different colour from its neighbours. */
+/* The hero card earns a little more presence than the rest. */
 .bento-card.is-wide {
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .55) 0%, rgba(153, 246, 228, 0) 190px),
+    linear-gradient(178deg, #FBFEFD 0%, #F2FAF8 42%, #E8F4F1 100%);
   box-shadow: var(--lift-2);
 }
 
@@ -3525,17 +3333,8 @@ img {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .mem-search {
-  /* The same card it sits among. It was var(--surface) with a hairline rule,
-     which on the Memory page made the one panel you actually type into the
-     palest thing on screen. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='none' stroke='%230B504C' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M-4 26c6-10 14-10 20 0s14 10 20 0'/%3E%3Cpath d='M-4 9c6-10 14-10 20 0s14 10 20 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--card-band, rgba(45, 212, 191, .55)) 0%,
-                            transparent 120px),
-    linear-gradient(178deg, var(--card-top, #CDEDE6) 0%,
-                            var(--card-mid, #B6E3D9) 55%,
-                            var(--card-bottom, #9FD8CB) 100%);
-  border: 1px solid var(--card-edge, rgba(13, 148, 136, .30));
+  background: var(--surface);
+  border: var(--rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
   padding: 16px 18px;
@@ -3827,54 +3626,47 @@ img {
    top edge, which is what keeps a white card from dissolving into a light
    ground without resorting to a hard border. */
 .bento-card {
-  /* The card's own colour where it has one, falling back to the neutral this
-     block used before tones existed. This rule is LATER in the file than the
-     one that sets the wash, so it is the one that decides the edge; keeping
-     the variable here is what lets a tone reach it. */
-  border: 1px solid var(--card-edge, rgba(13, 80, 76, .07));
+  border: 1px solid rgba(13, 80, 76, .07);
   border-radius: 18px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .9),
     0 1px 2px rgba(13, 80, 76, .05),
     0 8px 20px -10px rgba(13, 80, 76, .16);
-  transition: box-shadow .22s cubic-bezier(.22, .61, .36, 1),
-              transform .22s cubic-bezier(.22, .61, .36, 1),
-              border-color .22s ease;
+  transition: box-shadow var(--transition-base), transform var(--transition-base),
+              border-color var(--transition-base);
 }
 
-/* The shadow is tinted with the card's own colour rather than one teal for
-   all of them, which is what makes a lifted card read as the surface rising
-   instead of a sticker on glass. Pointer only: on touch this state fires
-   after a tap and then has no way to leave. */
+/* The shadow a lifted card casts is tinted teal rather than grey. A neutral
+   drop shadow reads as a sticker on glass; one that agrees with the palette
+   reads as the surface rising.
+
+   2px, not 6. This is a grid of cards, and a lift big enough to register as
+   MOTION turns a cursor crossing the page into a wave.
+
+   Behind (hover: hover) so a tapped card on a phone does not keep a state it
+   has no way to leave, and flattened under prefers-reduced-motion. */
 @media (hover: hover) {
   .bento-card:hover {
     transform: translateY(-2px);
-    border-color: var(--card-edge-hover, rgba(13, 148, 136, .22));
+    border-color: rgba(13, 148, 136, .30);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, .95),
       0 2px 4px rgba(13, 80, 76, .06),
-      0 16px 34px -12px var(--card-glow, rgba(13, 80, 76, .24));
+      0 18px 34px -12px rgba(13, 148, 136, .34);
   }
 
-  /* A card with nothing in it does not rise; it stepped back on purpose. */
-  .bento-card:has(.card-empty):hover { transform: none; box-shadow: none; }
+  /* A card with nothing in it does not rise; it steps back on purpose. */
+  .bento-card:has(.card-empty):hover { transform: none; }
 }
 
-/* The wide card keeps a deeper shadow and nothing else of its own.
-   It used to set its own background, and the comment here read "the primary
-   card is the only tinted surface, so it reads as the centre of the page" --
-   true when every other card was white, and the reason Today stayed lighter
-   than its neighbours through several passes of making the others cyan. That
-   gradient ended at #fff, so the hero was the one card still going white in
-   the middle while everything around it had colour.
-
-   This was the FIFTH .bento-card.is-wide rule in this file and the last one,
-   which is why it won. Weight now comes from the shadow alone; the colour is
-   the shared one. */
+/* The primary card is the only tinted surface, so it reads as the centre of
+   the page without being bigger than it already is. */
 .bento-card.is-wide {
-  border-color: var(--card-edge-hover, rgba(13, 148, 136, .30));
+  background:
+    linear-gradient(168deg, rgba(204, 251, 241, .55) 0%, rgba(236, 253, 250, .35) 34%, #fff 76%);
+  border-color: rgba(13, 148, 136, .18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
     0 2px 5px rgba(13, 80, 76, .06),
     0 18px 40px -14px rgba(13, 80, 76, .22);
 }
@@ -4795,14 +4587,9 @@ img {
   gap: 16px;
 }
 
-/* A person's card carries the brand rather than the page's neutral, because
-   on the Family Status row these ARE the content -- a grid of white
-   rectangles was the clearest case of the vagueness this is fixing. */
 .member-card {
-  background:
-    linear-gradient(165deg, rgba(94, 234, 212, .16) 0%, rgba(94, 234, 212, 0) 62%),
-    var(--surface);
-  border: 1px solid rgba(15, 118, 110, .16);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-xs);
