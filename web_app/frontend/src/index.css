@@ -11,7 +11,7 @@
   /* Primary palette */
   --primary: #0D9488;
   --primary-light: #CCFBF1;
-  --primary-dark: #0F766E;
+  --primary-dark: #115E59;   /* primary teal */
   --primary-hover: #0F766E;
 
   /* Accent */
@@ -29,44 +29,37 @@
   --info-light: #DBEAFE;
 
   /* Neutrals */
-  /* Cream, and this is the OUTSIDE of the product: the page the containers
-     sit on. It replaces #F8FAFC, a cool bluish near-white that belonged to
-     no part of this palette.
+  /* The page. Flat: the brief asks for gradients in selected areas rather
+     than throughout, and the ground is the one surface everything else is
+     measured against, so it is the one that should hold still. */
+  --bg: #DDEFEA;
 
-     The body behind the page. .app-shell::before covers this on every
-     signed-in page, so it only ever shows for the instant before that layer
-     paints; it matches that layer's first stop so there is nothing to see
-     when it does. */
-  --bg: #D3E2DE;
-  /* Cream, and the single most load-bearing value in the file. Nineteen
-     rules draw a panel from this -- stat tiles, list rows, inputs, menus,
-     dock pills, modals, the pieces of a section that the card rules never
-     reach. Changing the token is the fix; patching the nineteen call sites
-     would have missed the twentieth.
+  /* Primary card. Every container starts here; the section tints below
+     move individual ones off it by a few points of value, never more. */
+  --surface: #F1F7F3;
+  /* Secondary card: small metric tiles, chips, inputs, list rows -- the
+     surfaces that sit INSIDE a primary one and have to step back from it. */
+  --surface-2: #E5F2EF;
+  --surface-hover: #E5F2EF;
 
-     Every container in the app is this one value, flat, so a panel inside
-     a card and the card around it are the same surface rather than two
-     tints that nearly agree. Ink on it is 13.6:1, and the hover steps to
-     the page's own oat rather than inventing a third value. */
-  --surface: #F7F3EC;
-  --surface-hover: #EAE2D0;
-  /* Warm, to match. A slate border on a cream card is a grey line on a
-     yellow field and reads as dirt rather than as an edge. */
-  --border: #E0D8C9;
-  --border-light: #EDE6D9;
-  /* Very dark teal ink rather than slate: it belongs to this palette and
-     measures 15.9:1 on the page ground. */
-  --text-primary: #0E2B29;      /* 15.9:1 */
-  /* #64748B measured 4.55:1 on the OLD near-white ground and drops below 4.5
-     on the tinted one. This clears it with room to spare. */
-  --text-secondary: #4D5A66;    /*  7.4:1 */
-  --text-muted: #59646F;        /*  4.9:1 on the ground -- was #94A3B8 at 2.45:1,
-                                   which fails WCAG AA even at large sizes.
-                                   Readers here often have reduced contrast
-                                   sensitivity; muted must still be readable.
-                                   Darkened from #5F6B76 when the page ground
-                                   was tinted: that left it at 4.44:1, just
-                                   under the floor. */
+  /* Thin and low contrast on purpose: 1.13 against a primary card, which
+     draws an edge without outlining anything. */
+  --border: #DCEBE8;
+  --border-light: #E6F1EE;
+
+  --text-primary: #183D3B;      /* 10.9:1 on a primary card */
+  /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
+     page and 4.24 on a card -- under the 4.5 floor for body text, and the
+     brief also asks for accessibility, so the floor wins and the colour
+     moves. Both of these keep its hue (175-177) and saturation (21-23) and
+     only drop in value.
+
+     They are checked against the DARKEST surface in the system, which is
+     the page itself at #DDEFEA and the timeline bar at the same value --
+     not against a card, where everything passes easily and a muted grey
+     that fails on the page still looks fine in testing. */
+  --text-secondary: #485D5B;    /*  5.9:1 on the page, 6.5 on a card */
+  --text-muted: #556B6A;        /*  4.8:1 on the page, 5.2 on a card */
   --text-inverse: #FFFFFF;
 
   /* Semantic colours as TEXT. The bright values above are mark and fill
@@ -122,7 +115,7 @@
   --radius-full: 9999px;
 
   --rule: 1px solid var(--border);
-  --rule-strong: 1px solid #D9CFBC;   /* warm, like --border */
+  --rule-strong: 1px solid #CFE3DF;   /* warm, like --border */
 
   /* Depth, tuned rather than the stock rgba(0,0,0,.1) under everything.
      Teal-tinted shadow so it belongs to this palette instead of greying the
@@ -314,8 +307,8 @@ img {
    the depth scale, so the dock belongs to this palette. */
 .dock {
   justify-self: center;
-  background: #F7F3EC;
-  border: 1px solid #E0D8C9;
+  background: #F1F7F3;
+  border: 1px solid #DCEBE8;
   border-radius: var(--radius-full);
   box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 14px 32px -14px rgba(13, 80, 76, .22);
   padding: 6px;
@@ -324,7 +317,7 @@ img {
 
 .is-shrunk .dock {
   padding: 4px;
-  background: #EAE2D0;
+  background: #E5F2EF;
 }
 
 .dock ul {
@@ -450,16 +443,16 @@ img {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid #E0D8C9;
+  border: 1px solid #DCEBE8;
   border-radius: var(--radius-full);
-  background: #F7F3EC;
+  background: #F1F7F3;
   box-shadow: var(--lift-1);
   color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.dock-icon-btn:hover { color: var(--text-primary); background: #EAE2D0; }
+.dock-icon-btn:hover { color: var(--text-primary); background: #E5F2EF; }
 
 /* ── Alerts bell ─────────────────────────────────────────────────────────── */
 
@@ -588,9 +581,9 @@ img {
   gap: 8px;
   height: 40px;
   padding: 0 10px 0 4px;
-  border: 1px solid #E0D8C9;
+  border: 1px solid #DCEBE8;
   border-radius: var(--radius-full);
-  background: #F7F3EC;
+  background: #F1F7F3;
   box-shadow: var(--lift-1);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -599,7 +592,7 @@ img {
   cursor: pointer;
 }
 
-.person-chip:hover { background: #EAE2D0; }
+.person-chip:hover { background: #E5F2EF; }
 
 .person-chip-avatar {
   display: inline-flex;
@@ -1101,7 +1094,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background: #F7F3EC;
+  background: #F1F7F3;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1164,7 +1157,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background: #F7F3EC;
+  background: #F1F7F3;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
@@ -2099,7 +2092,7 @@ img {
     top: 0;
     height: 56px;
     padding: 0 12px;
-    background: #F7F3EC;
+    background: #F1F7F3;
     border-bottom: var(--rule);
   }
 
@@ -2133,8 +2126,8 @@ img {
     align-items: stretch;
     gap: 2px;
     padding: 6px;
-    background: #F7F3EC;
-    border: 1px solid #E0D8C9;
+    background: #F1F7F3;
+    border: 1px solid #DCEBE8;
     border-radius: var(--radius-xl);
     box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 16px 36px -14px rgba(13, 80, 76, .26);
   }
@@ -3194,39 +3187,27 @@ img {
    is still there, still says what it is for, still offers its action. It just
    stops competing with the cards that have something to say. */
 .bento-card:has(.card-empty) {
-  background: #EAE2D0;
   border-style: dashed;
   border-color: var(--border);
   box-shadow: none;
 }
 
-/* ...except that "steps back" had become "disappears". On the teal ground an
-   empty People or Belongings card was a flat tint a hundredth of a ratio off
-   what was behind it, so the card people see MOST often -- the one before
-   they have enrolled anything -- was the one that looked broken.
+/* An empty card keeps its SECTION's tint rather than taking one of its own.
+   It used to set a second background here, which meant the People card was
+   one colour with something in it and a different colour without -- the card
+   appeared to change category when it emptied. The dashed edge and the
+   missing shadow are what say "nothing here"; the colour says which card it
+   is, and that does not change. */
+.bento-card:has(.card-empty) {
+  border-style: dashed;
+  box-shadow: none;
+}
 
-   Each empty card now wears its own capability's colour, the same five the
-   day's counts and the backdrop tiles use. They are tokens.css's --lc-cap-*-bg
-   taken down 6%: at the token value they measured 1.00-1.03 against this
-   ground, which is the blending complaint exactly; at 94% they clear 1.10 and
-   body ink on them is still better than 10:1.
-
-   Still dashed and still without a shadow. It is a card with nothing in it,
-   so it should not look raised -- but it should look deliberate. */
-.bento-card:has(.card-empty.is-item)  { background: #D5DDE7; border-color: #BCC9DC; }
-.bento-card:has(.card-empty.is-face)  { background: #E9DDC8; border-color: #D8C7A6; }
-/* Conversations wears People's colour rather than its own. The two cards sit
-   side by side and a conversation IS a person -- the purple read as a third
-   unrelated category between them. */
-.bento-card:has(.card-empty.is-talk)  { background: #E9DDC8; border-color: #D8C7A6; }
-.bento-card:has(.card-empty.is-place) { background: #E9D8D0; border-color: #D8BCAF; }
-.bento-card:has(.card-empty.is-dose)  { background: #D4E2DC; border-color: #B5CCC3; }
-
-/* The disc keeps the lighter token tint, so there is a step inside the card
-   as well as around it, and the icon stays at its full capability colour. */
+/* The disc keeps the capability colour, which is the one thing in an empty
+   card that should be saturated. */
 .card-empty.is-item  .card-empty-disc { background: var(--lc-cap-item-bg);  color: var(--lc-cap-item); }
 .card-empty.is-face  .card-empty-disc { background: var(--lc-cap-face-bg);  color: var(--lc-cap-face); }
-.card-empty.is-talk  .card-empty-disc { background: var(--lc-cap-face-bg);  color: var(--lc-cap-face); }
+.card-empty.is-talk  .card-empty-disc { background: var(--lc-cap-talk-bg);  color: var(--lc-cap-talk); }
 .card-empty.is-place .card-empty-disc { background: var(--lc-cap-place-bg); color: var(--lc-cap-place); }
 .card-empty.is-dose  .card-empty-disc { background: var(--lc-cap-dose-bg);  color: var(--lc-cap-dose); }
 
@@ -3290,7 +3271,7 @@ img {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #F7F3EC;
+  background: #F1F7F3;
   border: 2px solid rgba(13, 148, 136, .34);
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgba(13, 80, 76, .12);
@@ -3303,14 +3284,18 @@ img {
   min-width: 0;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  background: #EAE2D0;
-  border: 1px solid rgba(13, 80, 76, .07);
+  /* Soft mint, a clear step down from the Today card it sits in, so a row
+     reads as a BAR on a timeline rather than as a bordered list item. The
+     two were the same value before this, which also left the hover doing
+     nothing but changing a border. */
+  background: #DEEFE8;
+  border: 1px solid #CBE3DA;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .day-line li:hover .day-line-card {
-  background: #EAE2D0;
-  border-color: rgba(13, 148, 136, .22);
+  background: #D2E9E0;
+  border-color: rgba(17, 94, 89, .28);
 }
 
 .day-line-thumb {
@@ -3351,11 +3336,11 @@ img {
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
-  background: #F7F3EC;
+  background: #F1F7F3;
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #EAE2D0;
+  background: #E7F2EE;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -3690,7 +3675,7 @@ img {
 .bento > *:nth-child(n + 10) { animation-delay: 330ms; }
 
 /* ── The cards stop being pure white ─────────────────────────────────────
-   --surface is #F7F3EC and the cards cover most of the page, so however much
+   --surface is #F1F7F3 and the cards cover most of the page, so however much
    colour went into the ground the dashboard still read as white rectangles.
 
    Two layers. A mint band down from the top edge, which puts the colour where
@@ -3713,8 +3698,35 @@ img {
    can never drift away from the others again. */
 .bento-card,
 .bento-card.is-wide {
-  background: #F7F3EC;
+  background: var(--surface);
 }
+
+/* ── A tint per section ──────────────────────────────────────────────────
+   Every card being the same value made the grid read as one object cut into
+   rectangles. These move each card a few points off the primary surface --
+   far enough to tell them apart at a glance, not far enough to look like
+   seven different components.
+
+   The variation is in CHROMA, not in value: no two cards differ by more
+   than 1.09 in lightness, so the grid still reads as one weight, but each
+   card is far enough along its own hue to be told apart. The first pass at
+   these varied by value instead and was invisible -- eight tints a
+   hundredth of a ratio apart, which is the same mistake the empty cards
+   made against the ground.
+
+   Every one of them carries body ink at better than 9.7:1, secondary at
+   5.7 and muted at 4.6, all above the floor. */
+.bento-card.is-today       { background: #E6F7EE; }   /* very light mint */
+.bento-card.is-routine     { background: #DEF2F0; }   /* pale teal */
+.bento-card.is-belongings  { background: #E0F6E8; }   /* soft mint */
+.bento-card.is-people      { background: #E1ECFA; }   /* pale blue */
+.bento-card.is-talk        { background: #EDE6FA; }   /* lavender */
+.bento-card.is-dose        { background: #E6F7DE; }   /* pale green */
+.bento-card.is-loc         { background: #DEF2F0; }   /* pale teal, as Routine */
+
+/* The alert card keeps amber, as it always has: it is the one card that is
+   not a category but a state. */
+.bento-card.is-alert       { background: #FAEFD2; border-color: #EBDDB4; }
 
 .bento-card.is-wide { box-shadow: var(--lift-2); }
 
@@ -3746,7 +3758,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background: #F7F3EC;
+  background: #F1F7F3;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
@@ -4016,42 +4028,26 @@ img {
    in the dashboard: the palette is teal, and an indigo cast on the ground
    fought the teal on every card and on the day header. */
 .app-shell::before {
-  background:
-    /* No contour texture. It was here on the reasoning that a product about
-       where somebody is should carry the oldest drawing for that -- but at
-       the alpha a background can afford it never resolved into a map, only
-       into a haze, and making the lines properly weighted did not change
-       that: a drawing nobody can read is not texture, it is noise.
-
-       The route traces in the gutters say the same thing and are legible,
-       because they are few, nearer full strength, and nothing sits on top
-       of them. public/ground-topo.svg and scripts/build_ground.py are left
-       in place; nothing requests the file now. */
-    radial-gradient(1000px 560px at 6% -8%,   rgba(13, 148, 136, .30), transparent 66%),
-    radial-gradient(860px 480px at 97% -2%,   rgba(45, 212, 191, .26), transparent 68%),
-    radial-gradient(1200px 720px at 50% 108%, rgba(13, 148, 136, .20), transparent 72%),
-    /* The teal ground, back after a detour through cream and oat. The stops
-       are the originals taken down 4% in value: the hue is unmoved (164-165,
-       where the originals ran 162-167) so it is the same colour, but at the
-       original lightness a CREAM card measured 1.00 against the third stop
-       -- identical, no edge at all. The containers used to be white, which
-       cleared 1.11 there; 4% is what it costs to give cream that same 1.10
-       and no more, because muted ink sitting directly on this ground is at
-       4.52 and the next step down fails AA. */
-    linear-gradient(168deg, #D3E2DE 0%, #DDE8E5 40%, #E3EBE9 74%, #D9E5E2 100%);
+  /* Flat, and the same value as --bg. The three teal washes and the
+     four-stop gradient that were here are gone: with every card now carrying
+     its own tint, a ground that also shifted under them meant each card met
+     a different colour at its top than at its bottom, and no pair of cards
+     could be compared. Selected areas get gradients; the ground is not one
+     of them. */
+  background: #DDEFEA;
 }
 
 /* Layered elevation: a teal-tinted cast plus a 1px inner highlight along the
    top edge, which is what keeps a white card from dissolving into a light
    ground without resorting to a hard border. */
 .bento-card {
-  border: 1px solid #E0D8C9;
+  border: 1px solid #DCEBE8;
   border-radius: 18px;
   /* The inset white highlight is gone. It was a bevel, and on a flat cream
      card it reads as a gradient the card does not have. */
   box-shadow:
-    0 1px 2px rgba(60, 50, 35, .05),
-    0 8px 20px -10px rgba(60, 50, 35, .18);
+    0 1px 2px rgba(17, 94, 89, .05),
+    0 8px 20px -10px rgba(17, 94, 89, .14);
   transition: box-shadow var(--transition-base), transform var(--transition-base),
               border-color var(--transition-base);
 }
@@ -4088,11 +4084,11 @@ img {
    It is cream like the rest now. The emphasis comes from the shadow, which
    cannot drift out of step with a palette the way a second fill can. */
 .bento-card.is-wide {
-  background: #F7F3EC;
-  border-color: #D9CFBC;
+  background: #F1F7F3;
+  border-color: #CFE3DF;
   box-shadow:
-    0 2px 5px rgba(60, 50, 35, .06),
-    0 18px 40px -14px rgba(60, 50, 35, .26);
+    0 2px 5px rgba(17, 94, 89, .06),
+    0 18px 40px -14px rgba(17, 94, 89, .20);
 }
 
 /* ── One header pattern everywhere ───────────────────────────────────────── */
@@ -4239,8 +4235,8 @@ img {
   /* A shade DOWN from the cream card, not a translucent white up from it.
      At .78 white these were the last near-white shapes left inside a card,
      and on cream a white chip reads as a hole rather than as a chip. */
-  background: #EAE2D0;
-  border: 1px solid #E0D8C9;
+  background: #E5F2EF;
+  border: 1px solid #DCEBE8;
   box-shadow: none;
   font-size: var(--text-sm);
   font-weight: 500;
@@ -5020,7 +5016,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background: #F7F3EC;
+  background: #F1F7F3;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px;
