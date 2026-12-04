@@ -30,7 +30,16 @@
 
   /* Neutrals */
   --bg: #F8FAFC;
-  --surface: #FFFFFF;
+  /* Not #FFFFFF. Nineteen rules draw a panel from this -- stat tiles, list
+     rows, inputs, menus, dock pills, modals, the pieces of a section that
+     the card rules never reach -- and each one of them was a white hole
+     punched in a green page. Changing the token is the fix; patching the
+     nineteen call sites would have missed the twentieth.
+
+     #F3FAF9 is the card body's own mid tone, so a panel and the card around
+     it are the same family. Ink on it is 16:1 and a focused input still
+     reads as focused. */
+  --surface: #F3FAF9;
   --surface-hover: #F1F5F9;
   --border: #E2E8F0;
   --border-light: #F1F5F9;
@@ -2436,12 +2445,17 @@ img {
   padding: 26px 30px 24px;
   border-radius: var(--radius-xl);
   color: var(--text);
+  /* A light GREEN, not a tint of one. The pass before this landed at
+     #E9F6EE-to-#C6E5D4, which is a white panel with an opinion; this is a
+     colour you would name green without being prompted, and ink on its
+     darkest stop is still about 9:1 -- nowhere near the floor. The panel was
+     never limited by contrast, only by how cautious I kept being with it. */
   background:
-    radial-gradient(78% 120% at 92% -12%, rgba(110, 231, 183, .40) 0%, rgba(110, 231, 183, 0) 60%),
-    radial-gradient(68% 110% at 2% 108%, rgba(4, 120, 87, .22) 0%, rgba(4, 120, 87, 0) 62%),
-    linear-gradient(158deg, #E9F6EE 0%, #D8EDE1 52%, #C6E5D4 100%);
-  box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
-              0 10px 26px -14px rgba(4, 78, 59, .38);
+    radial-gradient(78% 120% at 92% -12%, rgba(167, 255, 214, .60) 0%, rgba(167, 255, 214, 0) 60%),
+    radial-gradient(68% 110% at 2% 108%, rgba(0, 170, 100, .34) 0%, rgba(0, 170, 100, 0) 62%),
+    linear-gradient(158deg, #B6F5D5 0%, #8BEBBB 52%, #63DFA0 100%);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .05),
+              0 12px 28px -14px rgba(4, 78, 59, .45);
 }
 
 @media (min-width: 980px) {
@@ -2468,8 +2482,8 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(4, 120, 87, .16),
-              inset 0 1px 0 rgba(255, 255, 255, .72);
+  box-shadow: inset 0 0 0 1px rgba(4, 120, 87, .22),
+              inset 0 1px 0 rgba(255, 255, 255, .55);
   pointer-events: none;
 }
 
@@ -2556,9 +2570,9 @@ img {
    a darker well under light text clears it at every stop. State is carried
    by the icon and the words, with the tint only reinforcing them. */
 .bento-head.is-hero .pill {
-  background: rgba(255, 255, 255, .82);
-  border-color: rgba(4, 120, 87, .18);
-  box-shadow: 0 1px 2px rgba(28, 26, 23, .05);
+  background: rgba(255, 255, 255, .90);
+  border-color: rgba(4, 120, 87, .22);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .06);
   color: var(--text-2);
 }
 
@@ -2697,33 +2711,33 @@ img {
 
 .dial-track {
   fill: none;
-  stroke: rgba(4, 78, 59, .13);
+  stroke: rgba(4, 78, 59, .20);
   stroke-width: 7;
 }
 
 .dial-elapsed {
   fill: none;
-  stroke: #047857;
+  stroke: #04624A;
   stroke-width: 7;
   stroke-linecap: round;
-  opacity: .55;
+  opacity: .80;
 }
 
 /* Quarters of the day, so the face is readable without numerals. */
-.dial-hour { stroke: rgba(4, 78, 59, .30); stroke-width: 2; stroke-linecap: round; }
+.dial-hour { stroke: rgba(4, 78, 59, .42); stroke-width: 2; stroke-linecap: round; }
 
 /* One per event. Teal, with an alert in red -- the same two colours the
    counts underneath use, so the face and its legend agree. */
 .dial-tick {
-  stroke: #0E7A70;
-  stroke-width: 2.5;
+  stroke: #04493A;
+  stroke-width: 2.8;
   stroke-linecap: round;
 }
 .dial-tick.is-alert { stroke: #B42318; stroke-width: 3.5; }
 
 /* Now: longer than a tick and amber, because it marks a position rather
    than a thing that happened. */
-.dial-now { stroke: #E9A23B; stroke-width: 3; stroke-linecap: round; }
+.dial-now { stroke: #B5720C; stroke-width: 3; stroke-linecap: round; }
 
 .day-dial-centre {
   position: absolute;
@@ -2738,14 +2752,14 @@ img {
   display: block;
   font-size: 1.85rem;
   font-weight: 700;
-  color: #06603F;
+  color: #053D2E;
   font-variant-numeric: tabular-nums;
 }
 
 .day-dial-label {
   display: block;
   font-size: var(--text-xs);
-  color: var(--text-muted);
+  color: #2C4C3E;
 }
 
 @media (max-width: 979px) {
@@ -2780,8 +2794,8 @@ img {
 
 .day-tally-item {
   --tally-ink: #0B5F58;
-  --tally-bg: rgba(255, 255, 255, .80);
-  --tally-edge: rgba(4, 120, 87, .22);
+  --tally-bg: rgba(255, 255, 255, .88);
+  --tally-edge: rgba(4, 120, 87, .26);
   display: inline-flex;
   align-items: center;
   gap: 7px;
