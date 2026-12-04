@@ -1082,8 +1082,15 @@ img {
 /* ── Cards ──────────────────────────────────────────────────────────────── */
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  /* The same surface the bento cards on Today wear: a mint band down from
+     the top edge, where a heading and its chip sit, over a body that cools
+     very slightly toward the bottom. Written once here and shared, because
+     a section panel on Activity and a card on Today are the same object and
+     were drawn two different ways -- one of them white. */
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--shadow-xs);
@@ -1140,8 +1147,15 @@ img {
 }
 
 .stat-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  /* The same surface the bento cards on Today wear: a mint band down from
+     the top edge, where a heading and its chip sit, over a body that cools
+     very slightly toward the bottom. Written once here and shared, because
+     a section panel on Activity and a card on Today are the same object and
+     were drawn two different ways -- one of them white. */
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
   display: flex;
@@ -2407,36 +2421,45 @@ img {
    day's line and its counts stack into the space they were leaving blank.
    Below 980 it falls back to the single column, which is correct on a phone
    and is also what an empty day gets on any width. */
+/* ── The hero ────────────────────────────────────────────────────────────
+   A shade of green, not a field of it. The full #064E3B-to-#047857 slab was
+   the one dark surface in a light product and it swallowed the top of every
+   page; this is the same hue brought up to where ink sits on it at about
+   11:1 and the panel belongs to the page it is on.
+
+   The layout is two columns from 980px: WHO on the left, with room for a
+   long name and a sentence that can run, and THE DAY on the right, which is
+   the half that used to be empty. */
 .bento-head.is-hero {
   position: relative;
   overflow: hidden;
-  padding: 28px 32px 26px;
+  padding: 26px 30px 24px;
   border-radius: var(--radius-xl);
-  color: #ECFDF5;
+  color: var(--text);
   background:
-    radial-gradient(90% 130% at 88% -20%, rgba(110, 231, 183, .30) 0%, rgba(110, 231, 183, 0) 58%),
-    radial-gradient(70% 120% at 4% 112%, rgba(5, 150, 105, .45) 0%, rgba(5, 150, 105, 0) 60%),
-    linear-gradient(152deg, #064E3B 0%, #065F46 46%, #047857 100%);
-  box-shadow: var(--lift-3);
+    radial-gradient(78% 120% at 92% -12%, rgba(110, 231, 183, .40) 0%, rgba(110, 231, 183, 0) 60%),
+    radial-gradient(68% 110% at 2% 108%, rgba(4, 120, 87, .22) 0%, rgba(4, 120, 87, 0) 62%),
+    linear-gradient(158deg, #E9F6EE 0%, #D8EDE1 52%, #C6E5D4 100%);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .04),
+              0 10px 26px -14px rgba(4, 78, 59, .38);
 }
 
 @media (min-width: 980px) {
   .bento-head.is-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 40px;
     align-content: start;
   }
-  .bento-head.is-hero .bento-date      { grid-column: 1; grid-row: 1; }
-  .bento-head.is-hero .bento-identity  { grid-column: 1; grid-row: 2; }
-  /* The right column starts level with the name rather than with the date,
-     so the two blocks read as a pair instead of a list that wrapped. */
-  .bento-head.is-hero .pill-row        { grid-column: 2; grid-row: 2; margin-top: 2px; }
-  .bento-head.is-hero .day-rail        { grid-column: 2; grid-row: 3; margin-top: 18px; }
-  .bento-head.is-hero .day-tally       { grid-column: 2; grid-row: 4; margin-top: 14px; }
-  /* A day with nothing in it has no rail and no counts, so the left column
-     would tower over an empty right one. Centring the pair keeps it level. */
-  .bento-head.is-hero:not(:has(.day-rail)) { align-items: center; }
+  .bento-head.is-hero .bento-date     { grid-column: 1; grid-row: 1; }
+  .bento-head.is-hero .bento-identity { grid-column: 1; grid-row: 2; }
+  .bento-head.is-hero .pill-row       { grid-column: 1; grid-row: 3; margin-top: 14px; }
+  /* The face spans the left column's rows, so it sits beside the name
+     rather than under the pills. */
+  .bento-head.is-hero .day-dial       { grid-column: 2; grid-row: 1 / span 3;
+                                         align-self: center; }
+  .bento-head.is-hero .day-tally      { grid-column: 1 / -1; grid-row: 4;
+                                         margin-top: 16px; }
 }
 
 /* A lit edge rather than a printed one. */
@@ -2445,8 +2468,8 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16),
-              inset 0 0 0 1px rgba(255, 255, 255, .06);
+  box-shadow: inset 0 0 0 1px rgba(4, 120, 87, .16),
+              inset 0 1px 0 rgba(255, 255, 255, .72);
   pointer-events: none;
 }
 
@@ -2486,12 +2509,12 @@ img {
 /* The date is the quietest thing on the panel and the status line the
    second loudest, so they are separated by weight and colour rather than by
    size alone. Both clear 6.8:1 on this ground (see tokens.css). */
-.bento-head.is-hero .bento-date { color: rgba(209, 250, 229, .80); text-transform: none; letter-spacing: .01em; }
+.bento-head.is-hero .bento-date { color: var(--text-2); text-transform: none; letter-spacing: .01em; }
 
-.bento-head.is-hero .bento-status { color: rgba(209, 250, 229, .92); font-size: var(--text-base); }
+.bento-head.is-hero .bento-status { color: var(--text-2); font-size: var(--text-base); margin-top: 5px; }
 
 .bento-head.is-hero .bento-greeting {
-  color: #FFFFFF;
+  color: var(--text);
   font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.35rem);
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -2505,9 +2528,9 @@ img {
 .bento-head.is-hero .bento-avatar {
   width: 60px;
   height: 60px;
-  background: rgba(255, 255, 255, .13);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .30),
-              0 6px 16px -8px rgba(2, 44, 34, .6);
+  background: linear-gradient(145deg, #0E7A5A 0%, #066B4C 55%, #044E3B 100%);
+  box-shadow: 0 0 0 4px rgba(255, 253, 249, .85),
+              0 8px 18px -8px rgba(4, 78, 59, .55);
   color: #FFFFFF;
 }
 
@@ -2533,30 +2556,30 @@ img {
    a darker well under light text clears it at every stop. State is carried
    by the icon and the words, with the tint only reinforcing them. */
 .bento-head.is-hero .pill {
-  background: rgba(2, 44, 34, .34);
-  border-color: rgba(255, 255, 255, .20);
-  box-shadow: none;
-  color: #ECFDF5;
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(4, 120, 87, .18);
+  box-shadow: 0 1px 2px rgba(28, 26, 23, .05);
+  color: var(--text-2);
 }
 
-.bento-head.is-hero .pill svg { color: rgba(209, 250, 229, .84); }
-.bento-head.is-hero .pill-sub { border-left-color: rgba(255, 255, 255, .22);
-                                 color: rgba(209, 250, 229, .76); }
+.bento-head.is-hero .pill svg { color: var(--text-muted); }
+.bento-head.is-hero .pill-sub { border-left-color: rgba(4, 120, 87, .20);
+                                 color: var(--text-muted); }
 
-.bento-head.is-hero .pill.is-on     { border-color: rgba(110, 231, 183, .50);
-                                       color: #A7F3D0; }
-.bento-head.is-hero .pill.is-on svg { color: #6EE7B7; }
+.bento-head.is-hero .pill.is-on     { background: rgba(224, 243, 233, .95);
+                                       border-color: rgba(4, 120, 87, .32);
+                                       color: #06603F; }
+.bento-head.is-hero .pill.is-on svg { color: #047857; }
 
-.bento-head.is-hero .pill.is-off     { color: rgba(209, 250, 229, .84); }
-.bento-head.is-hero .pill.is-off svg { color: rgba(209, 250, 229, .70); }
+.bento-head.is-hero .pill.is-off     { color: var(--text-muted); }
+.bento-head.is-hero .pill.is-off svg { color: var(--text-muted); }
 
-/* Amber on green, for the two states a person is meant to act on. */
 .bento-head.is-hero .pill.is-away,
-.bento-head.is-hero .pill.is-alert   { background: rgba(2, 44, 34, .34);
-                                        border-color: rgba(253, 230, 138, .50);
-                                        color: #FEF3C7; }
+.bento-head.is-hero .pill.is-alert   { background: rgba(254, 243, 199, .92);
+                                        border-color: rgba(233, 162, 59, .45);
+                                        color: #8A5508; }
 .bento-head.is-hero .pill.is-away svg,
-.bento-head.is-hero .pill.is-alert svg { color: #FDE68A; }
+.bento-head.is-hero .pill.is-alert svg { color: #B5720C; }
 
 /* ── The day as a line ───────────────────────────────────────────────────
    Midnight to midnight across the panel, filled to the current minute, a
@@ -2653,6 +2676,82 @@ img {
   .day-rail-scale span:nth-child(4) { display: none; }
 }
 
+/* ── The day as a face ───────────────────────────────────────────────────
+   Midnight at the top, morning down the right, afternoon along the bottom,
+   read the way a clock already is. The ring is the whole day, the filled arc
+   is how much of it has gone, and each tick is a thing that happened at the
+   minute it happened -- so a glance says "busy early, quiet since" without a
+   word being read.
+
+   Sized in rem so it holds its proportions against the greeting beside it,
+   and hidden below 980px where the hero is one column and a 150px circle
+   would push the sentence off the screen. */
+.day-dial {
+  position: relative;
+  width: 9.25rem;
+  height: 9.25rem;
+  flex-shrink: 0;
+}
+
+.day-dial-svg { width: 100%; height: 100%; display: block; }
+
+.dial-track {
+  fill: none;
+  stroke: rgba(4, 78, 59, .13);
+  stroke-width: 7;
+}
+
+.dial-elapsed {
+  fill: none;
+  stroke: #047857;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: .55;
+}
+
+/* Quarters of the day, so the face is readable without numerals. */
+.dial-hour { stroke: rgba(4, 78, 59, .30); stroke-width: 2; stroke-linecap: round; }
+
+/* One per event. Teal, with an alert in red -- the same two colours the
+   counts underneath use, so the face and its legend agree. */
+.dial-tick {
+  stroke: #0E7A70;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.dial-tick.is-alert { stroke: #B42318; stroke-width: 3.5; }
+
+/* Now: longer than a tick and amber, because it marks a position rather
+   than a thing that happened. */
+.dial-now { stroke: #E9A23B; stroke-width: 3; stroke-linecap: round; }
+
+.day-dial-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.day-dial-n {
+  display: block;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #06603F;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-dial-label {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 979px) {
+  .day-dial { display: none; }
+}
+
 /* ── What the day was made of ────────────────────────────────────────────
    This replaces .hero-figures, which was "Rooms 1 | People 1": two numbers
    in one grey, divided by a hairline, saying nothing about what KIND of day
@@ -2678,13 +2777,11 @@ img {
 /* On green the five pastel chips these used to wear were unreadable, so
    they are one translucent well with light ink; the icon and the word still
    tell them apart. The alert keeps amber, as the pills do. */
-.day-tally-item.is-alert { --tally-ink: #FEF3C7; --tally-bg: rgba(2, 44, 34, .42);
-                            --tally-edge: rgba(253, 230, 138, .45); }
 
 .day-tally-item {
-  --tally-ink: #ECFDF5;
-  --tally-bg: rgba(2, 44, 34, .34);
-  --tally-edge: rgba(255, 255, 255, .20);
+  --tally-ink: #0B5F58;
+  --tally-bg: rgba(255, 255, 255, .80);
+  --tally-edge: rgba(4, 120, 87, .22);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2704,7 +2801,7 @@ img {
   width: 25px;
   height: 25px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .92);
   color: var(--tally-ink);
 }
 
@@ -3352,8 +3449,15 @@ img {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .mem-search {
-  background: var(--surface);
-  border: var(--rule);
+  /* The same surface the bento cards on Today wear: a mint band down from
+     the top edge, where a heading and its chip sit, over a body that cools
+     very slightly toward the bottom. Written once here and shared, because
+     a section panel on Activity and a card on Today are the same object and
+     were drawn two different ways -- one of them white. */
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
   padding: 16px 18px;
@@ -4607,8 +4711,15 @@ img {
 }
 
 .member-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  /* The same surface the bento cards on Today wear: a mint band down from
+     the top edge, where a heading and its chip sit, over a body that cools
+     very slightly toward the bottom. Written once here and shared, because
+     a section panel on Activity and a card on Today are the same object and
+     were drawn two different ways -- one of them white. */
+  background:
+    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
+    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-xs);

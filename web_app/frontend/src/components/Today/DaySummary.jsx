@@ -246,6 +246,71 @@ function DayRail({ items }) {
 }
 
 /**
+ * The day as a 24-hour face.
+ *
+ * The hero used a bar: midnight on the left, midnight on the right, a bead per
+ * event. It worked and it looked like every other progress bar, which is what
+ * "not unique" meant -- a banner with a greeting and a strip under it is the
+ * shape of any dashboard header anywhere.
+ *
+ * A clock face is the shape of a DAY, which is the thing this panel is about,
+ * and it is read the way people already read one: midnight at the top, morning
+ * down the right, afternoon along the bottom. A glance says whether the day has
+ * been busy early or late without a single label being read, and it fills the
+ * width the greeting was leaving empty rather than stretching to fill it.
+ *
+ * Drawn with stroke-dasharray rather than arc paths: one circle, one number,
+ * no trigonometry to get wrong at the wrap-around.
+ */
+function DayDial({ items }) {
+  const R = 54;
+  const C = 2 * Math.PI * R;
+  const mins = d => { const t = new Date(d); return t.getHours() * 60 + t.getMinutes(); };
+  const now = mins(new Date());
+  const elapsed = (now / 1440) * C;
+
+  return (
+    <div className="day-dial" aria-hidden="true">
+      <svg viewBox="0 0 140 140" className="day-dial-svg">
+        {/* The whole day, unlit. */}
+        <circle cx="70" cy="70" r={R} className="dial-track" />
+        {/* How much of it has gone. -90deg puts midnight at the top. */}
+        <circle
+          cx="70" cy="70" r={R}
+          className="dial-elapsed"
+          strokeDasharray={`${elapsed} ${C - elapsed}`}
+          transform="rotate(-90 70 70)"
+        />
+        {/* Six-hourly marks, so the face can be read without numbers. */}
+        {[0, 6, 12, 18].map(h => (
+          <line
+            key={h} x1="70" y1="8" x2="70" y2="15" className="dial-hour"
+            transform={`rotate(${(h / 24) * 360} 70 70)`}
+          />
+        ))}
+        {/* One tick per thing that happened, at the minute it happened. */}
+        {items.map((it, i) => (
+          <line
+            key={i} x1="70" y1="10" x2="70" y2="24"
+            className={`dial-tick is-${(KIND_META[it.kind] || {}).tone || 'place'}`}
+            transform={`rotate(${(mins(it.at) / 1440) * 360} 70 70)`}
+          />
+        ))}
+        {/* Now. */}
+        <line
+          x1="70" y1="6" x2="70" y2="28" className="dial-now"
+          transform={`rotate(${(now / 1440) * 360} 70 70)`}
+        />
+      </svg>
+      <div className="day-dial-centre">
+        <span className="day-dial-n">{items.length}</span>
+        <span className="day-dial-label">{items.length === 1 ? 'moment' : 'moments'}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The day's composition, and the legend for the rail above it.
  *
  * Counted from the timeline rather than from summary.rooms/activities/social,
@@ -595,7 +660,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             Both absent on a day with nothing in it. A row of zeroes looks
             like a broken page rather than a quiet morning, and the empty
             cards below already say what is missing. */}
-        {timeline.length > 0 && <DayRail items={timeline} />}
+        {timeline.length > 0 && <DayDial items={timeline} />}
         {timeline.length > 0 && <DayTally items={timeline} />}
       </section>
 
