@@ -1,0 +1,60 @@
+/* Capability tiles behind the app. See BackdropTiles.jsx for what they are
+   and why this is not the landing's full <Background>. */
+
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  /* .app-shell sets isolation: isolate, so -1 parks this behind the page's
+     content without escaping the shell's stacking context and sliding under
+     the page ground that .app-shell::before paints. */
+  z-index: -1;
+  pointer-events: none;
+}
+
+.backdrop-tile { position: absolute; }
+
+/* Pinned to the edges of the content column, not to the viewport:
+   .page-container is max-width 1360px centred, so 680px is its half-width.
+   A tile is 64px, which leaves it clear of the column either way. Following
+   the layout rather than the window is what keeps a tile from sliding under
+   a card as the window changes size. */
+.backdrop-tile.is-left { left: calc(50% - 680px - 88px); }
+.backdrop-tile.is-right { left: calc(50% + 680px + 24px); }
+
+.backdrop-tile > i {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  color: var(--cap);
+  /* A white box on the cream page, like every other container in the
+     product. The landing's version of this tile was translucent white over
+     an aurora; here the ground is flat, so there is nothing to frost. */
+  background: #FFFFFF;
+  border: 1px solid #E0D8C9;
+  box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--cap) 55%, transparent);
+  animation: backdrop-bob 7s ease-in-out var(--d, 0s) infinite alternate;
+}
+
+/* The same five capability colours the rail, the counts and the landing all
+   use, from tokens.css. Only the three this product watches for appear here. */
+.backdrop-tile.is-item { --cap: var(--lc-cap-item); }
+.backdrop-tile.is-place { --cap: var(--lc-cap-place); }
+.backdrop-tile.is-talk { --cap: var(--lc-cap-talk); }
+
+@keyframes backdrop-bob {
+  from { transform: translateY(-7px); }
+  to { transform: translateY(7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-tile > i { animation: none; }
+}
+
+/* Below this the gutters are too narrow to hold a 64px tile clear of the
+   content, so the tiles go rather than crowd it. display:none, not opacity:
+   an element at opacity 0 is still painted and still animating. */
+@media (max-width: 1560px) {
+  .app-backdrop { display: none; }
+}

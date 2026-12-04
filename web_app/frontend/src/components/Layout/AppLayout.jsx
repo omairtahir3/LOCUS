@@ -9,6 +9,7 @@ import ChatPanel from '../Chat/ChatPanel';
 import VoiceCall from '../Call/VoiceCall';
 import { useVoiceCall } from '../../hooks/useVoiceCall';
 import { ToastProvider } from '../Feedback/Toast';
+import BackdropTiles from './BackdropTiles';
 
 export default function AppLayout() {
   const { user, token } = useAuth();
@@ -44,6 +45,10 @@ export default function AppLayout() {
           mounted; CSS decides which one is on screen, so there is no
           viewport-width state in React to get out of step with the layout. */}
       <div className="app-shell">
+        {/* The landing's capability tiles, behind every signed-in page. Here
+            rather than on each dashboard: it is the page's backdrop, so it
+            belongs to the shell that owns the page. */}
+        <BackdropTiles />
         <TopDock socket={socket} />
         <BottomTabs />
 

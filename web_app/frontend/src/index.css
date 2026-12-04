@@ -3814,19 +3814,22 @@ img {
     /* Contour lines, from scripts/build_ground.py. LOCUS is a product about
        where somebody is -- its mark is a map pin and its pages are a day's
        worth of places -- so the ground carries the oldest drawing for that
-       instead of another wash. At 5.5% it is paper texture, not a picture.
-       It is here because the alternative, a darker ground, was spent: the
-       page ink is already tuned to the AA floor and one more step down put
-       the semantic colours back under it. */
+       instead of a wash. The strokes are rgba(13,80,76,.055): at that alpha
+       it is paper texture rather than a picture, and it reads as a faint
+       warm grey on cream rather than as teal. */
     url('/ground-topo.svg') center / cover no-repeat,
-    radial-gradient(1000px 560px at 6% -8%,   rgba(13, 148, 136, .30), transparent 66%),
-    radial-gradient(860px 480px at 97% -2%,   rgba(45, 212, 191, .26), transparent 68%),
-    radial-gradient(1200px 720px at 50% 108%, rgba(13, 148, 136, .20), transparent 72%),
-    /* Deepened again when the cards stopped being pure white: a raised
-       surface only reads as raised against a ground darker than it is, so
-       tinting the cards without tinting this further would have flattened
-       both into one wash. */
-    linear-gradient(168deg, #DCEBE7 0%, #E6F2EF 40%, #ECF5F3 74%, #E2EFEB 100%);
+    /* Cream, flat. This is the ground people actually see on a signed-in
+       page: --bg sets the body, but this layer covers it, so every earlier
+       attempt to make the app cream by changing --bg alone changed nothing
+       here. What it replaces was three teal radial washes over a four-stop
+       pale-teal gradient (#DCEBE7 to #E2EFEB) -- that stack was the bluish
+       cast, and no token could reach it.
+
+       A raised surface only reads as raised against a ground darker than
+       it is. Cream against white cards is 1.11, which is the same
+       separation the old gradient gave and is what the card borders and
+       shadows are tuned to. */
+    #F7F3EC;
 }
 
 /* Layered elevation: a teal-tinted cast plus a 1px inner highlight along the
