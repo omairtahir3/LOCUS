@@ -354,6 +354,20 @@ function DayActivity({ items }) {
         <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span>
       </div>
 
+      {keys.length > 0 && (
+        <ul className="day-act-legend">
+          {keys.map((k) => {
+            const meta = KIND_META[k];
+            const n = counts[k];
+            return (
+              <li key={k} className={`day-act-key is-${meta.tone}`}>
+                <span className="day-act-key-dot" aria-hidden="true" />
+                <b>{n}</b> {n === 1 ? meta.label : meta.plural}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {cur && (
         <div className="day-act-detail">
           <span className={`day-act-detail-dot is-${(KIND_META[cur.kind] || {}).tone || 'place'}`} aria-hidden="true" />
@@ -374,20 +388,6 @@ function DayActivity({ items }) {
         </div>
       )}
 
-      {keys.length > 0 && (
-        <ul className="day-act-legend">
-          {keys.map((k) => {
-            const meta = KIND_META[k];
-            const n = counts[k];
-            return (
-              <li key={k} className={`day-act-key is-${meta.tone}`}>
-                <span className="day-act-key-dot" aria-hidden="true" />
-                <b>{n}</b> {n === 1 ? meta.label : meta.plural}
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </section>
   );
 }
@@ -426,7 +426,9 @@ const HOME_RADIUS_M = 150;   // the same radius item_indexer uses for "at home"
 // code will trust a fix before it stops deciding anything from it.
 const FIX_MAX_AGE_MIN = 10;
 
-export default function DaySummary({ userId, name, homeLocation, canAct = false, self = false }) {
+export default function DaySummary({ userId, name, homeLocation, canAct = false, self = false,
+                                    relationship = null, adherence = null, onMessage = null,
+                                    onRefresh = null }) {
   const [day, setDay] = useState(null);
   const [items, setItems] = useState([]);
   // Enrolled belongings this window has no sighting for. They are NOT in
@@ -595,6 +597,50 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
       : { lead: 'All calm.', facts: [], tail: '' };
   })();
 
+  /* What each role is actually asking. Nothing here is invented: every
+     value and sub-line reads a field that exists. */
+  const camHours = Math.round((summary.tracked_minutes || 0) / 60);
+  const camValue = summary.tracked_minutes > 0
+    ? (camHours >= 1 ? `${camHours}h recorded` : `${Math.round(summary.tracked_minutes)} min recorded`)
+    : coverageKnown ? 'Nothing recorded' : 'Unknown';
+  const dosesTaken = (schedule || []).filter(d => d.status === 'taken').length;
+  const alertSub = [
+    routineNotices.length && `${routineNotices.length} routine`,
+    leftBehind.length && `${leftBehind.length} left behind`,
+    emergency.length && `${emergency.length} emergency`,
+  ].filter(Boolean).join(' · ');
+
+  const tiles = self ? [
+    { label: 'Camera', icon: summary.tracked_minutes > 0 ? <Camera size={12} /> : <CameraOff size={12} />,
+      value: camValue },
+    { label: 'Last seen', icon: <Home size={12} />,
+      value: lastRoom ? titleCase(lastRoom) : 'No room yet',
+      note: lastRoom && lastEvent ? formatClockTime(lastEvent.at) : null },
+    { label: 'Location', icon: <MapPin size={12} />,
+      value: away === null ? 'Not reported' : away ? 'Away' : 'At home',
+      note: fix?.timestamp ? formatSmartDate(fix.timestamp) : null },
+    { label: 'Alerts', icon: <AlertTriangle size={12} />, alert: unread.length > 0,
+      value: unread.length ? `${unread.length} ${unread.length === 1 ? 'alert' : 'alerts'}` : 'All clear',
+      link: unread.length ? { to: '/notifications', text: 'Review' } : null },
+  ] : [
+    { label: 'Medication', icon: <Pill size={12} />,
+      value: (schedule || []).length ? `${dosesTaken} / ${schedule.length} doses` : 'None scheduled',
+      sub: nextDose
+        ? `Next: ${formatClockTime(nextDose.scheduled_time)} · ${nextDose.medication_name}`
+        : (schedule || []).length ? 'Nothing else due today' : null },
+    { label: 'Location', icon: <MapPin size={12} />,
+      value: [lastRoom ? titleCase(lastRoom) : null,
+              away === null ? null : away ? 'Away' : 'At home'].filter(Boolean).join(' · ') || 'Not reported',
+      sub: fix?.timestamp ? `Last detected ${formatSmartDate(fix.timestamp)}` : null },
+    { label: 'Wearable', icon: summary.tracked_minutes > 0 ? <Camera size={12} /> : <CameraOff size={12} />,
+      value: camValue,
+      sub: timeline.length ? `${timeline.length} ${timeline.length === 1 ? 'event' : 'events'} captured` : null },
+    { label: 'Alerts', icon: <AlertTriangle size={12} />, alert: unread.length > 0,
+      value: unread.length ? `${unread.length} ${unread.length === 1 ? 'alert' : 'alerts'}` : 'All clear',
+      sub: alertSub || null,
+      link: unread.length ? { to: '/notifications', text: 'Review' } : null },
+  ];
+
   if (loading) return <Loading rows={6} label="Loading the day" />;
 
   return (
@@ -645,10 +691,44 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             is where in the day you are standing while you read it. They
             answer different questions, so they sit beside each other rather
             than stacked, and the clock gets the corner the old dial had. */}
+        {/* Caregiver only. A wearer opening their own day does not need
+            telling whose it is, and the two actions are things you do TO
+            somebody else's day rather than your own.
+
+            The design's "Status Check" is not here: nothing in the product
+            performs one, and a button that does nothing is worse than no
+            button. Refresh is the real version of that intent -- fetch the
+            day again -- and Message opens the conversation that already
+            exists. Both are wired to the page that owns them. */}
+        {!self && (onRefresh || onMessage) && (
+          <div className="hero-bar">
+            <span className="hero-eyebrow">Caregiver overview</span>
+            <span className="hero-actions">
+              {onRefresh && (
+                <button type="button" className="hero-action" onClick={onRefresh}>
+                  <Activity size={14} aria-hidden="true" /> Refresh
+                </button>
+              )}
+              {onMessage && (
+                <button type="button" className="hero-action" onClick={onMessage}>
+                  <MessageSquare size={14} aria-hidden="true" /> Message
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+
         <div className="hero-top">
           <div className="hero-who">
             <p className="bento-date">
-              {new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
+              <span>{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+              {/* The figure the caregiver page already computes. It is a
+                  SEVEN-DAY number that the API labels "today", which is why
+                  the badge says so: a week's adherence printed as a day's is
+                  the bug this label exists to prevent. */}
+              {!self && adherence !== null && (
+                <span className="hero-adherence">{adherence}% 7-day adherence</span>
+              )}
             </p>
 
             <div className="bento-identity">
@@ -657,7 +737,10 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
               </span>
               <div>
                 <h2 className="bento-greeting">
-                  {self ? `${greeting()}${who ? `, ${who}` : ''}` : (who ? `${who}'s day` : 'Your day')}
+                  {self ? `${greeting()}${who ? `, ${who}` : ''}` : (name || 'Your day')}
+                  {/* Age is not a field this product holds, so the design's
+                      "Father, 74" is just the relationship. */}
+                  {!self && relationship && <small>· {relationship}</small>}
                 </h2>
                 <p className="bento-status">
                   {status.lead}
@@ -675,55 +758,34 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
           <NowPanel items={timeline} trackedMinutes={summary.tracked_minutes} />
         </div>
 
-        {/* Four facts, each in its own tile with a label above the value.
-            They were chips in a sentence-like row before, which read as prose
-            and hid that each is a different KIND of fact: one is coverage,
-            one a place, one a position, one a thing to act on. Only the last
-            is actionable, and it is the only one that is tinted. */}
+        {/* Four tiles, built as data rather than markup, because the two
+            roles want different facts in them and the SHAPE is the thing
+            they share. A wearer is told what the camera saw and where they
+            were; a caregiver is told whether the doses were taken, whether
+            the wearable is working and what the alerts are -- the questions
+            somebody asks about another person rather than about themselves.
+
+            Every sub-line below is a real field. The design's "Battery 74% ·
+            Streaming OK" has nothing behind it -- there is no battery or
+            stream-health anywhere in the models -- so that tile says how
+            many frames arrived, which is the thing that actually tells a
+            caregiver the wearable is working. */}
         <ul className="hero-tiles">
-          <li className="hero-tile">
-            <span className="hero-tile-label">
-              {summary.tracked_minutes > 0
-                ? <Camera size={12} aria-hidden="true" />
-                : <CameraOff size={12} aria-hidden="true" />}
-              Camera
-            </span>
-            <span className="hero-tile-value">
-              {summary.tracked_minutes > 0
-                ? (Math.round(summary.tracked_minutes / 60) >= 1
-                    ? `${Math.round(summary.tracked_minutes / 60)}h recorded`
-                    : `${Math.round(summary.tracked_minutes)} min recorded`)
-                : coverageKnown ? 'Nothing recorded' : 'Unknown'}
-            </span>
-          </li>
-
-          <li className="hero-tile">
-            <span className="hero-tile-label"><Home size={12} aria-hidden="true" /> Last seen</span>
-            <span className="hero-tile-value">
-              {lastRoom ? titleCase(lastRoom) : 'No room yet'}
-              {lastRoom && lastEvent && <em>{formatClockTime(lastEvent.at)}</em>}
-            </span>
-          </li>
-
-          <li className="hero-tile">
-            <span className="hero-tile-label"><MapPin size={12} aria-hidden="true" /> Location</span>
-            <span className="hero-tile-value">
-              {away === null ? 'Not reported' : away ? 'Away' : 'At home'}
-              {fix?.timestamp && <em>{formatSmartDate(fix.timestamp)}</em>}
-            </span>
-          </li>
-
-          <li className={`hero-tile${unread.length ? ' is-alert' : ''}`}>
-            <span className="hero-tile-label"><AlertTriangle size={12} aria-hidden="true" /> Alerts</span>
-            <span className="hero-tile-value">
-              {unread.length
-                ? <>{unread.length} {unread.length === 1 ? 'alert' : 'alerts'}
-                    <Link to="/notifications" className="hero-tile-link">
-                      Review <ChevronRight size={12} aria-hidden="true" />
-                    </Link></>
-                : 'All clear'}
-            </span>
-          </li>
+          {tiles.map((t) => (
+            <li key={t.label} className={`hero-tile${t.alert ? ' is-alert' : ''}`}>
+              <span className="hero-tile-label">{t.icon} {t.label}</span>
+              <span className="hero-tile-value">
+                {t.value}
+                {t.note && <em>{t.note}</em>}
+                {t.link && (
+                  <Link to={t.link.to} className="hero-tile-link">
+                    {t.link.text} <ChevronRight size={12} aria-hidden="true" />
+                  </Link>
+                )}
+              </span>
+              {t.sub && <span className="hero-tile-sub">{t.sub}</span>}
+            </li>
+          ))}
         </ul>
 
         {/* The day itself. Absent when nothing has happened: an empty strip

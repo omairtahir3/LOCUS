@@ -208,6 +208,14 @@ export default function Dashboard() {
         name={selectedUser?.name}
         homeLocation={summaries[selectedUser?._id]?.user?.home_location}
         canAct
+        /* The figure this page already computes for the roster below. The
+           API field is named today_adherence but carries period '7_days',
+           which is why the badge that renders it says "7-day". */
+        adherence={adherencePct(summaries[selectedUser?._id]?.today_adherence)}
+        onRefresh={loadData}
+        onMessage={selectedUser
+          ? () => openChat(selectedUser._id, selectedUser.name)
+          : null}
       />
 
       <div className="dashboard-grid">
