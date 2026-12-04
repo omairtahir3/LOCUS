@@ -1,5 +1,5 @@
-/* Capability tiles behind the app. See BackdropTiles.jsx for what they are
-   and why this is not the landing's full <Background>. */
+/* The app's backdrop. See BackdropTiles.jsx for what is here and why this is
+   not the landing's full <Background>. */
 
 .app-backdrop {
   position: fixed;
@@ -9,7 +9,58 @@
      the page ground that .app-shell::before paints. */
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
 }
+
+/* ── Colour ──────────────────────────────────────────────────────────────
+   Two very soft washes, so the oat ground is not one flat field down the
+   whole page. They are the product's own teal and the belongings blue at
+   single-digit alpha: enough that the page has somewhere to go, far too
+   little to read as a gradient or to lift the ground towards the cream of
+   the cards sitting on it. */
+.backdrop-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(900px 520px at 4% -6%, rgba(13, 148, 136, .07), transparent 68%),
+    radial-gradient(760px 460px at 98% 8%, rgba(43, 92, 158, .05), transparent 70%),
+    radial-gradient(1100px 640px at 50% 106%, rgba(163, 67, 28, .04), transparent 72%);
+}
+
+/* ── Line work ───────────────────────────────────────────────────────────
+   Dashed rings at the outer edges, mostly off-screen so only an arc shows.
+   They turn once every eighty seconds, which is slow enough that nothing
+   appears to move while someone is reading and fast enough to notice if you
+   watch for it. */
+.backdrop-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(13, 80, 76, .16);
+  animation: backdrop-spin 80s linear infinite;
+}
+
+.backdrop-ring.is-a { width: 420px; height: 420px; top: 38vh; left: -250px; }
+.backdrop-ring.is-b { width: 300px; height: 300px; bottom: -130px; right: -110px;
+                       animation-direction: reverse; animation-duration: 64s; }
+.backdrop-ring.is-c { width: 180px; height: 180px; top: 6vh; right: 3vw;
+                       border-style: solid; border-color: rgba(13, 80, 76, .09);
+                       animation: none; }
+
+/* ── Grain ───────────────────────────────────────────────────────────────
+   A dot grid, masked to the two gutters so not one dot falls behind a card.
+   The mask is what makes this safe to leave on at every width: where the
+   content column widens, the dots are masked away rather than overlapped. */
+.backdrop-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(13, 80, 76, .22) 1px, transparent 1.6px);
+  background-size: 26px 26px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 16%, transparent 84%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0, transparent 16%, transparent 84%, #000 100%);
+  opacity: .5;
+}
+
+/* ── The capability tiles ────────────────────────────────────────────────── */
 
 .backdrop-tile { position: absolute; }
 
@@ -28,17 +79,17 @@
   height: 64px;
   border-radius: 20px;
   color: var(--cap);
-  /* A white box on the cream page, like every other container in the
-     product. The landing's version of this tile was translucent white over
-     an aurora; here the ground is flat, so there is nothing to frost. */
-  background: #FFFFFF;
+  /* Cream, like every other container in the product -- a tile is a small
+     card. The landing's version of this was translucent white over an
+     aurora; here the ground is flat, so there is nothing to frost. */
+  background: #F7F3EC;
   border: 1px solid #E0D8C9;
   box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--cap) 55%, transparent);
   animation: backdrop-bob 7s ease-in-out var(--d, 0s) infinite alternate;
 }
 
-/* The same five capability colours the rail, the counts and the landing all
-   use, from tokens.css. Only the three this product watches for appear here. */
+/* The same capability colours the counts and the landing use, from
+   tokens.css. Only the three this product watches for appear here. */
 .backdrop-tile.is-item { --cap: var(--lc-cap-item); }
 .backdrop-tile.is-place { --cap: var(--lc-cap-place); }
 .backdrop-tile.is-talk { --cap: var(--lc-cap-talk); }
@@ -48,13 +99,23 @@
   to { transform: translateY(7px); }
 }
 
+@keyframes backdrop-spin { to { transform: rotate(360deg); } }
+
+/* Nothing here is information, so under reduced motion it simply stops. */
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-tile > i { animation: none; }
+  .backdrop-tile > i,
+  .backdrop-ring { animation: none; }
 }
 
-/* Below this the gutters are too narrow to hold a 64px tile clear of the
-   content, so the tiles go rather than crowd it. display:none, not opacity:
-   an element at opacity 0 is still painted and still animating. */
+/* Below this the gutters cannot hold a 64px tile clear of the content, so
+   the tiles and the line work go. display:none, not opacity: an element at
+   opacity 0 is still painted and still animating.
+
+   The wash stays at every width -- it is behind everything and under
+   nothing, and a page with no colour at all on a phone is the flat field
+   this was meant to fix. */
 @media (max-width: 1560px) {
-  .app-backdrop { display: none; }
+  .backdrop-tile,
+  .backdrop-ring,
+  .backdrop-dots { display: none; }
 }
