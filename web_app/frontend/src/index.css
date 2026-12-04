@@ -229,6 +229,80 @@ html[data-theme="dark"] .backdrop-tile > i {
 html[data-theme="dark"] .trace-path { stroke: rgba(94, 234, 212, .20); }
 html[data-theme="dark"] .trace-stop { stroke: rgba(94, 234, 212, .28); }
 
+/* ── The pinned alert, in dark ───────────────────────────────────────────
+   It was a light amber panel taking its ink from --text-primary. In dark
+   that token goes near-white, so the banner rendered white text on cream --
+   the one surface on the page that must stay readable, unreadable. Both
+   halves move together now: a deep amber well with amber ink on it. */
+html[data-theme="dark"] .bento-banner {
+  border-color: rgba(252, 211, 77, .28);
+  border-left-color: #FCD34D;
+  background: #3A2C09;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .55);
+  color: #FDE9B5;                                    /* 11.3:1 */
+}
+html[data-theme="dark"] .bento-banner-sub { color: #E3CE92; }   /*  8.8:1 */
+html[data-theme="dark"] .bento-banner-icon {
+  background: rgba(252, 211, 77, .16);
+  color: #FCD34D;                                    /*  9.4:1 */
+}
+html[data-theme="dark"] .banner-review {
+  background: #FCD34D; border-color: #FCD34D; color: #3A2C09;   /* 9.4:1 */
+}
+html[data-theme="dark"] .banner-review:hover { background: #FDE68A; color: #3A2C09; }
+html[data-theme="dark"] .banner-dismiss {
+  background: rgba(252, 211, 77, .10);
+  border-color: rgba(252, 211, 77, .32);
+  color: #FCD34D;
+}
+html[data-theme="dark"] .banner-dismiss:hover { background: rgba(252, 211, 77, .20); }
+
+html[data-theme="dark"] .bento-banner.is-emergency {
+  border-color: rgba(252, 165, 165, .34);
+  border-left-color: #FCA5A5;
+  background: #3A1715;
+  color: #FEE2E2;                                    /* 13.1:1 */
+}
+html[data-theme="dark"] .bento-banner.is-emergency .bento-banner-sub { color: #E8B4B4; }
+html[data-theme="dark"] .bento-banner.is-emergency .bento-banner-icon {
+  background: rgba(252, 165, 165, .16); color: #FCA5A5;
+}
+html[data-theme="dark"] .bento-banner.is-emergency .banner-review {
+  background: #FCA5A5; border-color: #FCA5A5; color: #3A1715;
+}
+
+/* ── The mark, in dark ───────────────────────────────────────────────────
+   logo.png is dark ink on transparent, which disappears on a dark dock.
+   brightness(0) flattens it to black whatever its colours are, and
+   invert(1) turns that white -- so it works on any artwork rather than
+   only on the file that happens to be there today. */
+html[data-theme="dark"] .dock-mark img,
+html[data-theme="dark"] .auth-logo img { filter: brightness(0) invert(1); }
+
+/* ── The Today timeline, in dark ─────────────────────────────────────────
+   Its bars are a soft mint chosen to sit a step DOWN from a light card. On
+   a dark card a step down means darker, not lighter -- without this the
+   rows were pale mint slabs on a near-black panel, which is what the
+   loading skeleton looked like too, since the ghost rows use the same
+   fill. */
+html[data-theme="dark"] .day-line-card {
+  background: #0B2422;
+  border-color: #1C403C;
+}
+html[data-theme="dark"] .day-line li:hover .day-line-card {
+  background: #11302D;
+  border-color: rgba(94, 234, 212, .26);
+}
+html[data-theme="dark"] .day-line.is-ghost .day-line-card {
+  background: #0A201E;
+  border-color: rgba(94, 234, 212, .14);
+}
+/* The shimmer inside a ghost row is a light bar for the same reason. */
+html[data-theme="dark"] .day-line.is-ghost .day-line-card > span,
+html[data-theme="dark"] .day-line.is-ghost .day-line-thumb {
+  background: rgba(94, 234, 212, .10);
+}
+
 /* --primary-dark is the ink that pairs with --primary-light. The tint goes
    dark above, so the ink has to come up to meet it or every chip in the
    product is dark teal on dark teal -- which is what the theme toggle itself
