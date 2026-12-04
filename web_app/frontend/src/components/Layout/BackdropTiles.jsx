@@ -9,9 +9,9 @@ import './BackdropTiles.css';
  * is, and what was said. They are decoration, so they carry no text and no
  * aria -- the dashboard already states all three in words.
  *
- * Around them: three soft colour washes so the ground is not one flat field
- * down the whole page, a dot grid masked to the two gutters, and three rings
- * at the outer edges, mostly off-screen so only an arc of each shows.
+ * Around them: a dot grid masked to the two gutters, and three rings at the
+ * outer edges, mostly off-screen so only an arc of each shows. Colour comes
+ * from the ground itself, which carries three teal washes of its own.
  *
  * Deliberately NOT the landing's <Background>. That component brings five
  * aurora fields, contour lines, rings, a dot grid, film grain AND a scroll
@@ -42,8 +42,9 @@ const TILES = [
 export default function BackdropTiles() {
   return (
     <div className="app-backdrop" aria-hidden="true">
-      {/* Colour first, then line work, then the tiles on top of both. */}
-      <div className="backdrop-wash" />
+      {/* Line work, then the tiles on top of it. The ground supplies its
+          own colour (three teal washes in .app-shell::before), so there is
+          no wash here -- a second set would just double them. */}
       <div className="backdrop-dots" />
       <div className="backdrop-ring is-a" />
       <div className="backdrop-ring is-b" />

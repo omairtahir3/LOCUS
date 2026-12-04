@@ -33,13 +33,11 @@
      sit on. It replaces #F8FAFC, a cool bluish near-white that belonged to
      no part of this palette.
 
-     Warm oat: the ground, one step under the cream the containers wear.
-     Nothing in the product is white now, so the separation has to come from
-     the ground being DARKER than the cards rather than the cards being
-     lighter than everything. 1.17 against the cream, which is more than the
-     1.11 white-on-cream gave. Deeper was tempting and is where this stops:
-     at #E7DECA muted ink on the page hits 4.51 and the next step fails. */
-  --bg: #EAE2D0;
+     The body behind the page. .app-shell::before covers this on every
+     signed-in page, so it only ever shows for the instant before that layer
+     paints; it matches that layer's first stop so there is nothing to see
+     when it does. */
+  --bg: #D3E2DE;
   /* Cream, and the single most load-bearing value in the file. Nineteen
      rules draw a panel from this -- stat tiles, list rows, inputs, menus,
      dock pills, modals, the pieces of a section that the card rules never
@@ -1103,9 +1101,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  background: #F7F3EC;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1168,9 +1164,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  background: #F7F3EC;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
@@ -3024,6 +3018,33 @@ img {
   box-shadow: none;
 }
 
+/* ...except that "steps back" had become "disappears". On the teal ground an
+   empty People or Belongings card was a flat tint a hundredth of a ratio off
+   what was behind it, so the card people see MOST often -- the one before
+   they have enrolled anything -- was the one that looked broken.
+
+   Each empty card now wears its own capability's colour, the same five the
+   day's counts and the backdrop tiles use. They are tokens.css's --lc-cap-*-bg
+   taken down 6%: at the token value they measured 1.00-1.03 against this
+   ground, which is the blending complaint exactly; at 94% they clear 1.10 and
+   body ink on them is still better than 10:1.
+
+   Still dashed and still without a shadow. It is a card with nothing in it,
+   so it should not look raised -- but it should look deliberate. */
+.bento-card:has(.card-empty.is-item)  { background: #D5DDE7; border-color: #BCC9DC; }
+.bento-card:has(.card-empty.is-face)  { background: #E9DDC8; border-color: #D8C7A6; }
+.bento-card:has(.card-empty.is-talk)  { background: #E3D7E5; border-color: #CDBAD2; }
+.bento-card:has(.card-empty.is-place) { background: #E9D8D0; border-color: #D8BCAF; }
+.bento-card:has(.card-empty.is-dose)  { background: #D4E2DC; border-color: #B5CCC3; }
+
+/* The disc keeps the lighter token tint, so there is a step inside the card
+   as well as around it, and the icon stays at its full capability colour. */
+.card-empty.is-item  .card-empty-disc { background: var(--lc-cap-item-bg);  color: var(--lc-cap-item); }
+.card-empty.is-face  .card-empty-disc { background: var(--lc-cap-face-bg);  color: var(--lc-cap-face); }
+.card-empty.is-talk  .card-empty-disc { background: var(--lc-cap-talk-bg);  color: var(--lc-cap-talk); }
+.card-empty.is-place .card-empty-disc { background: var(--lc-cap-place-bg); color: var(--lc-cap-place); }
+.card-empty.is-dose  .card-empty-disc { background: var(--lc-cap-dose-bg);  color: var(--lc-cap-dose); }
+
 .bento-card:has(.card-empty):hover {
   box-shadow: none;
   transform: none;
@@ -3540,9 +3561,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  background: #F7F3EC;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
@@ -3820,18 +3839,18 @@ img {
        it is paper texture rather than a picture, and it reads as a faint
        warm grey on cream rather than as teal. */
     url('/ground-topo.svg') center / cover no-repeat,
-    /* Cream, flat. This is the ground people actually see on a signed-in
-       page: --bg sets the body, but this layer covers it, so every earlier
-       attempt to make the app cream by changing --bg alone changed nothing
-       here. What it replaced was three teal radial washes over a four-stop
-       pale-teal gradient (#DCEBE7 to #E2EFEB) -- that stack was the bluish
-       cast, and no token could reach it.
-
-       A raised surface only reads as raised against a ground darker than
-       it is, and with the containers in cream rather than white this layer
-       is the only thing left that can be darker. Oat against cream is
-       1.17. */
-    #EAE2D0;
+    radial-gradient(1000px 560px at 6% -8%,   rgba(13, 148, 136, .30), transparent 66%),
+    radial-gradient(860px 480px at 97% -2%,   rgba(45, 212, 191, .26), transparent 68%),
+    radial-gradient(1200px 720px at 50% 108%, rgba(13, 148, 136, .20), transparent 72%),
+    /* The teal ground, back after a detour through cream and oat. The stops
+       are the originals taken down 4% in value: the hue is unmoved (164-165,
+       where the originals ran 162-167) so it is the same colour, but at the
+       original lightness a CREAM card measured 1.00 against the third stop
+       -- identical, no edge at all. The containers used to be white, which
+       cleared 1.11 there; 4% is what it costs to give cream that same 1.10
+       and no more, because muted ink sitting directly on this ground is at
+       4.52 and the next step down fails AA. */
+    linear-gradient(168deg, #D3E2DE 0%, #DDE8E5 40%, #E3EBE9 74%, #D9E5E2 100%);
 }
 
 /* Layered elevation: a teal-tinted cast plus a 1px inner highlight along the
@@ -4813,9 +4832,7 @@ img {
      very slightly toward the bottom. Written once here and shared, because
      a section panel on Activity and a card on Today are the same object and
      were drawn two different ways -- one of them white. */
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+  background: #F7F3EC;
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px;

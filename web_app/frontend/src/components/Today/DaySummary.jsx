@@ -806,7 +806,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             days -- including everything just enrolled and never seen -- was
             reported as nothing being enrolled at all. */}
         {items.length === 0 && unseenItems.length === 0 ? (
-          <CardEmpty icon={Package} action="Enrol an item" to="/belongings">
+          <CardEmpty icon={Package} tone="item" action="Enrol an item" to="/belongings">
             Nothing enrolled yet. Once an item is enrolled, this shows where it
             was last seen.
           </CardEmpty>
@@ -849,7 +849,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
         </header>
 
         {peopleToday.length === 0 ? (
-          <CardEmpty icon={Users}>
+          <CardEmpty icon={Users} tone="face">
             Nobody has been recognised today.
           </CardEmpty>
         ) : (
@@ -875,7 +875,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
             the summariser writing them up on the cron; nothing read them back,
             so every one aged out unseen. This is that read path. */}
         {convos.length === 0 ? (
-          <CardEmpty icon={MessageSquare}>
+          <CardEmpty icon={MessageSquare} tone="talk">
             No conversation has been heard today. The microphone only runs when
             a face is in view.
           </CardEmpty>
@@ -899,7 +899,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
         </header>
 
         {!fix?.lat ? (
-          <CardEmpty icon={MapPin}>No location has been reported yet.</CardEmpty>
+          <CardEmpty icon={MapPin} tone="place">No location has been reported yet.</CardEmpty>
         ) : away === null ? (
           // No home address configured, so Home/Away cannot be claimed.
           <p className="bento-quiet">
@@ -936,7 +936,7 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
         </header>
 
         {!nextDose ? (
-          <CardEmpty icon={Pill}>Nothing else is due today.</CardEmpty>
+          <CardEmpty icon={Pill} tone="dose">Nothing else is due today.</CardEmpty>
         ) : (
           <p className="bento-dose">
             <span className="bento-dose-when">{formatClockTime(nextDose.scheduled_time)}</span>

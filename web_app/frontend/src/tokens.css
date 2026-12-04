@@ -31,10 +31,9 @@
   --lc-on-accent: #1C1A17;
 
   /* App surfaces, light */
-  /* Warm oat: the ground, here as in the app, one step under the cream the
-     containers wear. Nothing in the product is white, so the separation
-     comes from the ground being darker rather than the cards being lighter. */
-  --lc-bg: #EAE2D0;
+  /* The same ground the app uses, so the two halves of the site are one
+     system. Cream is the containers everywhere; this is what they sit on. */
+  --lc-bg: #D3E2DE;
   --lc-ground: #E2ECE7;      /* website ground: soft mint (text-2 on it 6.8:1) */
   --lc-band: #D3E4DB;        /* deeper mint for bands (text-2 on it 6.2:1) */
   --lc-surface: #F7F3EC;   /* cream, as everywhere else */

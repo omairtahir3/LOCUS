@@ -12,21 +12,6 @@
   overflow: hidden;
 }
 
-/* ── Colour ──────────────────────────────────────────────────────────────
-   Two very soft washes, so the oat ground is not one flat field down the
-   whole page. They are the product's own teal and the belongings blue at
-   single-digit alpha: enough that the page has somewhere to go, far too
-   little to read as a gradient or to lift the ground towards the cream of
-   the cards sitting on it. */
-.backdrop-wash {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(900px 520px at 4% -6%, rgba(13, 148, 136, .07), transparent 68%),
-    radial-gradient(760px 460px at 98% 8%, rgba(43, 92, 158, .05), transparent 70%),
-    radial-gradient(1100px 640px at 50% 106%, rgba(163, 67, 28, .04), transparent 72%);
-}
-
 /* ── Line work ───────────────────────────────────────────────────────────
    Dashed rings at the outer edges, mostly off-screen so only an arc shows.
    They turn once every eighty seconds, which is slow enough that nothing
