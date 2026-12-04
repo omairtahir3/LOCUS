@@ -29,20 +29,29 @@
   --info-light: #DBEAFE;
 
   /* Neutrals */
-  --bg: #F8FAFC;
-  /* Not #FFFFFF. Nineteen rules draw a panel from this -- stat tiles, list
-     rows, inputs, menus, dock pills, modals, the pieces of a section that
-     the card rules never reach -- and each one of them was a white hole
-     punched in a green page. Changing the token is the fix; patching the
-     nineteen call sites would have missed the twentieth.
+  /* The page ground, and the reason it is no longer a cool near-white: the
+     containers are cream now, and cream on #F8FAFC separated by a ratio of
+     1.03 -- a warm card on a cool card, the same lightness, which is the
+     "it merges with the background" complaint in numeric form. This is a
+     soft sage, 1.14 against the cream, so a card has an edge without a
+     border having to draw one. Deeper than this starts costing the text
+     that sits directly on the page: at #CFDFD6 muted ink drops to 4.4:1. */
+  --bg: #DCE8E1;
+  /* Cream, and the single most load-bearing value in the file. Nineteen
+     rules draw a panel from this -- stat tiles, list rows, inputs, menus,
+     dock pills, modals, the pieces of a section that the card rules never
+     reach. Changing the token is the fix; patching the nineteen call sites
+     would have missed the twentieth.
 
-     #F3FAF9 is the card body's own mid tone, so a panel and the card around
-     it are the same family. Ink on it is 16:1 and a focused input still
-     reads as focused. */
-  --surface: #F3FAF9;
-  --surface-hover: #F1F5F9;
-  --border: #E2E8F0;
-  --border-light: #F1F5F9;
+     Every container in the app is this one value, flat, so a panel inside
+     a card and the card around it are the same surface rather than two
+     tints that nearly agree. Ink on it is 13.6:1. */
+  --surface: #F7F3EC;
+  --surface-hover: #F1EADF;
+  /* Warm, to match. A slate border on a cream card is a grey line on a
+     yellow field and reads as dirt rather than as an edge. */
+  --border: #E0D8C9;
+  --border-light: #EDE6D9;
   /* Very dark teal ink rather than slate: it belongs to this palette and
      measures 15.9:1 on the page ground. */
   --text-primary: #0E2B29;      /* 15.9:1 */
@@ -303,10 +312,8 @@ img {
    the depth scale, so the dock belongs to this palette. */
 .dock {
   justify-self: center;
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
   box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 14px 32px -14px rgba(13, 80, 76, .22);
   padding: 6px;
@@ -315,7 +322,7 @@ img {
 
 .is-shrunk .dock {
   padding: 4px;
-  background: rgba(255, 255, 255, 0.92);
+  background: #F2EBE0;
 }
 
 .dock ul {
@@ -441,18 +448,16 @@ img {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #F7F3EC;
   box-shadow: var(--lift-1);
   color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.dock-icon-btn:hover { color: var(--text-primary); background: #fff; }
+.dock-icon-btn:hover { color: var(--text-primary); background: #F1EADF; }
 
 /* ── Alerts bell ─────────────────────────────────────────────────────────── */
 
@@ -581,11 +586,9 @@ img {
   gap: 8px;
   height: 40px;
   padding: 0 10px 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #F7F3EC;
   box-shadow: var(--lift-1);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -594,7 +597,7 @@ img {
   cursor: pointer;
 }
 
-.person-chip:hover { background: #fff; }
+.person-chip:hover { background: #F1EADF; }
 
 .person-chip-avatar {
   display: inline-flex;
@@ -1916,9 +1919,7 @@ img {
     top: 0;
     height: 56px;
     padding: 0 12px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: #F7F3EC;
     border-bottom: var(--rule);
   }
 
@@ -1952,10 +1953,8 @@ img {
     align-items: stretch;
     gap: 2px;
     padding: 6px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: #F7F3EC;
+    border: 1px solid #E0D8C9;
     border-radius: var(--radius-xl);
     box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 16px 36px -14px rgba(13, 80, 76, .26);
   }
@@ -3015,7 +3014,7 @@ img {
    is still there, still says what it is for, still offers its action. It just
    stops competing with the cards that have something to say. */
 .bento-card:has(.card-empty) {
-  background: rgba(255, 255, 255, .45);
+  background: #F1EADF;
   border-style: dashed;
   border-color: var(--border);
   box-shadow: none;
@@ -3081,7 +3080,7 @@ img {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #fff;
+  background: #F7F3EC;
   border: 2px solid rgba(13, 148, 136, .34);
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgba(13, 80, 76, .12);
@@ -3094,13 +3093,13 @@ img {
   min-width: 0;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, .72);
+  background: #F1EADF;
   border: 1px solid rgba(13, 80, 76, .07);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .day-line li:hover .day-line-card {
-  background: #fff;
+  background: #FDF9F2;
   border-color: rgba(13, 148, 136, .22);
 }
 
@@ -3142,11 +3141,11 @@ img {
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
-  background: #fff;
+  background: #F7F3EC;
 }
 
 .day-line.is-ghost .day-line-card {
-  background: rgba(255, 255, 255, .5);
+  background: #EFE7DA;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -3493,19 +3492,21 @@ img {
 
    --surface itself is left alone: it is also the ground of inputs, menus and
    the dock pills, where a tint would be wrong. */
-.bento-card {
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .42) 0%, rgba(153, 246, 228, 0) 150px),
-    linear-gradient(178deg, #FBFEFD 0%, #F3FAF9 42%, #EAF5F2 100%);
+/* Cream, flat. This was two stacked gradients with a mint wash over the
+   top, which is what made the cards read as several nearly-identical
+   tints instead of one surface -- and why the wide card kept looking like
+   a different colour from the rest however often it was "fixed": it was a
+   different colour, by its own second gradient.
+
+   One value for every card. The wide one still earns more presence, but
+   it takes it from the shadow rather than from a fill of its own, so it
+   can never drift away from the others again. */
+.bento-card,
+.bento-card.is-wide {
+  background: #F7F3EC;
 }
 
-/* The hero card earns a little more presence than the rest. */
-.bento-card.is-wide {
-  background:
-    linear-gradient(180deg, rgba(153, 246, 228, .55) 0%, rgba(153, 246, 228, 0) 190px),
-    linear-gradient(178deg, #FBFEFD 0%, #F2FAF8 42%, #E8F4F1 100%);
-  box-shadow: var(--lift-2);
-}
+.bento-card.is-wide { box-shadow: var(--lift-2); }
 
 /* Figures and chips shift value often enough that a hard swap reads as a
    glitch; the colour eases, the number does not move. */
@@ -3830,12 +3831,13 @@ img {
    top edge, which is what keeps a white card from dissolving into a light
    ground without resorting to a hard border. */
 .bento-card {
-  border: 1px solid rgba(13, 80, 76, .07);
+  border: 1px solid #E0D8C9;
   border-radius: 18px;
+  /* The inset white highlight is gone. It was a bevel, and on a flat cream
+     card it reads as a gradient the card does not have. */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .9),
-    0 1px 2px rgba(13, 80, 76, .05),
-    0 8px 20px -10px rgba(13, 80, 76, .16);
+    0 1px 2px rgba(60, 50, 35, .05),
+    0 8px 20px -10px rgba(60, 50, 35, .18);
   transition: box-shadow var(--transition-base), transform var(--transition-base),
               border-color var(--transition-base);
 }
@@ -3863,16 +3865,20 @@ img {
   .bento-card:has(.card-empty):hover { transform: none; }
 }
 
-/* The primary card is the only tinted surface, so it reads as the centre of
-   the page without being bigger than it already is. */
+/* The wide card is the centre of the page. It used to say so with a tint of
+   its own -- a mint gradient ending in #fff -- and this rule is the reason
+   it kept coming back a different colour from every other card no matter
+   how many times the earlier .bento-card rules were corrected: it is the
+   LAST of five .is-wide rules, equal specificity, so it won every time.
+
+   It is cream like the rest now. The emphasis comes from the shadow, which
+   cannot drift out of step with a palette the way a second fill can. */
 .bento-card.is-wide {
-  background:
-    linear-gradient(168deg, rgba(204, 251, 241, .55) 0%, rgba(236, 253, 250, .35) 34%, #fff 76%);
-  border-color: rgba(13, 148, 136, .18);
+  background: #F7F3EC;
+  border-color: #D9CFBC;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .95),
-    0 2px 5px rgba(13, 80, 76, .06),
-    0 18px 40px -14px rgba(13, 80, 76, .22);
+    0 2px 5px rgba(60, 50, 35, .06),
+    0 18px 40px -14px rgba(60, 50, 35, .26);
 }
 
 /* ── One header pattern everywhere ───────────────────────────────────────── */
@@ -4016,9 +4022,12 @@ img {
   gap: 7px;
   padding: 7px 13px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .78);
-  border: 1px solid rgba(13, 80, 76, .10);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(13,80,76,.05);
+  /* A shade DOWN from the cream card, not a translucent white up from it.
+     At .78 white these were the last near-white shapes left inside a card,
+     and on cream a white chip reads as a hole rather than as a chip. */
+  background: #F1EADF;
+  border: 1px solid #E0D8C9;
+  box-shadow: none;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-secondary);

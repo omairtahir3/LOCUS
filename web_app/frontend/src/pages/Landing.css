@@ -228,10 +228,10 @@
   width: clamp(176px, 40cqw, 272px);
   padding: 8px 12px 8px 8px;
   border-radius: var(--lc-radius-md);
-  background: rgb(255 255 255 / 0.88);
+  background: #F7F3EC;
   backdrop-filter: blur(12px) saturate(1.3);
   border: 1px solid rgb(28 26 23 / 0.09);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), var(--lc-shadow-3);
+  box-shadow: var(--lc-shadow-3);
   color: var(--lc-text);
   font-family: var(--lc-font-body);
   font-size: 14px;
@@ -386,8 +386,8 @@
   align-items: start;
   padding: clamp(24px, 4vw, 48px);
   border-radius: 32px;
-  background: rgb(255 255 255 / 0.72);
-  border: 1px solid rgb(28 26 23 / 0.07);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
   box-shadow: var(--lc-shadow-2);
 }
 .cap .cap-q {
@@ -421,7 +421,7 @@
 .mock {
   padding: var(--lc-space-5);
   border-radius: var(--lc-radius-lg);
-  background: #FFFFFF;
+  background: #F7F3EC;
   border: 1px solid var(--lc-border);
   box-shadow: var(--lc-shadow-3);
   color: var(--lc-text);
@@ -598,7 +598,7 @@
   right: 100%;
   padding: 4px 10px;
   border-radius: var(--lc-radius-pill);
-  background: #FFF;
+  background: #F7F3EC;
   box-shadow: var(--lc-shadow-2);
   color: var(--lc-text);
   font-size: 0.85rem;
@@ -692,8 +692,8 @@
   gap: var(--lc-space-5);
   padding: var(--lc-space-4);
   border-radius: var(--lc-radius-lg);
-  background: rgb(255 255 255 / 0.86);
-  border: 1px solid rgb(28 26 23 / 0.07);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
   box-shadow: var(--lc-shadow-2);
 }
 .day-card .hcard-thumb { width: 132px; height: 110px; border-radius: 14px; }
@@ -729,7 +729,7 @@
 .dev {
   position: absolute;
   overflow: hidden;
-  background: #FFF;
+  background: #F7F3EC;
   transform-style: preserve-3d;
   box-shadow:
     0 40px 80px -24px color-mix(in srgb, var(--lc-primary) 40%, transparent),
@@ -822,8 +822,8 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: var(--lc-radius-pill);
-  background: rgb(255 255 255 / 0.8);
-  border: 1px solid rgb(28 26 23 / 0.07);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
   color: var(--lc-text);
   font-weight: 600;
   white-space: nowrap;
@@ -923,21 +923,20 @@
   backdrop-filter: blur(18px) saturate(1.4);
 }
 .cap, .day-card {
-  background: rgb(255 255 255 / 0.66);
-  border: 1px solid rgb(255 255 255 / 0.75);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
     0 24px 48px -28px color-mix(in srgb, var(--lc-primary) 45%, transparent),
     var(--lc-shadow-1);
 }
-.mock { background: rgb(255 255 255 / 0.9); border-color: rgb(255 255 255 / 0.8); }
+.mock { background: #F7F3EC; border-color: #E0D8C9; }
 
 /* How it works and privacy items sit on small frosted panels. */
 .how-steps li, .privacy-list > div {
   padding: var(--lc-space-5);
   border-radius: var(--lc-radius-lg);
-  background: rgb(255 255 255 / 0.55);
-  border: 1px solid rgb(255 255 255 / 0.7);
+  background: #F7F3EC;
+  border: 1px solid #E0D8C9;
 }
 .how-steps li { padding-top: var(--lc-space-6); }
 .how-steps li::before { top: -16px; left: var(--lc-space-5); }
