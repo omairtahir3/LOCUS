@@ -29,17 +29,21 @@
   --info-light: #DBEAFE;
 
   /* Neutrals */
-  /* The page. Flat: the ground is the one surface everything else is
-     measured against, so it is the one that should hold still.
+  /* The page, as a layer rather than a colour: .app-shell::before paints
+     this and nothing else does. Separate from --bg because --bg is ALSO the
+     fill for recessed wells inside cards -- progress troughs, code blocks,
+     storage panels -- and those want a flat colour, not a viewport-sized
+     gradient. One token each, now that the two roles have different answers.
 
-     Deepened from #DDEFEA. At that value a card separated from the page by
-     1.10 and its border by 1.13, which is why the light theme read as flat
-     next to the dark one -- dark gets 1.22 and 1.32 from the same layout,
-     and the difference is entirely in those two numbers. This is 1.25 and
-     1.38, so light now has slightly MORE structure than dark.
+     The gradient and its dot grid are the supplied reference, sampled:
+     #A4E1D7 at the top running to #B7D3C1 at the bottom. A card separates
+     from it by 1.40 at the lightest stop and 1.53 at the darkest, which is
+     more structure than either theme had before. */
+  --page:
+    radial-gradient(rgba(22, 58, 56, .055) 1px, transparent 1.6px) 0 0 / 22px 22px,
+    linear-gradient(168deg, #A4E1D7 0%, #A9E0D4 34%, #B0DBCB 70%, #B7D3C1 100%);
 
-     This is as deep as the page goes: muted ink sitting directly on it
-     measures 4.76, and the next step takes it under the floor. */
+  /* The recessed fill inside a card. */
   --bg: #D1E6E0;
 
   /* Primary card. Every container starts here; the section tints below
@@ -56,7 +60,7 @@
   --border: #C3DCD5;
   --border-light: #D5E7E1;
 
-  --text-primary: #163A38;      /* 11.8:1 on a card, 9.5 on the page */
+  --text-primary: #163A38;      /* 11.8:1 on a card, 7.7 on the page */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
      page and 4.24 on a card -- under the 4.5 floor for body text, and the
      brief also asks for accessibility, so the floor wins and the colour
@@ -64,13 +68,12 @@
      only drop in value.
 
      They are checked against the DARKEST surface in the system, which is
-     the page itself -- not against a card, where everything passes easily
-     and a muted grey that fails on the page still looks fine in testing.
-
-     Both moved a step darker again when the page deepened: the ground went
-     down, so the ink on it has to follow or the floor is lost. */
-  --text-secondary: #425553;    /*  6.1:1 on the page, 7.6 on a card */
-  --text-muted: #506564;        /*  4.8:1 on the page, 5.9 on a card */
+     the page's DARKEST gradient stop -- not a card, where everything
+     passes easily and a muted grey that fails on the page still looks fine
+     in testing. Both moved darker twice: once when the page deepened, and
+     again when it became this gradient. */
+  --text-secondary: #3A4B49;    /*  5.7:1 on the darkest stop, 8.8 on a card */
+  --text-muted: #42544F;        /*  5.0:1 there, 7.7 on a card */
   --text-inverse: #FFFFFF;
 
   /* Semantic colours as TEXT. The bright values above are mark and fill
@@ -171,6 +174,10 @@
    12.5:1 on a card, secondary 7.8, muted 5.9, and the lightest action
    colour 9.6. Nothing here is under the floor. */
 html[data-theme="dark"] {
+  /* Flat. The light ground is a gradient because it was given as one; dark
+     stays one value, since a gradient this close to black either does not
+     show or bands. */
+  --page: #0B1E1D;
   --bg: #0B1E1D;
   --surface: #12302D;
   --surface-2: #0E2724;
@@ -206,7 +213,6 @@ html[data-theme="dark"] {
 
   color-scheme: dark;
 }
-
 
 /* The empty-state discs read from the capability tints in tokens.css. Those
    are light by design; on a dark card they are the hole the rule above
@@ -4045,17 +4051,380 @@ img {
 }
 
 .app-shell::before {
-  /* var(--bg), NOT a literal. This layer covers the body, so it is what
-     anyone actually sees -- and for three passes it held a hard-coded
-     colour while --bg was being tuned, which meant every change to that
-     token moved the cards and left the ground exactly where it was. The
-     light theme reading as flat was mostly this: the cards got lighter and
-     the page under them never moved.
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* No background here, deliberately. "Item 2: depth and colour" further down
+     declares .app-shell::before a SECOND time, and that one wins on source
+     order -- so a background written here is dead and silently does nothing.
+     This rule owns only the geometry that parks the layer behind the page;
+     the ground itself is in that later rule. */
+}
 
-     Reading the token also makes the dark override below unnecessary, so
-     there is now one place the ground is decided instead of two that can
-     disagree. */
+/* Cards arrive once, on mount, in reading order. The global reduced-motion
+   rule collapses the duration, which leaves them simply present. */
+@keyframes bento-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.bento > * {
+  animation: bento-rise 420ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.bento > *:nth-child(1) { animation-delay: 0ms; }
+.bento > *:nth-child(2) { animation-delay: 45ms; }
+.bento > *:nth-child(3) { animation-delay: 90ms; }
+.bento > *:nth-child(4) { animation-delay: 135ms; }
+.bento > *:nth-child(5) { animation-delay: 180ms; }
+.bento > *:nth-child(6) { animation-delay: 215ms; }
+.bento > *:nth-child(7) { animation-delay: 250ms; }
+.bento > *:nth-child(8) { animation-delay: 280ms; }
+.bento > *:nth-child(9) { animation-delay: 305ms; }
+.bento > *:nth-child(n + 10) { animation-delay: 330ms; }
+
+/* ── The cards stop being pure white ─────────────────────────────────────
+   --surface is var(--surface) and the cards cover most of the page, so however much
+   colour went into the ground the dashboard still read as white rectangles.
+
+   Two layers. A mint band down from the top edge, which puts the colour where
+   the title and its chip are and ties the card to the palette; and a very
+   slight tint over the whole surface so the large empty middles are not dead
+   white. The TOP stays near-white on purpose -- that is the edge that has to
+   separate from the ground, and tinting a card as far as its ground is how a
+   raised surface stops reading as raised.
+
+   --surface itself is left alone: it is also the ground of inputs, menus and
+   the dock pills, where a tint would be wrong. */
+/* Cream, flat. This was two stacked gradients with a mint wash over the
+   top, which is what made the cards read as several nearly-identical
+   tints instead of one surface -- and why the wide card kept looking like
+   a different colour from the rest however often it was "fixed": it was a
+   different colour, by its own second gradient.
+
+   One value for every card. The wide one still earns more presence, but
+   it takes it from the shadow rather than from a fill of its own, so it
+   can never drift away from the others again. */
+.bento-card,
+.bento-card.is-wide {
+  background: var(--surface);
+}
+
+/* Every card is the primary surface -- the same value the Routine page
+   shows behind Findings. A tint per section lived here for one pass, a
+   different hue for Today, Routine, Belongings, People, Conversations,
+   Medication and Location, and the grid came out looking like seven
+   unrelated components sharing a page rather than one dashboard. What the
+   cards have in common matters more than which section they are, and the
+   heading and its chip already say which is which without colouring the
+   whole surface. */
+
+.bento-card.is-wide { box-shadow: var(--lift-2); }
+
+/* Figures and chips shift value often enough that a hard swap reads as a
+   glitch; the colour eases, the number does not move. */
+.bento-value,
+.bento-chip,
+.dose-chip {
+  transition: color var(--transition-base), background var(--transition-base);
+}
+
+/* The one destructive control in the medication list. Quiet until hovered:
+   it sits in every row and must not compete with the data. */
+.med-delete { color: var(--text-muted); }
+.med-delete:hover { color: var(--danger-text); background: var(--danger-light); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Memory search
+
+   The page was one unlabelled box that quietly did two different things:
+   typing filtered the list by title, Enter sent the words to the agent. So a
+   person typed a question, watched the list filter itself to nothing, and
+   concluded the search did not work. Both actions are now named.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mem-search {
+  /* The same surface the bento cards wear, written once and shared: a
+     section panel on Activity or Routine and a card on Today are the same
+     object, and they used to be drawn two different ways. The mint band
+     this comment used to describe is three passes gone. */
+  background: var(--surface);
+  border: 1px solid rgba(13, 80, 76, .09);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--lift-1);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+
+.mem-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: var(--bg);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.mem-field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.mem-field > svg { flex-shrink: 0; color: var(--text-muted); }
+
+.mem-field input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+
+.mem-field .btn { flex-shrink: 0; }
+
+.mem-mic {
+  width: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Recording is a state worth being unmistakable about. */
+.mem-mic.is-listening {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--text-inverse);
+}
+
+.mem-hint {
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.mem-hint strong { color: var(--text-primary); }
+
+.mem-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.mem-examples button {
+  padding: 6px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-full);
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mem-examples button:hover {
+  border-style: solid;
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  background: var(--primary-light);
+}
+
+.mem-asking { margin-top: 12px; font-size: var(--text-base); color: var(--text-secondary); }
+
+/* ── The agent's answer ──────────────────────────────────────────────────── */
+
+.mem-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--primary-light);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(204, 251, 241, .26), rgba(204, 251, 241, .08));
+}
+
+.mem-answer img {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  cursor: zoom-in;
+}
+
+.mem-answer-text { flex: 1; min-width: 0; }
+
+.mem-answer-line {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.mem-answer-note { margin-top: 4px; font-size: var(--text-xs); color: var(--text-secondary); }
+
+.mem-answer-close { flex-shrink: 0; width: 28px; padding: 0; }
+
+/* ── Kind filters ───────────────────────────────────────────────────────── */
+
+/* One active style, not a different hue per filter. The old chips painted
+   white on --success (2.42:1) and on --warning (2.05:1), so the label of the
+   selected filter was the least readable text on the page. These also carry
+   aria-pressed, so the selection is not conveyed by colour alone. */
+.mem-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+
+.mem-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mem-filters button:hover { border-color: var(--text-muted); color: var(--text-primary); }
+
+.mem-filters button.is-active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.mem-filter-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.mem-filters button.is-active .mem-filter-count { color: var(--primary-dark); }
+
+@media (max-width: 640px) {
+  .mem-search { padding: 14px; }
+
+  /* The Ask button and the mic would squeeze the field below usable width, so
+     they wrap underneath it and keep full-size touch targets. */
+  .mem-field { flex-wrap: wrap; padding: 10px 12px; }
+  .mem-field input { flex-basis: 100%; order: -1; }
+  .mem-field > svg { display: none; }
+  .mem-field .btn { flex: 1; min-height: 42px; }
+  .mem-mic { flex: 0 0 48px; }
+
+  .mem-answer { flex-wrap: wrap; }
+  .mem-answer img { width: 100%; height: 160px; }
+}
+
+/* ── Recent frames: filters ─────────────────────────────────────────────── */
+
+/* Four buttons on one unwrapping row ran off the side of a phone, and the
+   page also wrapped itself in its own 20px padding inside .page-container's
+   32px -- 52px of gutter on a 390px screen. */
+.kf-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  /* Each filter takes a full row rather than shrinking to an unreadable
+     stub, and keeps a 44px target. The counts are the point of these
+     labels, so they must not be what gets truncated. */
+  .kf-filters { width: 100%; }
+
+  .kf-filters .btn {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
+
+/* ── A person as a page title ───────────────────────────────────────────── */
+
+.person-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.person-title .avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-inverse);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .person-title { gap: 10px; }
+  .person-title .avatar { width: 38px; height: 38px; font-size: 1rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Item 2: depth and colour
+
+   The page was white cards on #F8FAFC with a wash so faint it may as well not
+   have been there: two radial tints at 5.5-8.5% alpha, over a background only
+   3% off white. Measured against the card surface the whole page spanned about
+   two percent of lightness, so nothing read as sitting on anything.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The ground. THIS is the rule that renders -- the earlier .app-shell::before
+   sets only geometry.
+
+   It was still reading as plain grey: measured off a screenshot, the page
+   ground sat 13 points of 8-bit value from white, and the white cards on it
+   spanned about two percent of lightness. So the base gradient is deepened
+   and carried the full height, and the corner washes roughly doubled. The
+   cards are unchanged and now have something to sit ON, which is the whole
+   point -- the ground is what makes a white card read as raised.
+
+   The second wash used to be indigo (99,102,241). That was the last indigo
+   in the dashboard: the palette is teal, and an indigo cast on the ground
+   fought the teal on every card and on the day header. */
+.app-shell::before {
+  /* var(--page), NOT a literal. This layer covers the body, so it is what
+     anyone actually sees -- and it held a hard-coded colour while --bg was
+     being tuned, which meant every change to that token moved the cards and
+     left the ground where it was. */
+  background: var(--page);
 }
 
 /* Layered elevation: a teal-tinted cast plus a 1px inner highlight along the
