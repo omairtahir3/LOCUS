@@ -29,15 +29,16 @@
   --info-light: #DBEAFE;
 
   /* Neutrals */
-  /* The page ground, and the reason it is no longer a cool near-white: the
-     containers are cream now, and cream on #F8FAFC separated by a ratio of
-     1.03 -- a warm card on a cool card, the same lightness, which is the
-     "it merges with the background" complaint in numeric form. This is a
-     soft sage, 1.14 against the cream, so a card has an edge without a
-     border having to draw one. Deeper than this starts costing the text
-     that sits directly on the page: at #CFDFD6 muted ink drops to 4.4:1. */
-  --bg: #DCE8E1;
-  /* Cream, and the single most load-bearing value in the file. Nineteen
+  /* Cream, and this is the OUTSIDE of the product: the page the containers
+     sit on. It replaces #F8FAFC, a cool bluish near-white that belonged to
+     no part of this palette.
+
+     Cream outside and light inside, not the other way round -- an earlier
+     pass had them swapped, which put the warm colour on the cards and left
+     the page to carry the contrast. White on this separates by 1.11, and
+     every ink reads better on white than it did on the tint. */
+  --bg: #F7F3EC;
+  /* White, and the single most load-bearing value in the file. Nineteen
      rules draw a panel from this -- stat tiles, list rows, inputs, menus,
      dock pills, modals, the pieces of a section that the card rules never
      reach. Changing the token is the fix; patching the nineteen call sites
@@ -45,9 +46,10 @@
 
      Every container in the app is this one value, flat, so a panel inside
      a card and the card around it are the same surface rather than two
-     tints that nearly agree. Ink on it is 13.6:1. */
-  --surface: #F7F3EC;
-  --surface-hover: #F1EADF;
+     tints that nearly agree. Ink on it is 15:1, and the hover steps to the
+     page's own cream rather than inventing a third value. */
+  --surface: #FFFFFF;
+  --surface-hover: #F7F3EC;
   /* Warm, to match. A slate border on a cream card is a grey line on a
      yellow field and reads as dirt rather than as an edge. */
   --border: #E0D8C9;
@@ -120,7 +122,7 @@
   --radius-full: 9999px;
 
   --rule: 1px solid var(--border);
-  --rule-strong: 1px solid #CBD5E1;
+  --rule-strong: 1px solid #D9CFBC;   /* warm, like --border */
 
   /* Depth, tuned rather than the stock rgba(0,0,0,.1) under everything.
      Teal-tinted shadow so it belongs to this palette instead of greying the
@@ -312,7 +314,7 @@ img {
    the depth scale, so the dock belongs to this palette. */
 .dock {
   justify-self: center;
-  background: #F7F3EC;
+  background: #FFFFFF;
   border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
   box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 14px 32px -14px rgba(13, 80, 76, .22);
@@ -322,7 +324,7 @@ img {
 
 .is-shrunk .dock {
   padding: 4px;
-  background: #F2EBE0;
+  background: #F7F3EC;
 }
 
 .dock ul {
@@ -450,14 +452,14 @@ img {
   height: 40px;
   border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
-  background: #F7F3EC;
+  background: #FFFFFF;
   box-shadow: var(--lift-1);
   color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.dock-icon-btn:hover { color: var(--text-primary); background: #F1EADF; }
+.dock-icon-btn:hover { color: var(--text-primary); background: #F7F3EC; }
 
 /* ── Alerts bell ─────────────────────────────────────────────────────────── */
 
@@ -588,7 +590,7 @@ img {
   padding: 0 10px 0 4px;
   border: 1px solid #E0D8C9;
   border-radius: var(--radius-full);
-  background: #F7F3EC;
+  background: #FFFFFF;
   box-shadow: var(--lift-1);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -597,7 +599,7 @@ img {
   cursor: pointer;
 }
 
-.person-chip:hover { background: #F1EADF; }
+.person-chip:hover { background: #F7F3EC; }
 
 .person-chip-avatar {
   display: inline-flex;
@@ -1919,7 +1921,7 @@ img {
     top: 0;
     height: 56px;
     padding: 0 12px;
-    background: #F7F3EC;
+    background: #FFFFFF;
     border-bottom: var(--rule);
   }
 
@@ -1953,7 +1955,7 @@ img {
     align-items: stretch;
     gap: 2px;
     padding: 6px;
-    background: #F7F3EC;
+    background: #FFFFFF;
     border: 1px solid #E0D8C9;
     border-radius: var(--radius-xl);
     box-shadow: 0 2px 6px rgba(13, 80, 76, .07), 0 16px 36px -14px rgba(13, 80, 76, .26);
@@ -3014,7 +3016,7 @@ img {
    is still there, still says what it is for, still offers its action. It just
    stops competing with the cards that have something to say. */
 .bento-card:has(.card-empty) {
-  background: #F1EADF;
+  background: #F7F3EC;
   border-style: dashed;
   border-color: var(--border);
   box-shadow: none;
@@ -3080,7 +3082,7 @@ img {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #F7F3EC;
+  background: #FFFFFF;
   border: 2px solid rgba(13, 148, 136, .34);
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgba(13, 80, 76, .12);
@@ -3093,13 +3095,13 @@ img {
   min-width: 0;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  background: #F1EADF;
+  background: #F7F3EC;
   border: 1px solid rgba(13, 80, 76, .07);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .day-line li:hover .day-line-card {
-  background: #FDF9F2;
+  background: #F7F3EC;
   border-color: rgba(13, 148, 136, .22);
 }
 
@@ -3141,11 +3143,11 @@ img {
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
-  background: #F7F3EC;
+  background: #FFFFFF;
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #EFE7DA;
+  background: #F7F3EC;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -3503,7 +3505,7 @@ img {
    can never drift away from the others again. */
 .bento-card,
 .bento-card.is-wide {
-  background: #F7F3EC;
+  background: #FFFFFF;
 }
 
 .bento-card.is-wide { box-shadow: var(--lift-2); }
@@ -3874,7 +3876,7 @@ img {
    It is cream like the rest now. The emphasis comes from the shadow, which
    cannot drift out of step with a palette the way a second fill can. */
 .bento-card.is-wide {
-  background: #F7F3EC;
+  background: #FFFFFF;
   border-color: #D9CFBC;
   box-shadow:
     0 2px 5px rgba(60, 50, 35, .06),
@@ -4025,7 +4027,7 @@ img {
   /* A shade DOWN from the cream card, not a translucent white up from it.
      At .78 white these were the last near-white shapes left inside a card,
      and on cream a white chip reads as a hole rather than as a chip. */
-  background: #F1EADF;
+  background: #F7F3EC;
   border: 1px solid #E0D8C9;
   box-shadow: none;
   font-size: var(--text-sm);

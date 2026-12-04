@@ -69,7 +69,7 @@
   padding: 14px 16px 14px 48px;
   border-radius: 16px;
   border: 1.5px solid var(--lc-border);
-  background: #FFFDF9;
+  background: #F7F3EC;
   color: var(--lc-text);
   font: inherit;
   font-size: 1.07rem;
@@ -158,7 +158,7 @@
   padding: 16px;
   border-radius: 18px;
   border: 2px solid var(--lc-border);
-  background: #FFFDF9;
+  background: #F7F3EC;
   color: var(--lc-text);
   font: inherit;
   text-align: left;
@@ -191,7 +191,7 @@
   max-width: 440px;
   padding: clamp(24px, 5vw, 36px);
   border-radius: 24px;
-  background: #F7F3EC;
+  background: #FFFFFF;
   box-shadow: var(--lc-shadow-3);
   color: var(--lc-text);
   font-family: var(--lc-font-body);
