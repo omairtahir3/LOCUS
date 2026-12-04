@@ -1089,12 +1089,11 @@ img {
 /* ── Cards ──────────────────────────────────────────────────────────────── */
 
 .card {
-  /* The same surface the bento cards on Today wear: a mint band down from
-     the top edge, where a heading and its chip sit, over a body that cools
-     very slightly toward the bottom. Written once here and shared, because
-     a section panel on Activity and a card on Today are the same object and
-     were drawn two different ways -- one of them white. */
-  background: #F1F7F3;
+  /* The same surface the bento cards wear, written once and shared: a
+     section panel on Activity or Routine and a card on Today are the same
+     object, and they used to be drawn two different ways. The mint band
+     this comment used to describe is three passes gone. */
+  background: var(--surface);
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1152,12 +1151,11 @@ img {
 }
 
 .stat-card {
-  /* The same surface the bento cards on Today wear: a mint band down from
-     the top edge, where a heading and its chip sit, over a body that cools
-     very slightly toward the bottom. Written once here and shared, because
-     a section panel on Activity and a card on Today are the same object and
-     were drawn two different ways -- one of them white. */
-  background: #F1F7F3;
+  /* The same surface the bento cards wear, written once and shared: a
+     section panel on Activity or Routine and a card on Today are the same
+     object, and they used to be drawn two different ways. The mint band
+     this comment used to describe is three passes gone. */
+  background: var(--surface);
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px 24px;
@@ -3701,32 +3699,14 @@ img {
   background: var(--surface);
 }
 
-/* ── A tint per section ──────────────────────────────────────────────────
-   Every card being the same value made the grid read as one object cut into
-   rectangles. These move each card a few points off the primary surface --
-   far enough to tell them apart at a glance, not far enough to look like
-   seven different components.
-
-   The variation is in CHROMA, not in value: no two cards differ by more
-   than 1.09 in lightness, so the grid still reads as one weight, but each
-   card is far enough along its own hue to be told apart. The first pass at
-   these varied by value instead and was invisible -- eight tints a
-   hundredth of a ratio apart, which is the same mistake the empty cards
-   made against the ground.
-
-   Every one of them carries body ink at better than 9.7:1, secondary at
-   5.7 and muted at 4.6, all above the floor. */
-.bento-card.is-today       { background: #E6F7EE; }   /* very light mint */
-.bento-card.is-routine     { background: #DEF2F0; }   /* pale teal */
-.bento-card.is-belongings  { background: #E0F6E8; }   /* soft mint */
-.bento-card.is-people      { background: #E1ECFA; }   /* pale blue */
-.bento-card.is-talk        { background: #EDE6FA; }   /* lavender */
-.bento-card.is-dose        { background: #E6F7DE; }   /* pale green */
-.bento-card.is-loc         { background: #DEF2F0; }   /* pale teal, as Routine */
-
-/* The alert card keeps amber, as it always has: it is the one card that is
-   not a category but a state. */
-.bento-card.is-alert       { background: #FAEFD2; border-color: #EBDDB4; }
+/* Every card is the primary surface -- the same value the Routine page
+   shows behind Findings. A tint per section lived here for one pass, a
+   different hue for Today, Routine, Belongings, People, Conversations,
+   Medication and Location, and the grid came out looking like seven
+   unrelated components sharing a page rather than one dashboard. What the
+   cards have in common matters more than which section they are, and the
+   heading and its chip already say which is which without colouring the
+   whole surface. */
 
 .bento-card.is-wide { box-shadow: var(--lift-2); }
 
@@ -3753,12 +3733,11 @@ img {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .mem-search {
-  /* The same surface the bento cards on Today wear: a mint band down from
-     the top edge, where a heading and its chip sit, over a body that cools
-     very slightly toward the bottom. Written once here and shared, because
-     a section panel on Activity and a card on Today are the same object and
-     were drawn two different ways -- one of them white. */
-  background: #F1F7F3;
+  /* The same surface the bento cards wear, written once and shared: a
+     section panel on Activity or Routine and a card on Today are the same
+     object, and they used to be drawn two different ways. The mint band
+     this comment used to describe is three passes gone. */
+  background: var(--surface);
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   box-shadow: var(--lift-1);
@@ -5011,12 +4990,11 @@ img {
 }
 
 .member-card {
-  /* The same surface the bento cards on Today wear: a mint band down from
-     the top edge, where a heading and its chip sit, over a body that cools
-     very slightly toward the bottom. Written once here and shared, because
-     a section panel on Activity and a card on Today are the same object and
-     were drawn two different ways -- one of them white. */
-  background: #F1F7F3;
+  /* The same surface the bento cards wear, written once and shared: a
+     section panel on Activity or Routine and a card on Today are the same
+     object, and they used to be drawn two different ways. The mint band
+     this comment used to describe is three passes gone. */
+  background: var(--surface);
   border: 1px solid rgba(13, 80, 76, .09);
   border-radius: var(--radius-lg);
   padding: 20px;
