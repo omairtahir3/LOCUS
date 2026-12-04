@@ -2444,18 +2444,24 @@ img {
   overflow: hidden;
   padding: 26px 30px 24px;
   border-radius: var(--radius-xl);
-  color: var(--text);
-  /* A light GREEN, not a tint of one. The pass before this landed at
-     #E9F6EE-to-#C6E5D4, which is a white panel with an opinion; this is a
-     colour you would name green without being prompted, and ink on its
-     darkest stop is still about 9:1 -- nowhere near the floor. The panel was
-     never limited by contrast, only by how cautious I kept being with it. */
+  /* Was var(--text), which is not a token this project defines -- the
+     declaration was invalid at computed-value time, so the panel inherited
+     body ink and the three lines below it all came out the same weight of
+     the same colour. That is a large part of what "vague" was. The ink is
+     the panel's own family run almost black: 10.9:1 on the darkest stop. */
+  color: #1E2B0A;
+  /* LIME. The pass before this was spring green (#B6F5D5 to #63DFA0), which
+     is the same family as the teal the rest of the product uses and so read
+     as more of the same; lime is a yellow-green and shares nothing with it,
+     which is what makes this panel the one thing on the page you cannot
+     mistake for a card. Ink on the darkest stop (#BFEB63) is about 8.9:1,
+     so the whole range is well clear of the floor. */
   background:
-    radial-gradient(78% 120% at 92% -12%, rgba(167, 255, 214, .60) 0%, rgba(167, 255, 214, 0) 60%),
-    radial-gradient(68% 110% at 2% 108%, rgba(0, 170, 100, .34) 0%, rgba(0, 170, 100, 0) 62%),
-    linear-gradient(158deg, #B6F5D5 0%, #8BEBBB 52%, #63DFA0 100%);
+    radial-gradient(78% 120% at 92% -12%, rgba(236, 252, 180, .70) 0%, rgba(236, 252, 180, 0) 60%),
+    radial-gradient(68% 110% at 2% 108%, rgba(101, 163, 13, .30) 0%, rgba(101, 163, 13, 0) 62%),
+    linear-gradient(158deg, #E9FBC2 0%, #D6F58F 52%, #BFEB63 100%);
   box-shadow: 0 1px 2px rgba(28, 26, 23, .05),
-              0 12px 28px -14px rgba(4, 78, 59, .45);
+              0 12px 28px -14px rgba(63, 98, 18, .45);
 }
 
 @media (min-width: 980px) {
@@ -2482,7 +2488,7 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(4, 120, 87, .22),
+  box-shadow: inset 0 0 0 1px rgba(77, 124, 15, .26),
               inset 0 1px 0 rgba(255, 255, 255, .55);
   pointer-events: none;
 }
@@ -2521,31 +2527,37 @@ img {
 
 
 /* The date is the quietest thing on the panel and the status line the
-   second loudest, so they are separated by weight and colour rather than by
-   size alone. Both clear 6.8:1 on this ground (see tokens.css). */
-.bento-head.is-hero .bento-date { color: var(--text-2); text-transform: none; letter-spacing: .01em; }
+   second loudest, so they are separated by colour rather than by size alone.
+   Both named outright: --text-2 is not a token either, and while it was
+   undefined these two inherited the greeting's ink and the hierarchy the
+   rule describes did not exist. Measured against the gradient's darkest
+   stop, the worst case: the date 5.5:1, the sentence 7.0:1. */
+.bento-head.is-hero .bento-date { color: #4A5A26; text-transform: none; letter-spacing: .01em; }
 
-.bento-head.is-hero .bento-status { color: var(--text-2); font-size: var(--text-base); margin-top: 5px; }
+.bento-head.is-hero .bento-status { color: #3A4A18; font-size: var(--text-base); margin-top: 5px; }
 
 .bento-head.is-hero .bento-greeting {
-  color: var(--text);
+  color: #1E2B0A;
   font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.35rem);
   letter-spacing: -0.025em;
   line-height: 1.12;
   text-wrap: balance;
 }
 
-/* One of the two saturated things on the panel. It was a glass well, which
-   is what you reach for when the disc and its background are the same
-   colour; on mint it can simply be teal, and being the only solid fill
-   above the fold is what makes a name findable at a glance. */
+/* The one solid fill above the fold, which is what makes a name findable at
+   a glance. Olive rather than teal: a teal disc on lime is two unrelated
+   hues touching, where olive is the same yellow-green run dark. */
 .bento-head.is-hero .bento-avatar {
   width: 60px;
   height: 60px;
-  background: linear-gradient(145deg, #0E7A5A 0%, #066B4C 55%, #044E3B 100%);
+  background: linear-gradient(145deg, #4D7C0F 0%, #3F6212 55%, #2F4A0C 100%);
   box-shadow: 0 0 0 4px rgba(255, 253, 249, .85),
-              0 8px 18px -8px rgba(4, 78, 59, .55);
+              0 8px 18px -8px rgba(47, 74, 12, .55);
   color: #FFFFFF;
+  /* The shared rule sizes its glyph for a 54px disc; at 60px the initial
+     floated in the middle of it looking like a typo rather than a monogram. */
+  font-size: 1.6rem;
+  letter-spacing: 0;
 }
 
 /* The greeting is set large, so 2px under it crowds the sentence that
@@ -2569,31 +2581,61 @@ img {
    gradient leaves its own text near the contrast floor at the lightest stop;
    a darker well under light text clears it at every stop. State is carried
    by the icon and the words, with the tint only reinforcing them. */
-.bento-head.is-hero .pill {
-  background: rgba(255, 255, 255, .90);
-  border-color: rgba(4, 120, 87, .22);
-  box-shadow: 0 1px 2px rgba(28, 26, 23, .06);
-  color: var(--text-2);
+/* ── Under the greeting ──────────────────────────────────────────────────
+   There were three rows below the name and all three were chips: the status
+   line, the camera/room/alert facts, and the day's counts. Same pill shape,
+   same size, same weight, three deep. Nothing told you which to read first,
+   and a panel where everything is emphasised equally is a panel where
+   nothing is -- which is what "vague" kept meaning.
+
+   Three textures now, in the order they should be read:
+     the sentence   -- what you need to know, in words
+     a meta line    -- the facts behind it, quiet, no bubbles
+     the figures    -- the day in numbers, the heaviest thing here
+
+   The facts lose their chips entirely. They were never interactive, and a
+   bubble around a fact says "button" to a hand that is looking for one. */
+.bento-head.is-hero .pill-row {
+  gap: 0;
+  row-gap: 6px;
+  align-items: center;
 }
 
-.bento-head.is-hero .pill svg { color: var(--text-muted); }
-.bento-head.is-hero .pill-sub { border-left-color: rgba(4, 120, 87, .20);
-                                 color: var(--text-muted); }
+.bento-head.is-hero .pill {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 6px;
+  color: #46551F;
+  font-size: var(--text-sm);
+}
 
-.bento-head.is-hero .pill.is-on     { background: rgba(224, 243, 233, .95);
-                                       border-color: rgba(4, 120, 87, .32);
-                                       color: #06603F; }
-.bento-head.is-hero .pill.is-on svg { color: #047857; }
+/* A dot between facts rather than a border around each. */
+.bento-head.is-hero .pill:not(:last-child)::after {
+  content: '';
+  width: 3px;
+  height: 3px;
+  /* The pill's own 6px gap already sits to the dot's left, so the left
+     margin is the remainder and not the whole gutter. */
+  margin: 0 12px 0 6px;
+  border-radius: 50%;
+  background: rgba(47, 74, 12, .38);
+}
 
-.bento-head.is-hero .pill.is-off     { color: var(--text-muted); }
-.bento-head.is-hero .pill.is-off svg { color: var(--text-muted); }
-
+.bento-head.is-hero .pill svg     { color: rgba(47, 74, 12, .62); }
+.bento-head.is-hero .pill-sub     { border-left: 0; margin-left: 5px; padding-left: 0;
+                                     color: rgba(47, 74, 12, .62); }
+.bento-head.is-hero .pill.is-on     { color: #3F6212; font-weight: 600; }
+.bento-head.is-hero .pill.is-on svg { color: #4D7C0F; }
+.bento-head.is-hero .pill.is-off,
+.bento-head.is-hero .pill.is-off svg { color: rgba(47, 74, 12, .55); }
+/* The one fact worth acting on keeps a mark, because losing the bubbles
+   would otherwise flatten it into the rest of the line. */
 .bento-head.is-hero .pill.is-away,
-.bento-head.is-hero .pill.is-alert   { background: rgba(254, 243, 199, .92);
-                                        border-color: rgba(233, 162, 59, .45);
-                                        color: #8A5508; }
+.bento-head.is-hero .pill.is-alert   { color: #8A3A08; font-weight: 600; }
 .bento-head.is-hero .pill.is-away svg,
-.bento-head.is-hero .pill.is-alert svg { color: #B5720C; }
+.bento-head.is-hero .pill.is-alert svg { color: #B5450C; }
 
 /* ── The day as a line ───────────────────────────────────────────────────
    Midnight to midnight across the panel, filled to the current minute, a
@@ -2711,25 +2753,25 @@ img {
 
 .dial-track {
   fill: none;
-  stroke: rgba(4, 78, 59, .20);
+  stroke: rgba(47, 74, 12, .22);
   stroke-width: 7;
 }
 
 .dial-elapsed {
   fill: none;
-  stroke: #04624A;
+  stroke: #4D7C0F;
   stroke-width: 7;
   stroke-linecap: round;
   opacity: .80;
 }
 
 /* Quarters of the day, so the face is readable without numerals. */
-.dial-hour { stroke: rgba(4, 78, 59, .42); stroke-width: 2; stroke-linecap: round; }
+.dial-hour { stroke: rgba(47, 74, 12, .45); stroke-width: 2; stroke-linecap: round; }
 
-/* One per event. Teal, with an alert in red -- the same two colours the
-   counts underneath use, so the face and its legend agree. */
+/* One per event. Dark olive, with an alert in red -- the same two colours
+   the counts underneath use, so the face and its legend agree. */
 .dial-tick {
-  stroke: #04493A;
+  stroke: #2F4A0C;
   stroke-width: 2.8;
   stroke-linecap: round;
 }
@@ -2752,14 +2794,14 @@ img {
   display: block;
   font-size: 1.85rem;
   font-weight: 700;
-  color: #053D2E;
+  color: #2F4A0C;
   font-variant-numeric: tabular-nums;
 }
 
 .day-dial-label {
   display: block;
   font-size: var(--text-xs);
-  color: #2C4C3E;
+  color: #46551F;
 }
 
 @media (max-width: 979px) {
@@ -2782,59 +2824,67 @@ img {
 .day-tally {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   margin: 18px 0 0;
-  padding: 0;
+  padding: 16px 0 0;
   list-style: none;
+  border-top: 1px solid rgba(47, 74, 12, .20);
 }
 
-/* On green the five pastel chips these used to wear were unreadable, so
-   they are one translucent well with light ink; the icon and the word still
-   tell them apart. The alert keeps amber, as the pills do. */
-
+/* Icon on the left, the number and its word stacked to the right of it, and
+   a hairline between each -- the shape a figure takes, rather than another
+   pill. Divided rather than boxed: six boxes in a row is a toolbar. */
 .day-tally-item {
-  --tally-ink: #0B5F58;
-  --tally-bg: rgba(255, 255, 255, .88);
-  --tally-edge: rgba(4, 120, 87, .26);
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  gap: 7px;
-  padding: 6px 13px 6px 7px;
-  border-radius: var(--radius-full);
-  background: var(--tally-bg);
-  box-shadow: inset 0 0 0 1px var(--tally-edge);
-  font-size: var(--text-sm);
-  color: var(--tally-ink);
+  column-gap: 9px;
+  padding-right: 22px;
+  margin-right: 22px;
+  border-right: 1px solid rgba(47, 74, 12, .16);
 }
 
-/* The icon sits in its own lighter well, so the glyph reads at 15px against
-   a tint rather than competing with the number beside it. */
+.day-tally-item:last-child { padding-right: 0; margin-right: 0; border-right: 0; }
+
 .day-tally-icon {
+  grid-row: 1 / span 2;
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .92);
-  color: var(--tally-ink);
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  /* A well sunk INTO the green, not a white tile sitting on it. At .72 white
+     these read as five pale squares -- the washed-out look the panel went
+     lime to get away from -- and they were the only near-white thing left
+     above the fold. */
+  background: rgba(77, 124, 15, .16);
+  box-shadow: inset 0 0 0 1px rgba(47, 74, 12, .10);
+  color: #3F6212;
 }
 
 .day-tally-n {
+  grid-column: 2;
+  font-size: 1.45rem;
   font-weight: 700;
+  line-height: 1.05;
+  color: #2F4A0C;
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-base);
-  line-height: 1;
 }
 
-.day-tally-label { opacity: .92; }
+.day-tally-label {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  color: #46551F;
+}
 
-/* The five category colours, and two more for the kinds that have no caption
-   of their own. Set as custom properties so the rule above stays one rule. */
+/* An alert is the one figure meant to stop the eye. */
+.day-tally-item.is-alert .day-tally-icon { background: rgba(251, 229, 225, .95); color: #B42318; }
+.day-tally-item.is-alert .day-tally-n    { color: #B42318; }
+.day-tally-item.is-alert .day-tally-label { color: #8A2017; }
 
 @media (max-width: 560px) {
-  .day-tally { gap: 6px; }
-  .day-tally-item { padding: 5px 11px 5px 6px; font-size: var(--text-xs); }
-  .day-tally-icon { width: 22px; height: 22px; }
+  .day-tally-item { padding-right: 14px; margin-right: 14px; }
+  .day-tally-n { font-size: 1.2rem; }
+  .day-tally-icon { width: 26px; height: 26px; }
 }
 
 @media (max-width: 640px) {
