@@ -4023,7 +4023,16 @@ img {
        instead of a wash. The strokes are rgba(13,80,76,.055): at that alpha
        it is paper texture rather than a picture, and it reads as a faint
        warm grey on cream rather than as teal. */
-    url('/ground-topo.svg') center / cover no-repeat,
+    /* No contour texture. It was here on the reasoning that a product about
+       where somebody is should carry the oldest drawing for that -- but at
+       the alpha a background can afford it never resolved into a map, only
+       into a haze, and making the lines properly weighted did not change
+       that: a drawing nobody can read is not texture, it is noise.
+
+       The route traces in the gutters say the same thing and are legible,
+       because they are few, nearer full strength, and nothing sits on top
+       of them. public/ground-topo.svg and scripts/build_ground.py are left
+       in place; nothing requests the file now. */
     radial-gradient(1000px 560px at 6% -8%,   rgba(13, 148, 136, .30), transparent 66%),
     radial-gradient(860px 480px at 97% -2%,   rgba(45, 212, 191, .26), transparent 68%),
     radial-gradient(1200px 720px at 50% 108%, rgba(13, 148, 136, .20), transparent 72%),
