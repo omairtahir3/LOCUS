@@ -88,15 +88,22 @@ export default function ActivityFeed() {
         description="What the camera recorded, hour by hour"
         actions={
           <>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CalendarDays size={16} style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="date" value={date} max={today()}
-                onChange={(e) => setDate(e.target.value)}
-                className="form-input"
-                style={{ padding: '6px 10px', fontSize: '0.9rem', height: 32, borderRadius: 8 }}
-              />
-            </label>
+            {/* The same object Memory Search uses, minus the arrows: both
+                pages pick a day, so both should look like they do. The icon
+                sits inside the surface rather than loose beside it. */}
+            <div className="date-nav">
+              <label className="date-step">
+                <span className="date-step-icon" aria-hidden="true">
+                  <CalendarDays size={15} />
+                </span>
+                <input
+                  type="date" value={date} max={today()}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="date-field"
+                  aria-label="Day"
+                />
+              </label>
+            </div>
           </>
         }
       />

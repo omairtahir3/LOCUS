@@ -12,38 +12,46 @@
   overflow: hidden;
 }
 
-/* ── Line work ───────────────────────────────────────────────────────────
-   Dashed rings at the outer edges, mostly off-screen so only an arc shows.
-   They turn once every eighty seconds, which is slow enough that nothing
-   appears to move while someone is reading and fast enough to notice if you
-   watch for it. */
-.backdrop-ring {
+/* ── The trace ───────────────────────────────────────────────────────────
+   A day's route down each gutter. Width is the gutter: .page-container is
+   1360px centred, so each side has (100vw - 1360px) / 2 to play with, and
+   the trace is pinned to the outer edge of that. Height is the viewport, and
+   the viewBox does not preserve its aspect ratio, so the path stretches to
+   whatever shape the window is rather than scrolling out of it. */
+.backdrop-trace {
   position: absolute;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(13, 80, 76, .16);
-  animation: backdrop-spin 80s linear infinite;
+  top: 0;
+  height: 100%;
+  width: 120px;
 }
 
-.backdrop-ring.is-a { width: 420px; height: 420px; top: 38vh; left: -250px; }
-.backdrop-ring.is-b { width: 300px; height: 300px; bottom: -130px; right: -110px;
-                       animation-direction: reverse; animation-duration: 64s; }
-.backdrop-ring.is-c { width: 180px; height: 180px; top: 6vh; right: 3vw;
-                       border-style: solid; border-color: rgba(13, 80, 76, .09);
-                       animation: none; }
+.backdrop-trace.is-left { left: calc(50% - 680px - 128px); }
+/* The same drawing, flipped, so the two gutters mirror rather than repeat. */
+.backdrop-trace.is-right { left: calc(50% + 680px + 8px); transform: scaleX(-1); }
 
-/* ── Grain ───────────────────────────────────────────────────────────────
-   A dot grid, masked to the two gutters so not one dot falls behind a card.
-   The mask is what makes this safe to leave on at every width: where the
-   content column widens, the dots are masked away rather than overlapped. */
-.backdrop-dots {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(13, 80, 76, .22) 1px, transparent 1.6px);
-  background-size: 26px 26px;
-  -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 16%, transparent 84%, #000 100%);
-  mask-image: linear-gradient(90deg, #000 0, transparent 16%, transparent 84%, #000 100%);
-  opacity: .5;
+.trace-path {
+  fill: none;
+  stroke: rgba(13, 80, 76, .20);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  /* 7 on, 11 off, and the dash pattern travels. One cycle is 18 units and the
+     animation moves exactly that, so it loops without a seam. 9s is slow
+     enough to be a drift rather than a crawl. */
+  stroke-dasharray: 7 11;
+  animation: trace-travel 9s linear infinite;
 }
+
+.trace-stop {
+  fill: none;
+  stroke: rgba(13, 80, 76, .28);
+  stroke-width: 2;
+  /* The path stretches with the viewport, so a circle drawn in the same
+     space would stretch into an ellipse. This keeps the stroke even and the
+     shape round whatever the window does. */
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes trace-travel { to { stroke-dashoffset: -18; } }
 
 /* ── The capability tiles ────────────────────────────────────────────────── */
 
@@ -70,7 +78,10 @@
   background: #F7F3EC;
   border: 1px solid #E0D8C9;
   box-shadow: 0 20px 36px -18px color-mix(in srgb, var(--cap) 55%, transparent);
-  animation: backdrop-bob 7s ease-in-out var(--d, 0s) infinite alternate;
+  /* More movement than before: the travel is up from 14px to 26px and it
+     tilts as it goes, over 5.4s instead of 7s. Still one slow loop per tile
+     and still staggered, so the six never swing together. */
+  animation: backdrop-bob 5.4s ease-in-out var(--d, 0s) infinite alternate;
 }
 
 /* The same capability colours the counts and the landing use, from
@@ -80,27 +91,20 @@
 .backdrop-tile.is-talk { --cap: var(--lc-cap-talk); }
 
 @keyframes backdrop-bob {
-  from { transform: translateY(-7px); }
-  to { transform: translateY(7px); }
+  from { transform: translateY(-13px) rotate(-4deg); }
+  to { transform: translateY(13px) rotate(4deg); }
 }
-
-@keyframes backdrop-spin { to { transform: rotate(360deg); } }
 
 /* Nothing here is information, so under reduced motion it simply stops. */
 @media (prefers-reduced-motion: reduce) {
   .backdrop-tile > i,
-  .backdrop-ring { animation: none; }
+  .trace-path { animation: none; }
 }
 
 /* Below this the gutters cannot hold a 64px tile clear of the content, so
-   the tiles and the line work go. display:none, not opacity: an element at
-   opacity 0 is still painted and still animating.
-
-   The wash stays at every width -- it is behind everything and under
-   nothing, and a page with no colour at all on a phone is the flat field
-   this was meant to fix. */
+   the tiles and the trace go. display:none, not opacity: an element at
+   opacity 0 is still painted and still animating. */
 @media (max-width: 1560px) {
   .backdrop-tile,
-  .backdrop-ring,
-  .backdrop-dots { display: none; }
+  .backdrop-trace { display: none; }
 }

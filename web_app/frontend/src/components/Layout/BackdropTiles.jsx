@@ -2,34 +2,33 @@ import { Package, MapPin, MessageCircle } from 'lucide-react';
 import './BackdropTiles.css';
 
 /**
- * The capability tiles from the landing page, behind the signed-in app.
+ * The app's backdrop: a day's route, with the capability tiles standing on it.
  *
- * Same three things the product actually watches for, in the same boxes and
- * the same per-capability colours the landing uses: belongings, where someone
- * is, and what was said. They are decoration, so they carry no text and no
- * aria -- the dashboard already states all three in words.
+ * The tiles are the landing page's and unchanged -- the three things the
+ * product watches for, in the same boxes and the same per-capability colours:
+ * belongings, where someone is, and what was said.
  *
- * Around them: a dot grid masked to the two gutters, and three rings at the
- * outer edges, mostly off-screen so only an arc of each shows. Colour comes
- * from the ground itself, which carries three teal washes of its own.
+ * What they stand on is specific to LOCUS rather than generic page furniture.
+ * This is a wearable camera that records where somebody went, so each gutter
+ * carries a TRACE: a dashed path winding down the page with a hollow waypoint
+ * at every turn, drawn the way a day's movement is drawn on a map. The dashes
+ * travel slowly along it, which makes the one moving thing on the page also
+ * the one that means something.
  *
- * Deliberately NOT the landing's <Background>. That component brings five
- * aurora fields, contour lines, rings, a dot grid, film grain AND a scroll
- * listener driving parallax on all of it. Behind a dashboard somebody reads
- * for minutes at a time that is a lot of painting for decoration, and its
- * aurora is strong enough to put colour under cards that are meant to
- * separate from a flat ground. Everything here is deliberately weaker: the
- * washes are single-digit alpha and the dots are masked away from the
- * content column entirely.
+ * It replaces the dashed rings and the dot grid that were here. Those are what
+ * any page might wear; a route belongs to this one, and it agrees with both
+ * the topographic contours already in the ground and the map pin in the mark.
  *
- * ponytail: eleven divs, two keyframes, no JS. No parallax, no scroll
- * listener, no state -- the motion is a slow bob and a slow turn, and
- * reduced-motion stops both.
+ * Decoration, so no text and no aria -- the dashboard states all of it in
+ * words.
+ *
+ * ponytail: two inline SVGs, six divs, two keyframes, no JS. No parallax and
+ * no scroll listener; reduced motion stops all of it.
  */
 
-// Three per side so the page is not lopsided. Positions are vh, and the
-// horizontal placement is pinned to the content column in CSS rather than
-// here, so the tiles follow the layout instead of the viewport.
+// Three per side so the page is not lopsided. Each sits at the height of a
+// waypoint on its gutter's trace, so a tile reads as a stop on the route
+// rather than a sticker near it. Move one and move the other.
 const TILES = [
   { Icon: Package, cap: 'item', side: 'left', top: '17vh' },
   { Icon: MapPin, cap: 'place', side: 'left', top: '50vh' },
@@ -39,16 +38,40 @@ const TILES = [
   { Icon: Package, cap: 'item', side: 'right', top: '87vh' },
 ];
 
+/**
+ * One gutter's trace, in a 120x1000 box stretched to the viewport height.
+ * The waypoints sit at the tile heights so the path visibly passes through
+ * them. The right-hand copy is the same drawing mirrored in CSS rather than
+ * a second path to keep in step.
+ */
+function Trace({ className, stops }) {
+  return (
+    <svg className={className} viewBox="0 0 120 1000" preserveAspectRatio="none"
+         aria-hidden="true" focusable="false">
+      <path
+        className="trace-path"
+        d="M 18 -40
+           C 70 60, 20 110, 62 170
+           C 96 220, 30 280, 46 360
+           C 60 430, 92 450, 70 500
+           C 48 552, 14 580, 34 660
+           C 52 732, 96 760, 74 810
+           C 56 852, 18 890, 40 1040"
+      />
+      {stops.map(([cx, cy]) => (
+        <circle key={cy} className="trace-stop" cx={cx} cy={cy} r="5" />
+      ))}
+    </svg>
+  );
+}
+
+const STOPS = [[62, 170], [70, 500], [74, 810]];
+
 export default function BackdropTiles() {
   return (
     <div className="app-backdrop" aria-hidden="true">
-      {/* Line work, then the tiles on top of it. The ground supplies its
-          own colour (three teal washes in .app-shell::before), so there is
-          no wash here -- a second set would just double them. */}
-      <div className="backdrop-dots" />
-      <div className="backdrop-ring is-a" />
-      <div className="backdrop-ring is-b" />
-      <div className="backdrop-ring is-c" />
+      <Trace className="backdrop-trace is-left" stops={STOPS} />
+      <Trace className="backdrop-trace is-right" stops={STOPS} />
       {TILES.map((t, i) => {
         const { Icon } = t;
         return (

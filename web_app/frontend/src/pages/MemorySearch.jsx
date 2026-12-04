@@ -313,40 +313,49 @@ export default function MemorySearch() {
           ? `Everything the camera recognised on ${new Date(`${date}T00:00:00`).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}`
           : 'Doses, people, rooms and belongings the camera recognised — most recent first'}
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            className="btn"
-            onClick={() => setDate(d => shiftDay(d || todayStr, -1))}
-            title="Previous day"
-            style={{ width: 32, height: 32, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <input
-            type="date"
-            value={date}
-            max={todayStr}
-            onChange={(e) => setDate(e.target.value)}
-            className="form-input"
-            style={{ padding: '6px 10px', fontSize: '0.9rem', height: 32, borderRadius: 8 }}
-          />
-          <button
-            className="btn"
-            onClick={() => setDate(d => shiftDay(d || todayStr, 1))}
-            disabled={!date || date >= todayStr}
-            title="Next day"
-            style={{ width: 32, height: 32, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                     opacity: (!date || date >= todayStr) ? 0.4 : 1 }}
-          >
-            <ChevronRight size={16} />
-          </button>
-          <button
-            onClick={() => setDate(date ? '' : todayStr)}
-            className="btn"
-            style={{ height: 32, padding: '0 12px', fontSize: '0.8rem', fontWeight: 600 }}
-            title={date ? 'Show recent memories from any day' : 'Go back to a single day'}
-          >
-            {date ? 'All days' : 'By day'}
+          /* Three chrome controls in a row became one object. The two arrows
+             and the date are a single stepper -- they do one job, moving the
+             day -- so they share a surface and are divided by hairlines
+             rather than each carrying its own border. "All days" is a
+             separate pill because it is a different kind of control: a mode,
+             not a step, and it reads as pressed when it is on.
+
+             All the inline styling is gone with it; see .date-nav. */
+          <div className="date-nav">
+            <div className="date-step">
+              <button
+                className="date-step-arrow"
+                onClick={() => setDate(d => shiftDay(d || todayStr, -1))}
+                title="Previous day"
+                aria-label="Previous day"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <input
+                type="date"
+                value={date}
+                max={todayStr}
+                onChange={(e) => setDate(e.target.value)}
+                className="date-field"
+                aria-label="Day"
+              />
+              <button
+                className="date-step-arrow"
+                onClick={() => setDate(d => shiftDay(d || todayStr, 1))}
+                disabled={!date || date >= todayStr}
+                title="Next day"
+                aria-label="Next day"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <button
+              onClick={() => setDate(date ? '' : todayStr)}
+              className="date-mode"
+              aria-pressed={!date}
+              title={date ? 'Show recent memories from any day' : 'Go back to a single day'}
+            >
+              {date ? 'All days' : 'By day'}
             </button>
           </div>
         }

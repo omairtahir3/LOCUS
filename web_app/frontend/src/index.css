@@ -1356,6 +1356,120 @@ img {
   color: var(--text-muted);
 }
 
+/* ── Picking a day ───────────────────────────────────────────────────────
+   Activity Feed and Memory Search both answer "what happened on this day",
+   and both drew the control for it out of whatever was nearest: a bare
+   <input type="date"> with inline padding, flanked on Memory Search by two
+   generic .btn squares and a third for the mode. Four separate pieces of
+   chrome in a row, none of which said they belonged together, and the native
+   date field brought its own border, its own font and a blue system
+   calendar glyph that is the only blue left in the product.
+
+   One object instead. The arrows and the field share a surface and are
+   divided by hairlines, because they do one job between them; the mode
+   button stays outside it, because changing WHICH days are shown is not the
+   same as stepping through them. */
+
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-step {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.date-step-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  align-self: stretch;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.date-step-arrow:first-child { border-right: 1px solid var(--border-light); }
+.date-step-arrow:last-child { border-left: 1px solid var(--border-light); }
+.date-step-arrow:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
+.date-step-arrow:disabled { opacity: .35; cursor: default; }
+
+.date-step-icon {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 11px;
+  color: var(--text-muted);
+}
+
+/* The native field, stripped back to text. Tabular figures so the width does
+   not shuffle as the day changes, and the system calendar glyph desaturated
+   off its default blue -- it was the only blue left on these pages. */
+.date-field {
+  height: 100%;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.date-field::-webkit-calendar-picker-indicator {
+  opacity: .5;
+  cursor: pointer;
+  filter: grayscale(1);
+  transition: opacity var(--transition-fast);
+}
+
+.date-field::-webkit-calendar-picker-indicator:hover { opacity: .9; }
+
+/* Focus lands on the group, not on the field inside it, so the whole object
+   reacts the way it looks: one control. */
+.date-step:focus-within {
+  border-color: var(--primary-text);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, .1);
+}
+
+/* A mode, not a step. Outlined when a single day is showing, filled when it
+   is every day -- so the louder state is the one that is doing something
+   unusual to the page. */
+.date-mode {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast);
+}
+
+.date-mode:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+.date-mode[aria-pressed="true"] {
+  background: var(--primary-light, #CCFBF1);
+  border-color: rgba(13, 148, 136, .34);
+  color: var(--primary-dark);
+}
+
 /* ── Badges ─────────────────────────────────────────────────────────────── */
 
 .badge {
@@ -3033,7 +3147,10 @@ img {
    so it should not look raised -- but it should look deliberate. */
 .bento-card:has(.card-empty.is-item)  { background: #D5DDE7; border-color: #BCC9DC; }
 .bento-card:has(.card-empty.is-face)  { background: #E9DDC8; border-color: #D8C7A6; }
-.bento-card:has(.card-empty.is-talk)  { background: #E3D7E5; border-color: #CDBAD2; }
+/* Conversations wears People's colour rather than its own. The two cards sit
+   side by side and a conversation IS a person -- the purple read as a third
+   unrelated category between them. */
+.bento-card:has(.card-empty.is-talk)  { background: #E9DDC8; border-color: #D8C7A6; }
 .bento-card:has(.card-empty.is-place) { background: #E9D8D0; border-color: #D8BCAF; }
 .bento-card:has(.card-empty.is-dose)  { background: #D4E2DC; border-color: #B5CCC3; }
 
@@ -3041,7 +3158,7 @@ img {
    as well as around it, and the icon stays at its full capability colour. */
 .card-empty.is-item  .card-empty-disc { background: var(--lc-cap-item-bg);  color: var(--lc-cap-item); }
 .card-empty.is-face  .card-empty-disc { background: var(--lc-cap-face-bg);  color: var(--lc-cap-face); }
-.card-empty.is-talk  .card-empty-disc { background: var(--lc-cap-talk-bg);  color: var(--lc-cap-talk); }
+.card-empty.is-talk  .card-empty-disc { background: var(--lc-cap-face-bg);  color: var(--lc-cap-face); }
 .card-empty.is-place .card-empty-disc { background: var(--lc-cap-place-bg); color: var(--lc-cap-place); }
 .card-empty.is-dose  .card-empty-disc { background: var(--lc-cap-dose-bg);  color: var(--lc-cap-dose); }
 
