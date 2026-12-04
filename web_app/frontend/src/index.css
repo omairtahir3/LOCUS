@@ -44,30 +44,34 @@
     linear-gradient(168deg, #A4E1D7 0%, #A9E0D4 34%, #B0DBCB 70%, #B7D3C1 100%);
 
   /* The recessed fill inside a card -- progress troughs, code blocks,
-     storage panels. Warm, for the same reason the border is: it sits in a
-     cream card, not on the page. */
-  --bg: #EFE8DC;
+     storage panels. Darker than the card, which a trough should be; it
+     only ever carries a bar or large text. */
+  --bg: #CDB88B;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
-  /* Cream, not a near-white. Every container in the product is this: the
-     cards, the panels, the nav chrome, the chat. It separates from the
-     gradient ground by 1.32 at its lightest stop and 1.45 at its darkest,
-     which is close to what the cool #F6FBF8 gave and is unmistakably a
-     warm surface rather than a white one. */
-  --surface: #F7F3EC;
+  /* The container colour, as supplied. A real tan rather than a tinted
+     white: 27 per cent saturation against the 4 per cent #F7F3EC had.
+
+     It sits very close to the page in VALUE -- 1.11 against the ground's
+     lightest stop, 1.02 against its darkest -- so a card can no longer
+     rely on being lighter than what is behind it. The edge is drawn
+     instead: the border is 1.36 against this and the lift scale is
+     heavier, and between them they are what keep a card reading as one. */
+  --surface: #DCC9A0;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
-  /* A step down INSIDE a cream card, so it is warm too. A mint well in a
-     cream card is two unrelated surfaces touching. */
-  --surface-2: #EFE8DC;
-  --surface-hover: #EFE8DC;
+  /* Inside a card this steps UP, not down. On a pale card a sub-surface
+     goes darker; on a tan one that puts muted ink at 4.46 and under the
+     floor, so it goes lighter and muted reads at 5.6. */
+  --surface-2: #E6D7B4;
+  --surface-hover: #E6D7B4;
 
-  /* Thin, but it has to actually draw an edge: 1.30 against the card,
-     which is a hairline and not an outline. Warm, because the card is --
-     a mint rule on a cream field reads as dirt rather than as a line. */
-  --border: #E1D6C0;
-  --border-light: #EDE5D5;
+  /* This carries more weight than it used to. With the card and the page
+     nearly the same value, the border is the main thing separating them:
+     1.36 against the card. */
+  --border: #C2AC7C;
+  --border-light: #D3BF93;
 
   --text-primary: #163A38;      /* 11.8:1 on a card, 7.7 on the page */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
@@ -101,10 +105,10 @@
      before the ground was tinted, and tinting took it to 3.97:1. At #0c6f66
      it is 6.03:1 on white, 5.70:1 on a card and 4.91:1 on the ground, so it
      holds on all three. */
-  --primary-text: #0c6f66;
+  --primary-text: #0A5C55;   /* 4.8:1 on the tan card; #0c6f66 was 3.7 */
   --success-text: #09704d;
-  --warning-text: #875706;
-  --danger-text:  #be3535;
+  --warning-text: #704806;   /* 4.9:1; #875706 was 3.8 */
+  --danger-text:  #8E2323;   /* 5.3:1; #be3535 was 3.4 */
   /* #3B82F6 measures 3.68:1 on --info-light, so an informational heading was
      the least readable line in its own banner. */
   --info-text:    #1d4ed8;
@@ -143,8 +147,8 @@
   /* Depth, tuned rather than the stock rgba(0,0,0,.1) under everything.
      Teal-tinted shadow so it belongs to this palette instead of greying the
      surface, and two layers so edges stay crisp while the cast stays soft. */
-  --lift-1: 0 1px 2px rgba(13, 80, 76, .07), 0 1px 3px rgba(13, 80, 76, .06);
-  --lift-2: 0 2px 4px rgba(13, 80, 76, .08), 0 10px 24px -8px rgba(13, 80, 76, .18);
+  --lift-1: 0 1px 2px rgba(60, 46, 20, .12), 0 2px 5px rgba(60, 46, 20, .09);
+  --lift-2: 0 2px 5px rgba(60, 46, 20, .13), 0 14px 30px -10px rgba(60, 46, 20, .26);
   --lift-3: 0 4px 8px rgba(13, 80, 76, .07), 0 18px 32px -12px rgba(13, 80, 76, .16);
 
   /* Shadows */
@@ -3708,8 +3712,8 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #EDE6D9;
-  border: 1px solid #E1D6C0;
+  background: #D2BE92;
+  border: 1px solid #C2AC7C;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3760,7 +3764,7 @@ img {
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #F2ECE1;
+  background: #D7C498;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
