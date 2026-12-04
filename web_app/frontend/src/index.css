@@ -4017,12 +4017,6 @@ img {
    fought the teal on every card and on the day header. */
 .app-shell::before {
   background:
-    /* Contour lines, from scripts/build_ground.py. LOCUS is a product about
-       where somebody is -- its mark is a map pin and its pages are a day's
-       worth of places -- so the ground carries the oldest drawing for that
-       instead of a wash. The strokes are rgba(13,80,76,.055): at that alpha
-       it is paper texture rather than a picture, and it reads as a faint
-       warm grey on cream rather than as teal. */
     /* No contour texture. It was here on the reasoning that a product about
        where somebody is should carry the oldest drawing for that -- but at
        the alpha a background can afford it never resolved into a map, only
