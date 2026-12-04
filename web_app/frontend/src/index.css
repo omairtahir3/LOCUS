@@ -43,22 +43,31 @@
     radial-gradient(rgba(22, 58, 56, .055) 1px, transparent 1.6px) 0 0 / 22px 22px,
     linear-gradient(168deg, #A4E1D7 0%, #A9E0D4 34%, #B0DBCB 70%, #B7D3C1 100%);
 
-  /* The recessed fill inside a card. */
-  --bg: #D1E6E0;
+  /* The recessed fill inside a card -- progress troughs, code blocks,
+     storage panels. Warm, for the same reason the border is: it sits in a
+     cream card, not on the page. */
+  --bg: #EFE8DC;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
-  --surface: #F6FBF8;
+  /* Cream, not a near-white. Every container in the product is this: the
+     cards, the panels, the nav chrome, the chat. It separates from the
+     gradient ground by 1.32 at its lightest stop and 1.45 at its darkest,
+     which is close to what the cool #F6FBF8 gave and is unmistakably a
+     warm surface rather than a white one. */
+  --surface: #F7F3EC;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
-  --surface-2: #E8F2EE;
-  --surface-hover: #E8F2EE;
+  /* A step down INSIDE a cream card, so it is warm too. A mint well in a
+     cream card is two unrelated surfaces touching. */
+  --surface-2: #EFE8DC;
+  --surface-hover: #EFE8DC;
 
-  /* Thin, but it has to actually draw an edge. At #DCEBE8 it measured 1.13
-     against a card -- present in a swatch, invisible on a screen. 1.38 now,
-     which is still a hairline and not an outline. */
-  --border: #C3DCD5;
-  --border-light: #D5E7E1;
+  /* Thin, but it has to actually draw an edge: 1.30 against the card,
+     which is a hairline and not an outline. Warm, because the card is --
+     a mint rule on a cream field reads as dirt rather than as a line. */
+  --border: #E1D6C0;
+  --border-light: #EDE5D5;
 
   --text-primary: #163A38;      /* 11.8:1 on a card, 7.7 on the page */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
@@ -3699,8 +3708,8 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #DCEDE6;
-  border: 1px solid #C3DCD5;
+  background: #EDE6D9;
+  border: 1px solid #E1D6C0;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3743,7 +3752,7 @@ img {
    suggest something is loading when nothing is. */
 .day-ghost { padding: 6px 0 2px; }
 
-.day-line.is-ghost li::before { background: rgba(13, 148, 136, .14); }
+.day-line.is-ghost li::before { background: rgba(120, 100, 64, .16); }
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
@@ -3751,7 +3760,7 @@ img {
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #E7F2EE;
+  background: #F2ECE1;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -3763,10 +3772,10 @@ img {
 .ghost-bar {
   height: 9px;
   border-radius: var(--radius-full);
-  background: rgba(13, 148, 136, .13);
+  background: rgba(120, 100, 64, .14);
 }
 
-.ghost-bar.is-short { background: rgba(13, 148, 136, .09); }
+.ghost-bar.is-short { background: rgba(120, 100, 64, .10); }
 
 .day-ghost-line {
   margin-top: 14px;
