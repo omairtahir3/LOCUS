@@ -97,7 +97,7 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.background,
         body: Center(child: CircularProgressIndicator()),
       );
@@ -162,14 +162,14 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 21, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(
                   type.isEmpty
                       ? 'Every time the camera has recognised them'
                       : '$type · every time the camera has recognised them',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
               ],
             ),
@@ -187,14 +187,14 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: .5,
                         color: AppColors.textMuted)),
                 const SizedBox(height: 3),
                 Text(value,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
               ],
             ),
@@ -212,9 +212,9 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           cell('Times seen', '${_interactions.length}'),
-          const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
           cell('Last seen', '${_dayLabel(last)}, ${_clock(last)}'),
-          const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
           cell('Kept', '$spoken'),
         ],
       ),
@@ -231,7 +231,7 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
-          boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 4, offset: Offset(0, 2))],
+          boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 4, offset: Offset(0, 2))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,11 +242,11 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(_dayLabel(day.first['timestamp']),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 ),
                 Text(day.length == 1 ? 'once' : '${day.length} times',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
               ],
             ),
             const SizedBox(height: 10),
@@ -275,14 +275,14 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
         children: [
           Icon(Icons.person_off_outlined, size: 32, color: AppColors.textMuted.withOpacity(0.6)),
           const SizedBox(height: 12),
-          const Text('No meetings recorded yet.',
+          Text('No meetings recorded yet.',
               style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
           const SizedBox(height: 6),
           Text(
             'The next time the camera recognises $first, it will appear here — '
             'with a summary of what was said, if anything was audible.',
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
+            style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -389,7 +389,7 @@ class _InteractionRowState extends State<_InteractionRow> {
               alignment: Alignment.topCenter,
               children: [
                 if (!widget.isLast)
-                  const Positioned(
+                  Positioned(
                     top: 14,
                     bottom: 0,
                     child: SizedBox(width: 1, child: ColoredBox(color: AppColors.border)),
@@ -422,7 +422,7 @@ class _InteractionRowState extends State<_InteractionRow> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(time,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textSecondary)),
@@ -439,12 +439,12 @@ class _InteractionRowState extends State<_InteractionRow> {
                   // row competes with it.
                   if (summary.isNotEmpty)
                     Text(summary,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15, color: AppColors.textPrimary, height: 1.45))
                   else
                     Text(
                       _noSummaryReason[c?['status']] ?? 'They were seen together.',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           fontStyle: FontStyle.italic,
                           color: AppColors.textMuted,
@@ -454,7 +454,7 @@ class _InteractionRowState extends State<_InteractionRow> {
                   if (topics.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(topics,
-                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                        style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                   ],
 
                   if (hasWords && _state != 'open') ...[
@@ -495,7 +495,7 @@ class _InteractionRowState extends State<_InteractionRow> {
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.surface2,
                         border: Border(
                             left: BorderSide(color: AppColors.primary, width: 3)),
@@ -505,10 +505,10 @@ class _InteractionRowState extends State<_InteractionRow> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(_text!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
                           const SizedBox(height: 7),
-                          const Text(
+                          Text(
                             'Machine transcription, kept for 36 hours. The summary stays.',
                             style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                           ),

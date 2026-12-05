@@ -17,63 +17,140 @@ import 'package:google_fonts/google_fonts.dart';
 /// The ink and the semantic text colours below are not the obvious ones: the
 /// comments in index.css record why, and they are measured, so they are kept
 /// verbatim rather than rounded to something tidier.
+/// A full set of the values that change between light and dark.
+///
+/// Only the NEUTRALS and the tint/ink pairs are in here. The brand and
+/// semantic FILLS -- teal, indigo, the four status colours -- are the same in
+/// both themes, for the reason the web gives: a colour that means
+/// "medication" has to mean it in either theme or the legend is a lie in one
+/// of them.
+class AppPalette {
+  final Brightness brightness;
+  final Color background, surface, surface2, border, borderLight, well, shadow;
+  final Color textPrimary, textSecondary, textMuted, textInverse;
+  final Color primaryText, successText, warningText, dangerText, infoText;
+  final Color primaryLight, accentLight, successLight, warningLight,
+      dangerLight, infoLight;
+  const AppPalette({
+    required this.brightness,
+    required this.background, required this.surface, required this.surface2,
+    required this.border, required this.borderLight, required this.well,
+    required this.shadow,
+    required this.textPrimary, required this.textSecondary,
+    required this.textMuted, required this.textInverse,
+    required this.primaryText, required this.successText,
+    required this.warningText, required this.dangerText, required this.infoText,
+    required this.primaryLight, required this.accentLight,
+    required this.successLight, required this.warningLight,
+    required this.dangerLight, required this.infoLight,
+  });
+
+  /// Matches web src/index.css :root. Every pair measured on the surface it
+  /// sits on; the tightest is 7.4:1.
+  static const light = AppPalette(
+    brightness: Brightness.light,
+    // A FLAT stand-in for what the web paints as a gradient (#A4E1D7 to
+    // #B7D3C1). Flutter cannot put a gradient in a Color, so this is its
+    // midpoint; AppColors.pageGradient is the real thing.
+    background: Color(0xFFACDDCF),
+    surface: Color(0xFFC7E5F2),
+    surface2: Color(0xFFB5DAEA),
+    border: Color(0xFF9FCDE2),
+    borderLight: Color(0xFFB5DAEA),
+    // The recessed fill: read-only fields, code blocks, table header rows.
+    // It carries TEXT in almost every use, so it is measured like any other
+    // surface rather than treated as a trough.
+    well: Color(0xFFAFD6E8),
+    shadow: Color(0x1A0D504C),
+    textPrimary: Color(0xFF0C2523),      // 12.2:1 on the card
+    textSecondary: Color(0xFF1B3733),    //  9.7:1
+    textMuted: Color(0xFF213B37),        //  9.1:1
+    textInverse: Color(0xFFFFFFFF),
+    // Darker than they look like they need to be, and deliberately: the
+    // web's containers went through five colours and these are the values
+    // that survived all of them.
+    primaryText: Color(0xFF073E39),
+    successText: Color(0xFF083D2A),
+    warningText: Color(0xFF4E3304),
+    dangerText: Color(0xFF6E1B1B),
+    infoText: Color(0xFF14307A),
+    primaryLight: Color(0xFFBCE4F0),
+    accentLight: Color(0xFFEEF2FF),
+    successLight: Color(0xFFD1FAE5),
+    warningLight: Color(0xFFFEF3C7),
+    dangerLight: Color(0xFFFEE2E2),
+    infoLight: Color(0xFFDBEAFE),
+  );
+
+  /// Matches web html[data-theme="dark"]. Tints become wells and the ink
+  /// that pairs with them goes bright: a light chip on a dark card is a hole
+  /// in it.
+  static const dark = AppPalette(
+    brightness: Brightness.dark,
+    background: Color(0xFF0B1E1D),
+    surface: Color(0xFF12302D),
+    surface2: Color(0xFF0E2724),
+    border: Color(0xFF1F443F),
+    borderLight: Color(0xFF193A36),
+    well: Color(0xFF0A2522),
+    shadow: Color(0x57000000),
+    textPrimary: Color(0xFFE8F3F0),      // 12.5:1 on the card
+    textSecondary: Color(0xFFA9C6C2),    //  7.8:1
+    textMuted: Color(0xFF8DAEAA),        //  5.9:1
+    textInverse: Color(0xFF06201E),
+    primaryText: Color(0xFF5EEAD4),      //  9.6:1
+    successText: Color(0xFF6EE7B7),      //  9.3:1
+    warningText: Color(0xFFFCD34D),      //  9.8:1
+    dangerText: Color(0xFFFCA5A5),       //  7.4:1
+    infoText: Color(0xFF93C5FD),         //  7.8:1
+    primaryLight: Color(0xFF11443F),
+    accentLight: Color(0xFF1B2242),
+    successLight: Color(0xFF0C3A2B),
+    warningLight: Color(0xFF3A2C09),
+    dangerLight: Color(0xFF3A1715),
+    infoLight: Color(0xFF11294A),
+  );
+}
+
+/// The palette, as flat names.
+///
+/// The neutrals are GETTERS rather than constants, because they have to
+/// change when the theme does and 1,006 call sites across 33 files read them
+/// directly. Converting all of those to Theme.of(context) would be the
+/// textbook answer and a far larger change; this keeps every call site as it
+/// is and swaps what sits behind the name.
+///
+/// The brand and semantic fills stay `const`: they do not change, and
+/// keeping them constant keeps `const` working at the ~50 call sites that
+/// use them in a const expression.
 class AppColors {
+  static AppPalette _p = AppPalette.light;
+
+  /// Called from MaterialApp's builder once the brightness is resolved, so
+  /// descendants read the right values when they build.
+  static void apply(Brightness b) {
+    _p = b == Brightness.dark ? AppPalette.dark : AppPalette.light;
+  }
+
+  static AppPalette get palette => _p;
+
+  // ── Fixed in both themes ────────────────────────────────────────────────
   // Primary: teal. --primary is the FILL; --primary-dark is the pressed and
   // the on-tint ink.
   static const primary = Color(0xFF0D9488);
-  static const primaryLight = Color(0xFFBCE4F0);
   static const primaryDark = Color(0xFF0F766E);
   static const onPrimary = Color(0xFFFFFFFF);
-
-  // Accent: indigo.
   static const accent = Color(0xFF6366F1);
-  static const accentLight = Color(0xFFEEF2FF);
 
-  // Semantic FILLS -- marks, icons, bars. Measured on the ground these are
-  // 2.42:1 (success), 2.05:1 (warning) and 3.60:1 (danger), so none of them
-  // is legible as a label.
+  // Semantic FILLS -- marks, icons, bars. None of these is legible as a
+  // label; use the *Text pairs below for words.
   static const success = Color(0xFF10B981);
-  static const successLight = Color(0xFFD1FAE5);
   static const warning = Color(0xFFF59E0B);
-  static const warningLight = Color(0xFFFEF3C7);
   static const danger = Color(0xFFEF4444);
-  static const dangerLight = Color(0xFFFEE2E2);
   static const info = Color(0xFF3B82F6);
-  static const infoLight = Color(0xFFDBEAFE);
 
-  // The same meanings as WORDS. Use these whenever the colour is carrying
-  // text, and the bright ones above for fills.
-  //
-  // These are darker than they look like they need to be, and the reason is
-  // the card: the web's containers went through five colours before settling
-  // on a pale blue, and each one was measured. The values here are the ones
-  // that survived all of them -- on the most saturated card tried, the old
-  // #0B7F75 fell to 3.71 and #CE3A3A to 3.44.
-  static const primaryText = Color(0xFF073E39);   //  9.1:1 on the card
-  static const successText = Color(0xFF083D2A);   //  9.3:1
-  static const warningText = Color(0xFF4E3304);   //  8.9:1
-  static const dangerText = Color(0xFF6E1B1B);    //  8.7:1
-  static const infoText = Color(0xFF14307A);      //  9.2:1
-
-  // Surfaces, matching web src/index.css.
-  //
-  // `background` is a FLAT stand-in for what the web paints as a gradient
-  // (#A4E1D7 at the top to #B7D3C1 at the bottom). Flutter cannot put a
-  // gradient in a Color, so this is its midpoint; `pageGradient` below is
-  // the real thing for any screen that wants to paint it properly.
-  static const background = Color(0xFFACDDCF);
-  static const surface = Color(0xFFC7E5F2);
-  static const surface2 = Color(0xFFB5DAEA);
-  static const border = Color(0xFF9FCDE2);
-  static const borderLight = Color(0xFFB5DAEA);
-  // The recessed fill: read-only fields, code blocks, table header rows.
-  // It carries TEXT in almost every use, so it is measured like any other
-  // surface rather than treated as a trough.
-  static const well = Color(0xFFAFD6E8);
-  static const shadow = Color(0x1A0D504C);
-
-  /// The page, as the web paints it. Use with a Container/DecoratedBox
-  /// behind a transparent Scaffold where a screen wants the real ground.
+  /// The page, as the web paints it. For any screen that wants the real
+  /// ground rather than the flat stand-in.
   static const pageGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -81,18 +158,35 @@ class AppColors {
     stops: [0.0, 0.34, 0.70, 1.0],
   );
 
-  // Ink. Very dark teal rather than slate: it belongs to this palette.
-  // Measured on `surface`, which is the surface that actually carries text;
-  // muted must stay readable because readers here often have reduced
-  // contrast sensitivity.
-  static const textPrimary = Color(0xFF0C2523);     // 12.2:1 on the card
-  static const textSecondary = Color(0xFF1B3733);   //  9.7:1
-  static const textMuted = Color(0xFF213B37);       //  9.1:1
-  static const textInverse = Color(0xFFFFFFFF);
+  // ── Follows the theme ───────────────────────────────────────────────────
+  static Color get background => _p.background;
+  static Color get surface => _p.surface;
+  static Color get surface2 => _p.surface2;
+  static Color get border => _p.border;
+  static Color get borderLight => _p.borderLight;
+  static Color get well => _p.well;
+  static Color get shadow => _p.shadow;
 
-  // Amber-as-words, kept because screens still reference it. In this palette
-  // that meaning is --warning-text.
-  static const accentText = warningText;
+  static Color get textPrimary => _p.textPrimary;
+  static Color get textSecondary => _p.textSecondary;
+  static Color get textMuted => _p.textMuted;
+  static Color get textInverse => _p.textInverse;
+
+  static Color get primaryText => _p.primaryText;
+  static Color get successText => _p.successText;
+  static Color get warningText => _p.warningText;
+  static Color get dangerText => _p.dangerText;
+  static Color get infoText => _p.infoText;
+
+  static Color get primaryLight => _p.primaryLight;
+  static Color get accentLight => _p.accentLight;
+  static Color get successLight => _p.successLight;
+  static Color get warningLight => _p.warningLight;
+  static Color get dangerLight => _p.dangerLight;
+  static Color get infoLight => _p.infoLight;
+
+  // Amber-as-words, kept because screens still reference it.
+  static Color get accentText => _p.warningText;
 }
 
 class AppTheme {
@@ -112,15 +206,36 @@ class AppTheme {
     );
   }
 
-  static ThemeData get lightTheme {
+  /// Build for an explicit brightness.
+  ///
+  /// AppColors.apply() runs first so the getters below return that theme's
+  /// values while this ThemeData is assembled. MaterialApp evaluates `theme`
+  /// and `darkTheme` independently, so each gets its own palette and neither
+  /// depends on which one happens to be active.
+  static ThemeData themeFor(Brightness b) {
+    AppColors.apply(b);
+    final t = _build(b);
+    AppColors.apply(Brightness.light);   // leave the default in place
+    return t;
+  }
+
+  static ThemeData get lightTheme => themeFor(Brightness.light);
+  static ThemeData get darkTheme => themeFor(Brightness.dark);
+
+  static ThemeData _build(Brightness b) {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.light(
+      brightness: b,
+      colorScheme: ColorScheme(
+        brightness: b,
         primary: AppColors.primary,
+        onPrimary: AppColors.onPrimary,
         secondary: AppColors.accent,
+        onSecondary: AppColors.onPrimary,
         surface: AppColors.surface,
+        onSurface: AppColors.textPrimary,
         error: AppColors.danger,
+        onError: AppColors.onPrimary,
       ),
       scaffoldBackgroundColor: AppColors.background,
       textTheme: _text(GoogleFonts.outfitTextTheme()).apply(
@@ -144,7 +259,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -160,7 +275,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 16),
@@ -172,27 +287,27 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
         ),
         hintStyle: GoogleFonts.outfit(color: AppColors.textMuted),
         labelStyle: GoogleFonts.outfit(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
         selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.borderLight, thickness: 1),
+      dividerTheme: DividerThemeData(color: AppColors.borderLight, thickness: 1),
       chipTheme: ChipThemeData(
         showCheckmark: false,
         backgroundColor: AppColors.borderLight,
@@ -361,7 +476,7 @@ class LocusPalette {
   });
 
 
-  static const light = LocusPalette(
+  static LocusPalette get light => LocusPalette(
     brightness: Brightness.light,
     bg: AppColors.background, surface: AppColors.surface,
     surface2: AppColors.surface2,

@@ -530,7 +530,7 @@ class _FamilyDetailScreenState extends State<FamilyDetailScreen> {
           if (confidence != null)
             Padding(
               padding: const EdgeInsets.only(right: 10),
-              child: Text('${((confidence as num) * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+              child: Text('${((confidence as num) * 100).toStringAsFixed(0)}%', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
             ),
           _statusChip(h['status'] ?? 'scheduled'),
         ],

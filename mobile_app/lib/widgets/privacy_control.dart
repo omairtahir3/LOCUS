@@ -99,7 +99,7 @@ class _PrivacyControlState extends State<PrivacyControl> {
   Widget build(BuildContext context) {
     final p = _p;
     if (p == null) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
         child: Text('Loading privacy settings...',
             style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
@@ -153,7 +153,7 @@ class _PrivacyControlState extends State<PrivacyControl> {
           mode == 'off'
               ? current.$4
               : '${current.$4} Switched on ${_since(p['mode_set_at'] as String?) ?? 'recently'}.',
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         if (autoDead) ...[
           const SizedBox(height: 10),
@@ -179,7 +179,7 @@ class _PrivacyControlState extends State<PrivacyControl> {
           const Text('Rooms to never record in',
               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'The camera recognises a room from what is in it. When it sees one '
             'of these it stops recording and destroys anything it had already '
             'kept from that room.',
@@ -232,7 +232,7 @@ class _PrivacyControlState extends State<PrivacyControl> {
                   ]),
                 )),
             const SizedBox(height: 4),
-            const Text('Places are added from the web app.',
+            Text('Places are added from the web app.',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           ],
       ],

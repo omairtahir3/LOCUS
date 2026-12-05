@@ -263,7 +263,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                 const SizedBox(height: 24),
 
                 // Item Name Input
-                const Text(
+                Text(
                   'Item Name',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.textPrimary),
                 ),
@@ -279,11 +279,11 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -297,7 +297,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Angle Photos',
                       style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.textPrimary),
                     ),
@@ -334,7 +334,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                       children: [
                         Icon(Icons.camera_alt_outlined, size: 48, color: AppColors.textMuted),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'No photos added yet',
                           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.textPrimary),
                         ),
@@ -401,7 +401,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                               onTap: () => _removePhoto(index),
                               child: Container(
                                 padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   color: AppColors.textSecondary,
                                   shape: BoxShape.circle,
                                 ),

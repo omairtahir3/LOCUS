@@ -160,8 +160,8 @@ class _KeyframeAuditScreenState extends State<KeyframeAuditScreen>
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: service.selectedUser?['_id'],
-                    icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
-                    style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                    icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                    style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                     onChanged: (String? newValue) {
                       if (newValue != null) service.setSelectedUser(newValue);
                     },
@@ -413,7 +413,7 @@ class _KeyframeAuditScreenState extends State<KeyframeAuditScreen>
             ),
           ),
           if (isExpanded) ...[
-            const Divider(height: 1, color: AppColors.borderLight),
+            Divider(height: 1, color: AppColors.borderLight),
             ...frames.map((f) => _expandedPhaseCard(f)),
           ],
         ],
@@ -617,7 +617,7 @@ class _KeyframeAuditScreenState extends State<KeyframeAuditScreen>
               ),
               if (isOpen)
                 Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
                       top: BorderSide(color: AppColors.borderLight),
                     ),
@@ -883,7 +883,7 @@ class _KeyframeAuditScreenState extends State<KeyframeAuditScreen>
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: AppColors.textPrimary, side: const BorderSide(color: AppColors.border)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: AppColors.textPrimary, side: BorderSide(color: AppColors.border)),
             onPressed: () {
               Navigator.pop(context);
               _submitFaceConfirm(eventId, personName, relationshipType, true, null);

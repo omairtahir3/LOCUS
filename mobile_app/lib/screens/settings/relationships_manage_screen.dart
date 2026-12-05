@@ -144,7 +144,7 @@ class _RelationshipsManageScreenState extends State<RelationshipsManageScreen> {
                       children: [
                         const Text('Merge Two Records', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.info)),
                         const SizedBox(height: 8),
-                        const Text('Select a source record to delete, and a target record to keep.', style: TextStyle(fontSize: 13, color: AppColors.textPrimary)),
+                        Text('Select a source record to delete, and a target record to keep.', style: TextStyle(fontSize: 13, color: AppColors.textPrimary)),
                         const SizedBox(height: 16),
                         
                         DropdownButtonFormField<String>(
@@ -211,10 +211,10 @@ class _RelationshipsManageScreenState extends State<RelationshipsManageScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (relation.isNotEmpty) Text('Relation: $relation', style: const TextStyle(fontSize: 13)),
-                            Text('Confirmed by $confirmedBy on ${dt.month}/${dt.day}/${dt.year}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                            Text('Confirmed by $confirmedBy on ${dt.month}/${dt.day}/${dt.year}', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                           ],
                         ),
-                        trailing: Text('...${r['_id'].substring(r['_id'].length - 4)}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'monospace')),
+                        trailing: Text('...${r['_id'].substring(r['_id'].length - 4)}', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'monospace')),
                       ),
                     );
                   },

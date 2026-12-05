@@ -49,7 +49,7 @@ class BentoHead extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // .bento-date -- text-sm, secondary
-          Text(date, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+          Text(date, style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
           const SizedBox(height: 2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +81,7 @@ class BentoHead extends StatelessWidget {
                     // .bento-greeting -- text-2xl, 600, tight
                     Text(
                       greeting,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24, fontWeight: FontWeight.w600,
                         letterSpacing: -0.35, height: 1.2,
                         color: AppColors.textPrimary,
@@ -91,7 +91,7 @@ class BentoHead extends StatelessWidget {
                     // .bento-status -- the ONE sentence, text-lg, primary ink.
                     // About the day, not about doses.
                     Text(status,
-                        style: const TextStyle(fontSize: 18, color: AppColors.textPrimary)),
+                        style: TextStyle(fontSize: 18, color: AppColors.textPrimary)),
                   ],
                 ),
               ),
@@ -155,7 +155,7 @@ class BentoPill extends StatelessWidget {
           if (sub != null) ...[
             const SizedBox(width: 6),
             Text(sub!,
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
           ],
         ],
       ),
@@ -190,7 +190,7 @@ class BentoCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(LocusTokens.radiusLg),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: Offset(0, 2)),
         ],
       ),
@@ -215,7 +215,7 @@ class BentoCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 17, fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary),
                 ),
@@ -275,14 +275,14 @@ class CardEmpty extends StatelessWidget {
             width: 44,
             height: 44,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface2, shape: BoxShape.circle),
             child: Icon(icon, size: 20, color: AppColors.textMuted),
           ),
           const SizedBox(height: LocusTokens.space3),
           Text(text,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: LocusTokens.space2),
             TextButton(onPressed: onAction, child: Text(actionLabel!)),
@@ -337,7 +337,7 @@ class BentoBanner extends StatelessWidget {
                             fontSize: 17, fontWeight: FontWeight.w700, color: ink)),
                     const SizedBox(height: 2),
                     Text(subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: AppColors.textSecondary)),
                   ],
                 ),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 import 'services/api_service.dart';
 import 'services/notification_service.dart';
 import 'screens/auth/login_screen.dart';
@@ -65,6 +66,10 @@ void main() async {
     statusBarIconBrightness: Brightness.dark,
   ));
 
+  // Before runApp, so the first frame is painted in the chosen theme. Doing
+  // it after mount gives one frame of the wrong one, which going dark-to-light
+  // is a white flash in a dark room.
+  await ThemeController.instance.load();
   runApp(const LocusApp());
 }
 
@@ -73,11 +78,22 @@ class LocusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Rebuilds the MaterialApp when the choice changes in Settings.
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (context, _) => MaterialApp(
       title: 'LOCUS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeController.instance.mode,
       builder: (context, child) {
+        // The flat AppColors.* names are read directly by 33 screens, so the
+        // active palette has to be set before any of them build. This runs
+        // inside MaterialApp, where the brightness is finally resolved --
+        // themeMode.system is not known until here -- and the child builds
+        // after it.
+        AppColors.apply(Theme.of(context).brightness);
         // Text scales with the system font setting; icons, switches, buttons
         // and padding beside it do not. Unbounded, that is what pushes a Row
         // past the edge of a 360dp screen -- and it does so on every screen at
@@ -118,6 +134,7 @@ class LocusApp extends StatelessWidget {
         }
         return null;
       },
+      ),
     );
   }
 }
@@ -290,7 +307,7 @@ class _MainShellState extends State<MainShell> {
         children: _screens,
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
         child: BottomNavigationBar(

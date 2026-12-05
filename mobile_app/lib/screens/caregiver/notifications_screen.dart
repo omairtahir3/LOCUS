@@ -27,7 +27,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ];
   }
 
-  static const Map<String, Map<String, dynamic>> _typeConfig = {
+  static Map<String, Map<String, dynamic>> _typeConfig = {
     'missed_dose': {'icon': Icons.medication, 'color': AppColors.danger, 'bg': AppColors.dangerLight, 'label': 'Missed Dose'},
     'dose_confirmed': {'icon': Icons.check_circle, 'color': AppColors.success, 'bg': AppColors.successLight, 'label': 'Confirmed'},
     'dose_reminder': {'icon': Icons.notifications, 'color': AppColors.info, 'bg': AppColors.infoLight, 'label': 'Reminder'},
@@ -96,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -295,7 +295,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     return Container(
                       decoration: BoxDecoration(
                         color: isUnread ? AppColors.primaryLight.withValues(alpha: 0.3) : null,
-                        border: entry.key < _filtered.length - 1 ? const Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
+                        border: entry.key < _filtered.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       child: Row(

@@ -237,7 +237,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             // The commonest cause by far, and the one nothing else explains.
-            const Text('Check the server address in Settings.',
+            Text('Check the server address in Settings.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
             const SizedBox(height: 8),
@@ -287,7 +287,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(value,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary)),

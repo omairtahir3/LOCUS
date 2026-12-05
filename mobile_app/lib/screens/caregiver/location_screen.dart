@@ -15,7 +15,7 @@ class LocationScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Location Map', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 SizedBox(height: 2),
                 Text('Real-time family member tracking', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
@@ -42,7 +42,7 @@ class LocationScreen extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.border),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [Color(0xFFE0F2FE), AppColors.primaryLight, Color(0xFFF0FDF4)],
@@ -75,7 +75,7 @@ class LocationScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     const Text('Location Tracking', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 40),
                       child: Text(
                         'Real-time GPS tracking and geofence alerts will be available when the location backend is connected.',
@@ -120,7 +120,7 @@ class LocationScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary), textAlign: TextAlign.center),
             const SizedBox(height: 2),
-            Text(desc, style: const TextStyle(fontSize: 13, color: AppColors.textMuted), textAlign: TextAlign.center),
+            Text(desc, style: TextStyle(fontSize: 13, color: AppColors.textMuted), textAlign: TextAlign.center),
           ],
         ),
       ),

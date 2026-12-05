@@ -136,7 +136,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
                   Text(
                     "Today's pattern, and what LOCUS has learned about "
                     '$_possessive normal',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 14),
@@ -278,7 +278,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
         isExpanded: true,
         value: value,
         hint: Text('Choose a family member', style: style),
-        icon: const Icon(Icons.arrow_drop_down,
+        icon: Icon(Icons.arrow_drop_down,
             color: AppColors.textSecondary, size: 22),
         style: style,
         onChanged: (v) {
@@ -302,7 +302,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('From the 30-day baseline, not from today',
+        Text('From the 30-day baseline, not from today',
             style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
         const SizedBox(height: LocusTokens.space3),
         if (_findings.isEmpty)
@@ -321,7 +321,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.warning_amber_rounded,
+                  Icon(Icons.warning_amber_rounded,
                       size: 16, color: AppColors.warningText),
                   const SizedBox(width: LocusTokens.space2),
                   Expanded(
@@ -329,20 +329,20 @@ class _RoutineScreenState extends State<RoutineScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text((f['title'] ?? '').toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary)),
                         if ((f['detail'] ?? '').toString().isNotEmpty)
                           Text(f['detail'].toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
                   Text(_clock(f['at']),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, color: AppColors.textMuted)),
                 ],
               ),
@@ -362,7 +362,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
                     children: [
                       Expanded(
                         child: Text((ins['label'] ?? '').toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary)),
@@ -383,7 +383,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
                   ),
                   if ((ins['detail'] ?? '').toString().isNotEmpty)
                     Text(ins['detail'].toString(),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppColors.textMuted)),
                 ],
               ),
@@ -397,7 +397,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Recorded today — observation, not a learned routine',
+        Text('Recorded today — observation, not a learned routine',
             style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
         const SizedBox(height: LocusTokens.space3),
         if (_pattern.isEmpty)
@@ -416,7 +416,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
                   SizedBox(
                     width: 62,
                     child: Text(_clock(p['at']),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppColors.textMuted)),
                   ),
                   Expanded(
@@ -424,13 +424,13 @@ class _RoutineScreenState extends State<RoutineScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text((p['title'] ?? '').toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary)),
                         if ((p['detail'] ?? '').toString().isNotEmpty)
                           Text(p['detail'].toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textSecondary)),
                       ],

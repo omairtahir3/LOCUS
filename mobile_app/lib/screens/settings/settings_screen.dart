@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/theme_controller.dart';
 import '../../widgets/privacy_control.dart';
 import '../../services/api_service.dart';
 import '../../services/location_service.dart';
@@ -51,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'The computer running LOCUS, on this wifi. Find it with ipconfig. '
                 'It changes whenever the router hands out a new lease.',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -212,6 +213,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _toggleRow('Push Notifications', 'Get push alerts', user?['notification_prefs']?['push'] ?? true, (val) => _updatePref('push', val)),
                 _toggleRow('Missed Dose Alerts', 'Alert when a dose is missed', user?['notification_prefs']?['missed_dose'] ?? true, (val) => _updatePref('missed_dose', val)),
                 _toggleRow('Emergency Alerts', 'Panic button notifications', user?['notification_prefs']?['emergency'] ?? true, (val) => _updatePref('emergency', val)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Appearance. Three choices rather than a switch, and System is the
+          // default: this app gets opened at every hour and the phone already
+          // knows which one is wanted at 3am. The other two are for when it
+          // is wrong.
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  leading: Icon(Icons.brightness_6_outlined, color: AppColors.primary),
+                  title: const Text('Appearance',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('Light, dark, or whatever this phone is set to',
+                      style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'system', label: Text('System'),
+                          icon: Icon(Icons.phone_android, size: 16)),
+                      ButtonSegment(value: 'light', label: Text('Light'),
+                          icon: Icon(Icons.light_mode_outlined, size: 16)),
+                      ButtonSegment(value: 'dark', label: Text('Dark'),
+                          icon: Icon(Icons.dark_mode_outlined, size: 16)),
+                    ],
+                    selected: {ThemeController.instance.choice},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) async {
+                      await ThemeController.instance.set(v.first);
+                      if (mounted) setState(() {});
+                    },
+                    style: ButtonStyle(
+                      textStyle: WidgetStatePropertyAll(
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

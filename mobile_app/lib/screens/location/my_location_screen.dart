@@ -204,7 +204,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
               ? 'Opens Maps and speaks the directions out loud as you walk.'
               : 'No home address saved yet. A caregiver can set it in Settings.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -237,7 +237,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(_error ?? 'Could not find where you are.',
-            style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+            style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
         const SizedBox(height: LocusTokens.space3),
         OutlinedButton.icon(
           onPressed: _locate,
@@ -301,7 +301,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
                 : metres < 1000
                     ? 'You are ${metres.round()} metres from home.'
                     : 'You are ${(metres / 1000).toStringAsFixed(1)} km from home.',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary),
@@ -310,7 +310,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
         Text(
           '${p.latitude.toStringAsFixed(5)}, ${p.longitude.toStringAsFixed(5)}'
           '  ·  accurate to about ${p.accuracy.round()} m',
-          style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 14, color: AppColors.textMuted),
         ),
         const SizedBox(height: LocusTokens.space3),
         OutlinedButton.icon(
@@ -358,7 +358,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
                           'so someone can come and find you.'
                       : 'Switch location on in your phone settings so someone '
                           'can come and find you.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15, color: AppColors.textSecondary),
                 ),
               ],
@@ -402,7 +402,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
         const SizedBox(width: LocusTokens.space2),
         Expanded(
           child: Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),

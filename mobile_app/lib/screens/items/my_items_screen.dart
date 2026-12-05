@@ -340,11 +340,11 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                             fillColor: AppColors.surface,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(color: AppColors.border),
+                              borderSide: BorderSide(color: AppColors.border),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(color: AppColors.border),
+                              borderSide: BorderSide(color: AppColors.border),
                             ),
                           ),
                         ),
@@ -400,7 +400,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                     const SizedBox(height: 16),
                                     Text(
                                       _searchQuery.isNotEmpty ? 'No items match "$_searchQuery"' : 'No items enrolled yet',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimary),
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimary),
                                     ),
                                     const SizedBox(height: 8),
                                     Padding(
@@ -481,7 +481,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                         children: [
                                           Text(
                                             name,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w700,
                                               fontSize: 16,
                                               color: AppColors.textPrimary,
@@ -527,7 +527,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                                       ),
                                     ),
                                     PopupMenuButton<String>(
-                                      icon: const Icon(Icons.more_vert, color: AppColors.textMuted),
+                                      icon: Icon(Icons.more_vert, color: AppColors.textMuted),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                       onSelected: (value) {
                                         if (value == 'rename') {

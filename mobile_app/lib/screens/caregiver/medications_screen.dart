@@ -97,7 +97,7 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Medications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     SizedBox(height: 2),
                     Text('Schedules & History', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
@@ -120,8 +120,8 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
                         child: DropdownButton<String>(
                           isDense: true,
                           value: service.selectedUser?['_id'],
-                          icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
-                          style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                          icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
+                          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                           onChanged: (String? newValue) {
                             if (newValue != null) service.setSelectedUser(newValue);
                           },
@@ -190,7 +190,7 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        Text(subtitle, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+        Text(subtitle, style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
       ],
     );
   }
@@ -200,7 +200,7 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
     final showAction = ['camera_off', 'missed', 'scheduled', 'needs_verification'].contains(status);
     return Container(
       decoration: BoxDecoration(
-        border: index < _schedule.length - 1 ? const Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
+        border: index < _schedule.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -208,14 +208,14 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
           // Time
           SizedBox(
             width: 60,
-            child: Text(s['scheduled_time'] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            child: Text(s['scheduled_time'] ?? '', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           ),
           const SizedBox(width: 12),
           // Med info
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s['medication_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              Text(s['dosage'] ?? '', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+              Text(s['dosage'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
             ]),
           ),
           // Status badge
@@ -254,7 +254,7 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
     final showAction = ['camera_off', 'missed'].contains(status);
     return Container(
       decoration: BoxDecoration(
-        border: index < _history.length - 1 ? const Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
+        border: index < _history.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -265,13 +265,13 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
                 h['medication_name'] ?? (h['medication_id'] is Map ? h['medication_id']['name'] : null) ?? '—',
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
-              Text(_formatTime(h['scheduled_time'] ?? h['createdAt']), style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+              Text(_formatTime(h['scheduled_time'] ?? h['createdAt']), style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
             ]),
           ),
           if (confidence != null)
             Padding(
               padding: const EdgeInsets.only(right: 10),
-              child: Text('${((confidence as num) * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+              child: Text('${((confidence as num) * 100).toStringAsFixed(0)}%', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
             ),
           _statusBadge(status),
           if (showAction) ...[

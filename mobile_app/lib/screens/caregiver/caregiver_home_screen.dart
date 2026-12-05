@@ -171,7 +171,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -385,7 +385,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
             children: [
               Text('${adh.toStringAsFixed(0)}%', 
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: adh >= 80 ? AppColors.success : AppColors.warning)),
-              const Text('Adherence', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              Text('Adherence', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
             ],
           ),
         ],

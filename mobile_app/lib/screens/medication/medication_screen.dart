@@ -389,7 +389,7 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                       child: const Icon(Icons.add, color: AppColors.primary, size: 22),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -399,7 +399,7 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                    Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
                   ],
                 ),
               ),
@@ -464,7 +464,7 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                             ],
                           ),
                         ),
-                        const Icon(Icons.edit_outlined, color: AppColors.textMuted, size: 18),
+                        Icon(Icons.edit_outlined, color: AppColors.textMuted, size: 18),
                       ],
                     ),
                   ),

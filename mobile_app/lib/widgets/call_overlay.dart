@@ -62,8 +62,10 @@ class _CallOverlayState extends State<CallOverlay> {
   /// call started -- see the note at the top of this file. The label is better
   /// visible anyway: a tooltip needs a long press to appear, which is not
   /// something to ask of someone in an emergency.
+  /// labelColor defaults to null rather than AppColors.textSecondary: that
+  /// is a getter now, and a default value has to be a compile-time constant.
   Widget _circle(IconData icon, Color bg, VoidCallback? onTap, String label,
-          {Color labelColor = AppColors.textSecondary}) =>
+          {Color? labelColor}) =>
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -85,7 +87,7 @@ class _CallOverlayState extends State<CallOverlay> {
               style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: labelColor)),
+                  color: (labelColor ?? AppColors.textSecondary))),
         ],
       );
 
@@ -203,9 +205,9 @@ class _CallOverlayState extends State<CallOverlay> {
                     // rather than truncating: "Not connected to LOCUS" cut off
                     // at the edge tells the reader nothing.
                     Text(_call.error ?? _labels[s] ?? '',
-                        style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
                     if (s == CallState.connected)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 6),
                         child: Text('Speaking directly, not through the server.',
                             style: TextStyle(fontSize: 13, color: AppColors.textMuted)),

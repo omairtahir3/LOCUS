@@ -325,7 +325,7 @@ class DaySummaryState extends State<DaySummary> {
                 SizedBox(
                   width: 58,
                   child: Text(_clock(e['at']),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, color: AppColors.textMuted)),
                 ),
                 Container(
@@ -347,13 +347,13 @@ class DaySummaryState extends State<DaySummary> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text((e['title'] ?? '').toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary)),
                       if ((e['detail'] ?? '').toString().isNotEmpty)
                         Text(e['detail'].toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13, color: AppColors.textSecondary)),
                       // What was said, on the row for the moment it was said.
                       if (e['conversation'] != null &&
@@ -364,7 +364,7 @@ class DaySummaryState extends State<DaySummary> {
                           padding: const EdgeInsets.only(top: 3),
                           child: Text(
                             e['conversation']['summary'].toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13,
                                 fontStyle: FontStyle.italic,
                                 color: AppColors.textSecondary),
@@ -388,7 +388,7 @@ class DaySummaryState extends State<DaySummary> {
             ? 'Nothing unusual against your usual pattern.'
             : 'Still learning this routine — there is not enough history yet '
                 'to say what usual looks like for you.',
-        style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       );
     }
     return Column(
@@ -405,7 +405,7 @@ class DaySummaryState extends State<DaySummary> {
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(t,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: AppColors.textPrimary))),
               ],
             ),
@@ -464,7 +464,7 @@ class DaySummaryState extends State<DaySummary> {
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text((_leftBehind.first['title'] ?? '').toString(),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: AppColors.dangerText))),
               ],
             ),
@@ -475,7 +475,7 @@ class DaySummaryState extends State<DaySummary> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.inventory_2_outlined,
+                Icon(Icons.inventory_2_outlined,
                     size: 14, color: AppColors.textSecondary),
                 const SizedBox(width: 8),
                 Expanded(
@@ -483,7 +483,7 @@ class DaySummaryState extends State<DaySummary> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(it['name'].toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary)),
@@ -497,7 +497,7 @@ class DaySummaryState extends State<DaySummary> {
                                   _titleCase(it['placement'].toString()),
                                 _clock(it['at']),
                               ].where((x) => x.isNotEmpty).join(' · '),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppColors.textMuted),
                       ),
                     ],
@@ -524,12 +524,12 @@ class DaySummaryState extends State<DaySummary> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               children: [
-                const Icon(Icons.people_outline,
+                Icon(Icons.people_outline,
                     size: 14, color: AppColors.textSecondary),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(p,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: AppColors.textPrimary))),
               ],
             ),
@@ -561,13 +561,13 @@ class DaySummaryState extends State<DaySummary> {
                       child: Text(
                           (c['person_name'] ?? c['title'] ?? 'Someone')
                               .toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary)),
                     ),
                     Text(_clock(c['at']),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppColors.textMuted)),
                   ],
                 ),
@@ -576,7 +576,7 @@ class DaySummaryState extends State<DaySummary> {
                   (c['summary'] ?? '').toString().isNotEmpty
                       ? c['summary'].toString()
                       : 'No summary.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14, color: AppColors.textSecondary),
                 ),
               ],
@@ -596,7 +596,7 @@ class DaySummaryState extends State<DaySummary> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(_clock(d['scheduled_time']),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary)),
@@ -606,13 +606,13 @@ class DaySummaryState extends State<DaySummary> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text((d['medication_name'] ?? '').toString(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary)),
               if ((d['dosage'] ?? '').toString().isNotEmpty)
                 Text(d['dosage'].toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: AppColors.textMuted)),
             ],
           ),
@@ -744,7 +744,7 @@ class DaySummaryState extends State<DaySummary> {
               _fix?['lat'] == null
                   ? 'No location has been reported yet.'
                   : 'Last placed ${_clock(_fix!['timestamp'])}.',
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           ),
           const SizedBox(height: 14),

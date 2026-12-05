@@ -543,7 +543,7 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600, height: 1.4)),
                 if (kf != null && kf.isNotEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: Text('Tap the photo to see the spot.',
                         style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
@@ -796,8 +796,8 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                             child: DropdownButton<String>(
                               isDense: true,
                               value: service.selectedUser?['_id'],
-                              icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
-                              style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                              icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
+                              style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                               onChanged: (String? newValue) {
                                 if (newValue != null) service.setSelectedUser(newValue);
                               },
@@ -838,7 +838,7 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.textMuted),
+                            Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.textMuted),
                             const SizedBox(width: 7),
                             Flexible(
                               child: Text(
@@ -921,7 +921,7 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                 ],
               ),
               if (_asking)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text('Looking through your memories...',
                       style: TextStyle(fontSize: 13, color: AppColors.textMuted)),

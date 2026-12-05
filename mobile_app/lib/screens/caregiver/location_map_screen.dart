@@ -163,8 +163,8 @@ class _LocationMapScreenState extends State<LocationMapScreen> {
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: service.selectedUser?['_id'],
-                    icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
-                    style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                    icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                    style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                     onChanged: (String? newValue) {
                       if (newValue != null) {
                         service.setSelectedUser(newValue);
@@ -260,7 +260,7 @@ class _LocationMapScreenState extends State<LocationMapScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.location_off, size: 64, color: AppColors.textMuted),
+            Icon(Icons.location_off, size: 64, color: AppColors.textMuted),
             const SizedBox(height: 16),
             Text(_error!, style: const TextStyle(color: AppColors.danger)),
             const SizedBox(height: 16),
