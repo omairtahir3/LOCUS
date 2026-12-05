@@ -10,23 +10,23 @@
 :root {
   /* Primary palette */
   --primary: #0D9488;
-  --primary-light: #CCFBF1;
-  --primary-dark: #115E59;   /* primary teal */
+  --primary-light: #C9E3D1;  /* a light chip on the sage card */
+  --primary-dark: #0A4A44;   /* the ink that pairs with --primary-light */
   --primary-hover: #0F766E;
 
   /* Accent */
   --accent: #6366F1;
-  --accent-light: #EEF2FF;
+  --accent-light: #DDE3F7;
 
   /* Semantic */
   --success: #10B981;
-  --success-light: #D1FAE5;
+  --success-light: #CDEBDB;
   --warning: #F59E0B;
-  --warning-light: #FEF3C7;
+  --warning-light: #F6E6BC;
   --danger: #EF4444;
-  --danger-light: #FEE2E2;
+  --danger-light: #F6D6D4;
   --info: #3B82F6;
-  --info-light: #DBEAFE;
+  --info-light: #D4E2F7;
 
   /* Neutrals */
   /* The page, as a layer rather than a colour: .app-shell::before paints
@@ -44,37 +44,38 @@
     linear-gradient(168deg, #A4E1D7 0%, #A9E0D4 34%, #B0DBCB 70%, #B7D3C1 100%);
 
   /* The recessed fill inside a card -- progress troughs, code blocks,
-     storage panels. Darker than the card, which a trough should be; it
-     only ever carries a bar or large text. */
-  --bg: #DCC29A;
+     storage panels. Darker than the card, which a trough should be. */
+  --bg: #7FAB8D;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
   /* The container colour, as supplied. A real tan rather than a tinted
      white: 27 per cent saturation against the 4 per cent #F7F3EC had.
 
-     It sits very close to the page in VALUE -- 1.04 against the ground's
-     lightest stop, 1.13 against its darkest -- so a card cannot rely on
-     being lighter than what is behind it. Hue does most of the separating
-     here: cool aqua page, warm sand card. The edge is drawn as well, by a
-     border at 1.29 and a heavier lift, because hue alone is not something
-     to lean a layout on. */
-  --surface: #F0D5AF;
+     A mid-tone sage, and the third direction the ink has had to take in
+     as many passes. The reason is worth stating: a container's colour
+     decides which way its text goes. #F0D5AF was light, so ink was dark;
+     #104C64 was dark, so ink was light; this sits between them at 0.42
+     luminance, where dark ink clears 5.5 and light ink only reaches 2.2.
+     Dark ink again, with tighter headroom than a pale card gives --
+     muted lands at 4.96, just over the floor. */
+  --surface: #8EB79B;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
-  /* Inside a card this steps UP, not down: on a sand card a darker
-     sub-surface costs the muted ink its floor, so the step goes the other
-     way. 1.20 against the card, and muted reads 6.8 on it. */
-  --surface-2: #F8EBD4;
-  --surface-hover: #F8EBD4;
+  /* Lighter than the card, not darker: a darker well on this sage drops
+     muted ink to 4.17 and under the floor; lighter puts it at 5.9. */
+  --surface-2: #A3C6AE;
+  --surface-hover: #A3C6AE;
 
-  /* This carries more weight than it used to. With the card and the page
-     nearly the same value, the border is doing work that value used to do:
-     1.29 against the card, which is a hairline that is actually visible. */
-  --border: #D8BC8E;
-  --border-light: #E4CFAC;
+  /* Darker than the card again. */
+  --border: #6B9C7B;
+  --border-light: #7CA98A;
+  /* Hover. Cards changed only their shadow before, which on a dark surface
+     is close to no feedback at all -- a shadow needs something lighter
+     underneath to fall on. The edge brightens instead. */
+  --border-hover: #437053;
 
-  --text-primary: #163A38;      /* 11.8:1 on a card, 7.7 on the page */
+  --text-primary: #0C2523;      /*  7.2:1 on the card */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
      page and 4.24 on a card -- under the 4.5 floor for body text, and the
      brief also asks for accessibility, so the floor wins and the colour
@@ -86,8 +87,8 @@
      passes easily and a muted grey that fails on the page still looks fine
      in testing. Both moved darker twice: once when the page deepened, and
      again when it became this gradient. */
-  --text-secondary: #3A4B49;    /*  5.7:1 on the darkest stop, 8.8 on a card */
-  --text-muted: #42544F;        /*  5.0:1 there, 7.7 on a card */
+  --text-secondary: #1B3733;    /*  5.7:1 */
+  --text-muted: #24413C;        /*  5.0:1 -- the floor, on a card this saturated */
   --text-inverse: #FFFFFF;
 
   /* Semantic colours as TEXT. The bright values above are mark and fill
@@ -106,13 +107,13 @@
      before the ground was tinted, and tinting took it to 3.97:1. At #0c6f66
      it is 6.03:1 on white, 5.70:1 on a card and 4.91:1 on the ground, so it
      holds on all three. */
-  --primary-text: #0A5C55;   /* 4.8:1 on the tan card; #0c6f66 was 3.7 */
-  --success-text: #09704d;
-  --warning-text: #704806;   /* 4.9:1; #875706 was 3.8 */
-  --danger-text:  #8E2323;   /* 5.3:1; #be3535 was 3.4 */
+  --primary-text: #0A4A44;   /* 4.5:1 */
+  --success-text: #0B4A33;   /* 4.6:1 */
+  --warning-text: #4E3304;   /* 5.2:1 */
+  --danger-text:  #6E1B1B;   /* 5.1:1 */
   /* #3B82F6 measures 3.68:1 on --info-light, so an informational heading was
      the least readable line in its own banner. */
-  --info-text:    #1d4ed8;
+  --info-text:    #14307A;   /* 5.4:1 */
 
   /* Layout */
   /* The floating dock replaced a 260px sidebar and a 64px topbar. Only its
@@ -148,8 +149,8 @@
   /* Depth, tuned rather than the stock rgba(0,0,0,.1) under everything.
      Teal-tinted shadow so it belongs to this palette instead of greying the
      surface, and two layers so edges stay crisp while the cast stays soft. */
-  --lift-1: 0 1px 2px rgba(60, 46, 20, .12), 0 2px 5px rgba(60, 46, 20, .09);
-  --lift-2: 0 2px 5px rgba(60, 46, 20, .13), 0 14px 30px -10px rgba(60, 46, 20, .26);
+  --lift-1: 0 1px 2px rgba(16, 44, 34, .14), 0 2px 6px rgba(16, 44, 34, .10);
+  --lift-2: 0 2px 6px rgba(16, 44, 34, .16), 0 16px 32px -12px rgba(16, 44, 34, .30);
   --lift-3: 0 4px 8px rgba(13, 80, 76, .07), 0 18px 32px -12px rgba(13, 80, 76, .16);
 
   /* Shadows */
@@ -198,6 +199,7 @@ html[data-theme="dark"] {
   --surface-hover: #173936;
   --border: #1F443F;
   --border-light: #193A36;
+  --border-hover: #3C7A72;   /* 1.9 against a dark card */
 
   --text-primary: #E8F3F0;      /* 12.5:1 on a card */
   --text-secondary: #A9C6C2;    /*  7.8:1 */
@@ -230,8 +232,15 @@ html[data-theme="dark"] {
 
 /* The empty-state discs read from the capability tints in tokens.css. Those
    are light by design; on a dark card they are the hole the rule above
-   describes. */
-html[data-theme="dark"] {
+   describes.
+
+   Scoped to .app-shell, NOT to html. The landing page uses the same
+   --lc-cap-* tokens for its mock panels and is NOT themed -- there is no
+   way to reach Settings without signing in -- so a global override put a
+   deep purple behind "You had breakfast in the kitchen..." while the
+   landing kept its dark ink: 1.07 contrast, invisible. The app shell is
+   the only place these should reach. */
+html[data-theme="dark"] .app-shell {
   --lc-cap-dose-bg:  #0C3A2B;
   --lc-cap-face-bg:  #3A2C09;
   --lc-cap-item-bg:  #11294A;
@@ -3559,7 +3568,11 @@ img {
   transition: box-shadow var(--transition-base), transform var(--transition-base);
 }
 
-.bento-card:hover { box-shadow: var(--lift-2); transform: translateY(-1px); }
+.bento-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--lift-2);
+  transform: translateY(-1px);
+}
 
 .bento-card-head {
   display: flex;
@@ -3713,14 +3726,18 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #E2CDA6;
-  border: 1px solid #D8BC8E;
+  background: #A3C6AE;
+  border: 1px solid #7CA98A;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .day-line li:hover .day-line-card {
-  background: #D2E9E0;
-  border-color: rgba(17, 94, 89, .28);
+  /* Lighter than the row, on a dark card. It was #D2E9E0 -- a pale mint
+     chosen when the card was pale, and it survived three changes of card
+     colour because a hover state is only wrong while you are pointing at
+     it. */
+  background: #B5D4BE;
+  border-color: var(--border-hover);
 }
 
 .day-line-thumb {
@@ -3757,7 +3774,7 @@ img {
    suggest something is loading when nothing is. */
 .day-ghost { padding: 6px 0 2px; }
 
-.day-line.is-ghost li::before { background: rgba(120, 100, 64, .16); }
+.day-line.is-ghost li::before { background: rgba(16, 44, 34, .18); }
 
 .day-line.is-ghost .day-line-node {
   border-color: rgba(13, 148, 136, .20);
@@ -3765,7 +3782,7 @@ img {
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #E7D4B1;
+  background: #9BC0A7;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -3777,10 +3794,10 @@ img {
 .ghost-bar {
   height: 9px;
   border-radius: var(--radius-full);
-  background: rgba(120, 100, 64, .14);
+  background: rgba(16, 44, 34, .13);
 }
 
-.ghost-bar.is-short { background: rgba(120, 100, 64, .10); }
+.ghost-bar.is-short { background: rgba(16, 44, 34, .09); }
 
 .day-ghost-line {
   margin-top: 14px;
@@ -4505,7 +4522,7 @@ img {
   height: 30px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(160deg, var(--primary-light), #E6FFFA);
+  background: linear-gradient(160deg, var(--primary-light), #B3DCC0);
   border: 1px solid rgba(13, 148, 136, .20);
   color: var(--primary-dark);
 }
@@ -4782,7 +4799,11 @@ img {
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, rgba(254, 243, 199, .80), rgba(255, 251, 235, .92));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 18px -10px rgba(146, 97, 7, .35);
-  color: var(--text-primary);
+  /* Named, not --text-primary. This panel is light in BOTH themes -- it
+     sits on the page rather than in a card -- so it cannot follow a token
+     that flipped when the cards went dark. Reading --text-primary is
+     exactly how it ended up pale-on-pale. 10.9:1 on the amber. */
+  color: #3F2D06;
 }
 
 .bento-banner-icon {
@@ -4802,7 +4823,7 @@ img {
 
 .bento-banner-sub {
   font-size: var(--text-sm);
-  color: var(--text-secondary);
+  color: #6B5312;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
