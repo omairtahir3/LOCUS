@@ -10,7 +10,7 @@
 :root {
   /* Primary palette */
   --primary: #0D9488;
-  --primary-light: #CFF2E7;  /* a light chip on the mint card */
+  --primary-light: #B4ECD0;  /* a light chip on the emerald card */
   --primary-dark: #0A4A44;   /* the ink that pairs with --primary-light */
   --primary-hover: #0F766E;
 
@@ -45,43 +45,41 @@
 
   /* The recessed fill inside a card -- progress troughs, code blocks,
      storage panels. Darker than the card, which a trough should be. */
-  --bg: #73CBB5;
+  --bg: #35AE78;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
   /* The container colour, as supplied. A real tan rather than a tinted
      white: 27 per cent saturation against the 4 per cent #F7F3EC had.
 
-     A light mint. Dark ink, with plenty of headroom this time: body 10.1,
-     secondary 8.0, muted 7.0, and the dimmest semantic colour 6.4.
+     A saturated emerald, and the first of these that solves the problem
+     the last one had: 1.58 against the page gradient's lightest stop and
+     1.44 against its darkest, where #8CDCC9 managed 1.09 and 1.01. It is
+     a long way down in value from the page rather than beside it, so a
+     card reads as sitting ON something again.
 
-     What it does NOT have is separation from the page. The ground gradient
-     is aqua at hue 168 and this is mint at 166, within a hundredth of its
-     lightness: 1.09 against the gradient's lightest stop and 1.01 against
-     its darkest. Unlike the sand, which was warm against a cool page and
-     got separation from hue, this card and this page are the same colour
-     family at the same value.
-
-     So the border is the only thing holding the two apart, and it is
-     weighted for that -- 1.58 against the card, where a hairline on a pale
-     card was 1.29. If the cards still read as merging into the page, the
-     fix is the GROUND rather than this: lighten or darken the gradient and
-     the separation comes back. */
-  --surface: #8CDCC9;
+     Dark ink, and the headroom is the tightest of any card so far -- muted
+     lands at 4.80. Two semantic colours had to be darkened to clear at
+     all; see --primary-text and --success-text below. There is no room to
+     take this further toward black without losing them. */
+  --surface: #3FC086;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
-  /* Darker again. The card is light enough that a darker sub-surface
-     keeps muted ink at 6.0, where on the sage it fell to 4.17. */
-  --surface-2: #79CFBA;
-  --surface-hover: #79CFBA;
+  /* Lighter. This token has now reversed direction once per card colour,
+     and the rule behind it is always the same: it goes whichever way keeps
+     muted ink off the floor. Darker here puts muted at 3.67; lighter puts
+     it at 5.7. */
+  --surface-2: #5FCE9C;
+  --surface-hover: #5FCE9C;
 
-  /* Carrying the separation the card's own value cannot: 1.58. */
-  --border: #4FB49B;
-  --border-light: #6FC7B1;
+  /* The card carries its own separation again, so this is back to being a
+     hairline rather than the only thing holding the layout together. */
+  --border: #2FA471;
+  --border-light: #5FCE9C;
   /* Hover. Cards changed only their shadow before, which on a dark surface
      is close to no feedback at all -- a shadow needs something lighter
      underneath to fall on. The edge brightens instead. */
-  --border-hover: #1F7563;
+  --border-hover: #17603F;
 
   --text-primary: #0C2523;      /*  7.2:1 on the card */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
@@ -115,8 +113,8 @@
      before the ground was tinted, and tinting took it to 3.97:1. At #0c6f66
      it is 6.03:1 on white, 5.70:1 on a card and 4.91:1 on the ground, so it
      holds on all three. */
-  --primary-text: #0A4A44;   /* 4.5:1 */
-  --success-text: #0B4A33;   /* 4.6:1 */
+  --primary-text: #073E39;   /* 5.2:1 -- #0A4A44 was 4.38 on this card */
+  --success-text: #083D2A;   /* 5.3:1 -- #0B4A33 was 4.46 */
   --warning-text: #4E3304;   /* 5.2:1 */
   --danger-text:  #6E1B1B;   /* 5.1:1 */
   /* #3B82F6 measures 3.68:1 on --info-light, so an informational heading was
@@ -3734,8 +3732,8 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #A6E6D6;
-  border: 1px solid #6FC7B1;
+  background: #5FCE9C;
+  border: 1px solid #2FA471;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3744,7 +3742,7 @@ img {
      chosen when the card was pale, and it survived three changes of card
      colour because a hover state is only wrong while you are pointing at
      it. */
-  background: #B6EDE0;
+  background: #74D8AB;
   border-color: var(--border-hover);
 }
 
@@ -3790,7 +3788,7 @@ img {
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #9DE2D1;
+  background: #58C997;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -4530,7 +4528,7 @@ img {
   height: 30px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(160deg, var(--primary-light), #B0EADB);
+  background: linear-gradient(160deg, var(--primary-light), #8FE0BC);
   border: 1px solid rgba(13, 148, 136, .20);
   color: var(--primary-dark);
 }
