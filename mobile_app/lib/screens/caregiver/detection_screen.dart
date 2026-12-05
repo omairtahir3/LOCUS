@@ -122,7 +122,7 @@ class _DetectionScreenState extends State<DetectionScreen> {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
                   child: Text(
                     _isRunning ? 'LIVE' : 'OFF',
                     style: TextStyle(

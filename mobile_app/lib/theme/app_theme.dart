@@ -21,7 +21,7 @@ class AppColors {
   // Primary: teal. --primary is the FILL; --primary-dark is the pressed and
   // the on-tint ink.
   static const primary = Color(0xFF0D9488);
-  static const primaryLight = Color(0xFFCCFBF1);
+  static const primaryLight = Color(0xFFBCE4F0);
   static const primaryDark = Color(0xFF0F766E);
   static const onPrimary = Color(0xFFFFFFFF);
 
@@ -41,31 +41,53 @@ class AppColors {
   static const info = Color(0xFF3B82F6);
   static const infoLight = Color(0xFFDBEAFE);
 
-  // The same meanings as WORDS. Each clears 4.6:1 on the ground. Use these
-  // whenever the colour is carrying text, and the bright ones above for
-  // fills. #3B82F6 measures 3.68:1 on --info-light, which made an
-  // informational heading the least readable line in its own banner.
-  static const primaryText = Color(0xFF0B7F75);
-  static const successText = Color(0xFF0B825A);
-  static const warningText = Color(0xFF9D6507);
-  static const dangerText = Color(0xFFCE3A3A);
-  static const infoText = Color(0xFF1D4ED8);
+  // The same meanings as WORDS. Use these whenever the colour is carrying
+  // text, and the bright ones above for fills.
+  //
+  // These are darker than they look like they need to be, and the reason is
+  // the card: the web's containers went through five colours before settling
+  // on a pale blue, and each one was measured. The values here are the ones
+  // that survived all of them -- on the most saturated card tried, the old
+  // #0B7F75 fell to 3.71 and #CE3A3A to 3.44.
+  static const primaryText = Color(0xFF073E39);   //  9.1:1 on the card
+  static const successText = Color(0xFF083D2A);   //  9.3:1
+  static const warningText = Color(0xFF4E3304);   //  8.9:1
+  static const dangerText = Color(0xFF6E1B1B);    //  8.7:1
+  static const infoText = Color(0xFF14307A);      //  9.2:1
 
-  // Surfaces.
-  static const background = Color(0xFFF8FAFC);
-  static const surface = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF1F5F9);   // --surface-hover
-  static const border = Color(0xFFE2E8F0);
-  static const borderLight = Color(0xFFF1F5F9);
-  static const shadow = Color(0x14000000);
+  // Surfaces, matching web src/index.css.
+  //
+  // `background` is a FLAT stand-in for what the web paints as a gradient
+  // (#A4E1D7 at the top to #B7D3C1 at the bottom). Flutter cannot put a
+  // gradient in a Color, so this is its midpoint; `pageGradient` below is
+  // the real thing for any screen that wants to paint it properly.
+  static const background = Color(0xFFACDDCF);
+  static const surface = Color(0xFFC7E5F2);
+  static const surface2 = Color(0xFFB5DAEA);
+  static const border = Color(0xFF9FCDE2);
+  static const borderLight = Color(0xFFB5DAEA);
+  // The recessed fill: read-only fields, code blocks, table header rows.
+  // It carries TEXT in almost every use, so it is measured like any other
+  // surface rather than treated as a trough.
+  static const well = Color(0xFFAFD6E8);
+  static const shadow = Color(0x1A0D504C);
 
-  // Ink. Very dark teal rather than slate: it belongs to this palette and
-  // measures 15.9:1 on the page ground. textMuted was #94A3B8 at 2.45:1,
-  // which fails AA even at large sizes -- readers here often have reduced
-  // contrast sensitivity, so muted must still be readable.
-  static const textPrimary = Color(0xFF0E2B29);     // 15.9:1
-  static const textSecondary = Color(0xFF4D5A66);   //  7.4:1
-  static const textMuted = Color(0xFF5F6B76);       //  5.6:1
+  /// The page, as the web paints it. Use with a Container/DecoratedBox
+  /// behind a transparent Scaffold where a screen wants the real ground.
+  static const pageGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFA4E1D7), Color(0xFFA9E0D4), Color(0xFFB0DBCB), Color(0xFFB7D3C1)],
+    stops: [0.0, 0.34, 0.70, 1.0],
+  );
+
+  // Ink. Very dark teal rather than slate: it belongs to this palette.
+  // Measured on `surface`, which is the surface that actually carries text;
+  // muted must stay readable because readers here often have reduced
+  // contrast sensitivity.
+  static const textPrimary = Color(0xFF0C2523);     // 12.2:1 on the card
+  static const textSecondary = Color(0xFF1B3733);   //  9.7:1
+  static const textMuted = Color(0xFF213B37);       //  9.1:1
   static const textInverse = Color(0xFFFFFFFF);
 
   // Amber-as-words, kept because screens still reference it. In this palette

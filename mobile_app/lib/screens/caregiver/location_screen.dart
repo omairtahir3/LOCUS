@@ -45,7 +45,7 @@ class LocationScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFE0F2FE), Color(0xFFCCFBF1), Color(0xFFF0FDF4)],
+                colors: [Color(0xFFE0F2FE), AppColors.primaryLight, Color(0xFFF0FDF4)],
               ),
             ),
             child: Stack(
