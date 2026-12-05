@@ -10,7 +10,7 @@
 :root {
   /* Primary palette */
   --primary: #0D9488;
-  --primary-light: #D2E2D6;  /* a light chip on the sage card */
+  --primary-light: #BCE4F0;  /* a chip on the pale blue card */
   --primary-dark: #0A4A44;   /* the ink that pairs with --primary-light */
   --primary-hover: #0F766E;
 
@@ -44,40 +44,44 @@
     linear-gradient(168deg, #A4E1D7 0%, #A9E0D4 34%, #B0DBCB 70%, #B7D3C1 100%);
 
   /* The recessed fill inside a card -- progress troughs, code blocks,
-     storage panels. Darker than the card, which a trough should be. */
-  --bg: #85A08A;
+     storage panels -- and, it turns out, the read-only fields in Settings,
+     the table header rows in Relationships, and a code block. Eight of its
+     ten uses carry TEXT, not a bar, so it has to clear 4.5 like any other
+     surface. The comment here used to claim the opposite, and on the
+     darkened emerald that was wrong by seven ink pairs at once: muted hit
+     4.00 and danger 3.81 on a surface nobody had thought to measure.
+     Checked now: muted 7.8, the dimmest 7.4. */
+  --bg: #AFD6E8;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
   /* The container colour, as supplied. A real tan rather than a tinted
      white: 27 per cent saturation against the 4 per cent #F7F3EC had.
 
-     A muted grey-sage, and the best separation any of these has had:
-     1.70 against the page gradient's lightest stop, 1.56 against its
-     darkest. The card sits clearly below the page in value, so the border
-     is a hairline again rather than the thing holding the layout up.
+     A pale sky blue. Plenty of ink headroom -- the dimmest colour on it
+     measures 8.7, against 4.55 on the darkened emerald -- so nothing had
+     to move to accommodate it.
 
-     Dark ink. Headroom is tight -- the card is only 14 per cent saturated
-     but it is mid-value, and muted had to drop a step to clear 4.5 at all.
-     The semantic colours darkened for the emerald all still pass here, so
-     they are left alone. */
-  --surface: #92AA97;
+     Separation from the page is 1.11 to 1.22, which is thin. What carries
+     it is hue: the card is blue at 198 and the ground is aqua at 168, far
+     enough apart to read as two surfaces where the mint at 166 could not.
+     The border does the rest at 1.29. */
+  --surface: #C7E5F2;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
-  /* Lighter, as it was for the emerald, and for the same reason: darker
-     puts muted ink at 3.58 and lighter puts it at 5.5. Five card colours
-     in, the direction has only ever depended on one thing -- whether the
-     card is pale enough to take a darker well. */
-  --surface-2: #A7BCAB;
-  --surface-hover: #A7BCAB;
+  /* Darker, the usual direction, which a pale card can afford: muted
+     reads 8.1 on it. */
+  --surface-2: #B5DAEA;
+  --surface-hover: #B5DAEA;
 
-  /* A hairline, since the card separates itself. */
-  --border: #78937D;
-  --border-light: #A7BCAB;
+  /* A hairline, and with the card this close to the page in value it is
+     doing more than usual: 1.29. */
+  --border: #9FCDE2;
+  --border-light: #B5DAEA;
   /* Hover. Cards changed only their shadow before, which on a dark surface
      is close to no feedback at all -- a shadow needs something lighter
      underneath to fall on. The edge brightens instead. */
-  --border-hover: #4A6650;
+  --border-hover: #5FA5C6;
 
   --text-primary: #0C2523;      /*  7.2:1 on the card */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
@@ -3730,8 +3734,8 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #A7BCAB;
-  border: 1px solid #78937D;
+  background: #B5DAEA;
+  border: 1px solid #9FCDE2;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3740,7 +3744,7 @@ img {
      chosen when the card was pale, and it survived three changes of card
      colour because a hover state is only wrong while you are pointing at
      it. */
-  background: #B4C7B8;
+  background: #A8D2E6;
   border-color: var(--border-hover);
 }
 
@@ -3786,7 +3790,7 @@ img {
 }
 
 .day-line.is-ghost .day-line-card {
-  background: #9FB6A4;
+  background: #BFE0EF;
   border-style: dashed;
   border-color: rgba(13, 80, 76, .10);
   flex-direction: column;
@@ -4526,7 +4530,7 @@ img {
   height: 30px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(160deg, var(--primary-light), #BCD2C1);
+  background: linear-gradient(160deg, var(--primary-light), #D4EDF7);
   border: 1px solid rgba(13, 148, 136, .20);
   color: var(--primary-dark);
 }
