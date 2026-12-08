@@ -117,9 +117,14 @@ chk("the shortlisting bar is below every bar it replaces",
 chk("an unverified shortlist falls back to the item's own bar",
     'best_sim < best_strict' in src and 'shortlisted but not verified' in src,
     "a lower bar with the check absent is how Car Keys reached 0.705")
-chk("it applies only where the class is a MEASURED fact",
-    "self._class_agrees(d, item) and _vb.VERIFY_MATCHES" in src,
-    "never on two names sharing an English word")
+chk("the shortlist relaxes for a DISAGREEING class too, not only an agreeing one",
+    "if (_vb.VERIFY_MATCHES" in src
+    and "self._class_agrees(d, item) and _vb.VERIFY_MATCHES" not in src,
+    "a phone boxed as 'Cup' or 'Telephone' now reaches the verifier instead of "
+    "dying at the 0.85 wall; the verifier, not the label, is the gate")
+chk("but only where a verify gallery exists to catch a false match",
+    'len(item.get("verify_embeddings") or [])' in src,
+    "an item with no gallery keeps the strict bar")
 
 # ── gather the evidence, grouped by place ──────────────────────────────────
 by_min = defaultdict(list)
@@ -186,8 +191,12 @@ def claims(crop, item, det_class, det_conf):
     agrees_cls = det_class == item.get('detector_class')
     strict = (II.LOW_CONF_MATCH_THRESHOLD if det_conf < 0.30
               else II.DailyItemIndexer.CLASS_AGREE_MATCH_THRESHOLD) if agrees_cls else 0.85
+    # The shortlist relaxation no longer depends on the class agreeing: a verify
+    # gallery plus a runnable verifier is enough, because the verifier is the
+    # gate. strict stays the item's own bar for the fallback when the verifier
+    # cannot or does not agree. Mirrors the code in _enrich_with_exemplar_matches.
     bar_now = min(strict, II.VERIFIED_BOX_THRESHOLD) if (
-        agrees_cls and have_verifier and len(item.get('verify_embeddings') or [])) else strict
+        have_verifier and len(item.get('verify_embeddings') or [])) else strict
     if sim < bar_now:
         return False, sim, strict, None
     ok, vs = verifier.agrees(crop, item.get('verify_embeddings'))

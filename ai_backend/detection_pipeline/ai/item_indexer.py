@@ -2459,8 +2459,34 @@ class DailyItemIndexer:
                 thresh = strict
                 # MobileNet shortlists, the verifier decides -- but only where
                 # there is a verifier able to decide. See VERIFIED_BOX_THRESHOLD.
+                #
+                # This relaxation used to require the class to AGREE, which left
+                # a hole the 9 December bedroom run fell straight into. The
+                # wearer's phone, lying screen-off on patterned bedding, was
+                # boxed by YOLO as "Cup" -- a disagreeing class, bar 0.85.
+                # MobileNet actually ranked it correctly (0.760 to the phone,
+                # 0.451 to the earbuds) and the verifier put it at 0.740, but
+                # the box never reached the verifier: a disagreeing class kept
+                # the 0.85 bar, 0.760 fell short, and it was dropped. So the
+                # phone sitting plainly on the bed was never recorded, and the
+                # move logged only minutes later at the desk where YOLO called
+                # it "Cell Phone" again.
+                #
+                # The 0.85 bar exists because disagreeing-class boxes are where
+                # every observed false positive came from -- but that was true
+                # BEFORE a verifier existed. The verifier is the gate those
+                # false positives now meet: a real Cup, or a landline boxed as
+                # "Telephone", is embedded by DINOv2 and refused. So the
+                # shortlist relaxes for a disagreeing class too, and the only
+                # boxes it newly admits are the ones the verifier positively
+                # agrees to. best_strict stays at 0.85 below, so if the verifier
+                # does NOT agree (refused, no budget, unavailable) the box falls
+                # back to the strict bar and is rejected exactly as before.
+                #
+                # Gated on a verify gallery existing: an item with none keeps
+                # the 0.85 bar, because there is nothing to catch a false match.
                 from ai import verifier as _vb
-                if (self._class_agrees(d, item) and _vb.VERIFY_MATCHES
+                if (_vb.VERIFY_MATCHES
                         and len(item.get("verify_embeddings") or [])
                         and _vb.available() and self._verify_budget > 0):
                     thresh = min(strict, VERIFIED_BOX_THRESHOLD)

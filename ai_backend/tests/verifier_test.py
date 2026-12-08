@@ -201,6 +201,30 @@ check("the real Car Keys false positive is named in the code",
       "0.705 cleared the relaxed bar while the check was silently absent")
 
 print()
+print("7b. the shortlist relaxes for a DISAGREEING class too, verifier-gated")
+# A phone boxed as "Cup" is a disagreeing class (bar 0.85). MobileNet ranked
+# it 0.760 to the phone and the verifier 0.740, but the box was dropped at the
+# 0.85 wall before the verifier was ever asked. The relaxation now reaches it.
+_reln = src[src.index("strict = self._match_threshold(d, item)"):
+            src.index("thresh = min(strict, VERIFIED_BOX_THRESHOLD)") + 60]
+check("the detector-box relaxation no longer requires class agreement",
+      "if (_vb.VERIFY_MATCHES" in _reln
+      and "self._class_agrees(d, item) and _vb.VERIFY_MATCHES" not in _reln,
+      "it gates on a verify gallery + a runnable verifier, not on the label "
+      "agreeing: MobileNet's 0.85 disagree bar was a wall the verifier never "
+      "got to answer")
+check("but it still gates on a verify gallery existing",
+      'len(item.get("verify_embeddings") or [])' in _reln,
+      "an item with no gallery keeps the 0.85 bar -- nothing would catch a "
+      "false match")
+check("the strict bar is kept so a non-agreeing verifier result still rejects",
+      "best_strict = strict" in src,
+      "refused / no-budget / unavailable falls back to 0.85 exactly as before")
+check("the 9 December bedroom miss is recorded as the reason",
+      'boxed by YOLO as "Cup"' in src and "0.760" in src,
+      "the phone on the bed, MobileNet 0.760, verifier 0.740, dropped at 0.85")
+
+print()
 print("8. every claim records whether it was actually checked")
 check("_verified reports WHY, not just yes or no",
       "-> tuple[bool, str, float]" in src)
