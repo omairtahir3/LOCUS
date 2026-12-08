@@ -59,13 +59,44 @@ tempting fix is `0.0.0.0/0`, which allows connections from anywhere and leaves
 the database user's password as the only barrier. Prefer re-adding the real
 address.
 
-### 4. Get the connection string
+### 4. Get the connection string — and do not use the `+srv` form on this machine
 
-Atlas → Connect → Drivers → Node.js:
+Atlas → Connect → Drivers → Node.js gives the modern form:
 
 ```
-mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+mongodb+srv://<user>:<password>@cluster0.173yvyx.mongodb.net/
 ```
+
+**It does not work on this machine, and the reason is worth recording.** A
+`mongodb+srv://` URI makes the driver perform a DNS SRV lookup to discover the
+cluster's hosts. Node's driver uses `dns.resolveSrv`, which queries the
+configured DNS servers directly rather than going through the Windows resolver,
+and this machine has two active interfaces with different DNS servers —
+`192.168.15.1` on Ethernet and `192.168.1.1` on Wi-Fi. Windows picks the one
+that is actually routable; the driver's resolver does not, and the connection
+fails before authentication is ever attempted:
+
+```
+querySrv ECONNREFUSED _mongodb._tcp.cluster0.173yvyx.mongodb.net
+```
+
+The record itself is fine — `Resolve-DnsName -Type SRV` returns all three shard
+hosts. Only the driver's path to DNS is broken, and it would break `server.js`
+exactly as it breaks the migration script.
+
+The fix is the standard (pre-SRV) connection string, which names the hosts
+directly and needs no SRV record. Host lookups go through `dns.lookup`, which
+uses the OS resolver and works. This also removes a dependency on SRV queries
+being permitted by whatever network the system is presented on:
+
+```
+mongodb://<user>:<password>@ac-k76rn0j-shard-00-00.173yvyx.mongodb.net:27017,ac-k76rn0j-shard-00-01.173yvyx.mongodb.net:27017,ac-k76rn0j-shard-00-02.173yvyx.mongodb.net:27017/...?ssl=true&authSource=admin
+```
+
+`authSource=admin` is required: Atlas keeps database users in `admin`, and
+without it authentication is attempted against `locusDB` and fails. Atlas will
+also hand you this form directly — in the Connect dialog, set the driver version
+to "Node.js 2.2.12 or later".
 
 Percent-encode the password if it contains any of `@ : / ? # [ ] %`. An
 unencoded `@` splits the URI and the resulting error does not say so.
@@ -74,22 +105,26 @@ unencoded `@` splits the URI and the resulting error does not say so.
 
 Both files are gitignored. Neither belongs in version control.
 
+Write `<hosts>` below as the comma-separated host list from step 4.
+
 `web_app/backend/.env` — replace the `MONGO_URI` line:
 
 ```
-MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/locusDB?retryWrites=true&w=majority
+MONGO_URI=mongodb://<user>:<password>@<hosts>/locusDB?ssl=true&authSource=admin&retryWrites=true&w=majority
 ```
 
-`ai_backend/detection_pipeline/.env` — add:
+`ai_backend/detection_pipeline/.env`:
 
 ```
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+MONGODB_URI=mongodb://<user>:<password>@<hosts>/?ssl=true&authSource=admin&retryWrites=true&w=majority
 MONGODB_DB=locusDB
 ```
 
 The Node string carries `/locusDB` in the path because mongoose takes the
 database name from there. The Python side takes it from `MONGODB_DB` instead, so
-its URI needs no path. Use the same cluster in both: a split where events reach
+its URI needs no path. PyMongo resolves SRV through dnspython, which reads the
+same two-interface DNS configuration, so the standard form matters on the Python
+side for the same reason it does on the Node side. Use the same cluster in both: a split where events reach
 Atlas and notifications stay local is the one failure mode this arrangement is
 designed to prevent.
 
