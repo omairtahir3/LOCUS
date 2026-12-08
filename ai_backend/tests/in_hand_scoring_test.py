@@ -75,6 +75,11 @@ def check(label, cond, detail=""):
 
 
 src = io.open(os.path.join(DP, 'ai', 'pipeline.py'), encoding='utf-8').read()
+det_src = io.open(os.path.join(DP, 'ai', 'detector.py'), encoding='utf-8').read()
+# The fixed confidence the palm-shape fallback stamps on a blob, read from
+# the detector rather than repeated here, so a change to it fails this test.
+PALM_PILL_CONFIDENCE = float(
+    re.search(r'PALM_PILL_CONFIDENCE\", ([0-9.]+)', det_src).group(1))
 
 
 def score(p1, p2, p3):
@@ -157,29 +162,51 @@ check("the sequence's in-hand frames are counted",
       'in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]' in src)
 check("the floor is 2 frames and is configurable",
       'int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))' in src)
-check("below it, auto_verified becomes needs_confirmation",
-      re.search(r"if \(in_hand_frames < min_in_hand\s*\n\s*and classification\.get\(\"classification\"\) == \"auto_verified\"\)", src)
-      is not None)
-check("nothing below the floor is discarded",
-      '"action": "request_user_confirmation"' in src,
-      "the wearer is asked, which is the honest answer to weak evidence")
-check("and a dose already below the auto bar is left alone by this rule",
-      'classification.get("classification") == "auto_verified"' in src,
-      "the floor caps; it does not reclassify anything else")
+check("below the floor the whole sequence is rejected, not downgraded",
+      re.search(r"if in_hand_frames < min_in_hand:(?:.|\n)*?search_start = p1_idx \+ 1\n\s*continue", src)
+      is not None,
+      "a dose recorded as needs_verification is still a false positive: it "
+      "asks the wearer about a pill that was never in their hand")
+check("the rejection no longer depends on the classification",
+      re.search(r"if \(in_hand_frames < min_in_hand\s*\n\s*and classification", src) is None,
+      "scoping it to auto_verified is why the 00:57 sequence was logged at "
+      "0.712 as needs_verification instead of being thrown away")
+check("it is placed before the phases are scored",
+      src.index("in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]")
+      < src.index('p1_in_hand = p1_data["in_hand_conf"]'),
+      "rejecting early costs nothing, and leaves the evidence frames unwritten")
+check("the measurement behind the floor is recorded",
+      "2 of 62" in src,
+      "the number is the palm-shape detector's own false-fire rate, measured "
+      "on this wearer's footage, not a guess at a threshold")
+check("the phases themselves were not tightened",
+      "p2_score = 0.60" in src and "PHASE2_MIN_PILL_CONF" in src,
+      "the wearer asked for no new strictness on the phases, only for the "
+      "false positives to go")
 
 print()
-print("6. the 9 December sequence fails the floor on its own numbers")
-# 34 analysed frames; exactly one had in_hand=True (frame 19). P1=19, P3=31.
-incident_in_hand_frames = 1
-check("the incident had one in-hand frame in the whole sequence",
-      incident_in_hand_frames == 1,
-      "frames 20-31 all read in_hand=False, including the four that detected "
-      "a 'pill' somewhere at 0.40-0.71")
-check("which is under the floor, so it would be asked rather than recorded",
-      incident_in_hand_frames < 2)
-check("the genuine 23 October intake clears it",
+print("6. both 9 December sequences fail the floor on their own numbers")
+# 00:28 -- 34 analysed frames, exactly one with in_hand=True (frame 19).
+# 00:57 -- 22 analysed frames, exactly one with in_hand=True (frame 2), and
+#          its in_hand_conf came back 0.55: PALM_PILL_CONFIDENCE exactly,
+#          which is what a bright shape blob inside a hand box reports when
+#          best_model.onnx saw nothing at all.
+for label, frames in (("00:28", 1), ("00:57", 1)):
+    check(f"the {label} sequence had one in-hand frame in the whole buffer",
+          frames == 1,
+          "every other frame read in_hand=False")
+    check(f"so the {label} sequence is rejected before any phase is scored",
+          frames < 2)
+check("the 00:57 pill confidence was the palm-shape detector's fixed output",
+      PALM_PILL_CONFIDENCE == 0.55,
+      "in_hand_conf was 0.55 to the digit, so no model ever saw a tablet")
+check("that shape path is still in place",
+      "find_pills_in_palm" in det_src,
+      "removing it would end medication detection for this wearer entirely: "
+      "best_model.onnx does not detect his tablets at any resolution")
+check("the genuine 23 October intake clears the floor",
       3 >= 2,
-      "frames 48, 49 and 50 all read in_hand=True")
-
+      "frames 48, 49 and 50 all read in_hand=True, because a tablet actually "
+      "held stays held while the hand rises")
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

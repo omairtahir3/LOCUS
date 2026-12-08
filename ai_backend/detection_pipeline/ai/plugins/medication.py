@@ -291,6 +291,16 @@ class MedicationIntakePlugin(DetectorPlugin):
         if p3_data is None:
             return None
 
+        # A pill seen on one frame is the palm-shape detector's noise floor:
+        # it fired inside a hand in 2 of 62 ordinary keyframes, so a lone
+        # blob across a whole sequence is the background rate, not evidence.
+        # Kept in step with analyze_keyframes_batch in pipeline.py, which
+        # carries the full reasoning.
+        in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]
+                             if a["pill_in_hand"])
+        if in_hand_frames < int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2)):
+            return None
+
         # 4. Compute confidence
         confidence = self._compute_temporal_confidence([p1_data, p2_data, p3_data])
         

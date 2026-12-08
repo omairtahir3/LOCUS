@@ -2311,6 +2311,36 @@ class MedicationDetectionPipeline:
                 search_start = p1_idx + 1
                 continue
 
+            # ── A pill seen on one frame is the detector's noise floor ────
+            #
+            # find_pills_in_palm() reports a bright blob inside a MediaPipe
+            # hand box at a fixed 0.55, because best_model.onnx does not
+            # detect this wearer's tablets at all (see detector.py). That
+            # shape test was measured on ordinary footage: it fired inside a
+            # hand in 2 of 62 keyframes. So roughly 3% of ANY frames carry a
+            # blob, intake or not, and across a 20-frame sequence a lone one
+            # is the expected background rate rather than evidence.
+            #
+            # Both false doses of 9 December had exactly ONE in-hand frame.
+            # The 23 October intake that this detector is regression-tested
+            # against has three consecutive ones (frames 48, 49, 50), because
+            # a tablet actually held stays held while the hand rises.
+            #
+            # This rejects the sequence outright instead of downgrading it to
+            # needs_confirmation: a question the wearer cannot answer ("was
+            # there a pill in your hand 6 hours ago?") is still a false
+            # positive, just a politer one. Phases stay as lenient as they
+            # were; only the in-hand evidence has to be seen twice.
+            in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]
+                                 if a["pill_in_hand"])
+            min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
+            if in_hand_frames < min_in_hand:
+                print(f"[BatchAnalysis] ✗ Pill in hand on {in_hand_frames} frame(s) "
+                      f"of frames {p1_idx}-{p3_idx}, under the {min_in_hand} needed "
+                      f"— one frame is the palm-shape noise floor, rejecting")
+                search_start = p1_idx + 1
+                continue
+
             # ── ALL 3 PHASES FOUND — compute confidence ───────────────
             # Every number below is the pill that was ON THE HAND. Using the
             # frame's best detection here is what recorded a dose for a wearer
@@ -2374,34 +2404,6 @@ class MedicationDetectionPipeline:
             }
 
             classification = self.classify_event(confidence)
-
-            # ── A pill held for one frame is not a pill being taken ───────
-            #
-            # A real intake is visible in the hand across consecutive frames.
-            # The 23 October replay that this detector is regression-tested
-            # against has frames 48, 49 and 50 all reading in_hand=True. The
-            # false dose of 9 December had exactly ONE such frame out of 34,
-            # and every other frame in the buffer said in_hand=False -- which
-            # is what a detector flickering on a knuckle looks like, and is
-            # distinguishable from an intake without any new model.
-            #
-            # A floor on evidence, not on confidence: below it the wearer is
-            # asked instead of told, and nothing is discarded.
-            in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]
-                                 if a["pill_in_hand"])
-            min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
-            if (in_hand_frames < min_in_hand
-                    and classification.get("classification") == "auto_verified"):
-                print(f"[BatchAnalysis] pill in hand on {in_hand_frames} frame(s) "
-                      f"of this sequence, under the {min_in_hand} needed to record "
-                      f"a dose unasked — asking the wearer instead")
-                classification = {
-                    "classification": "needs_confirmation",
-                    "action": "request_user_confirmation",
-                    "message": ("A pill was seen in the hand only briefly; "
-                                "please confirm whether this dose was taken."),
-                    "confidence": confidence,
-                }
 
             # ── Three passed phases are never "missed" ────────────────────
             #
