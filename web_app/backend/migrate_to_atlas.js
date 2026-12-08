@@ -8,7 +8,9 @@
  * a large database.
  *
  *   SOURCE_URI  defaults to mongodb://127.0.0.1:27017
- *   TARGET_URI  required -- the mongodb+srv:// string from Atlas
+ *   TARGET_URI  the mongodb+srv:// string from Atlas. Falls back to MONGO_URI
+ *               from this folder's .env, so the password need not be typed on
+ *               a command line and end up in shell history.
  *   DB_NAME     defaults to locusDB
  *
  * Usage (from web_app/backend):
@@ -19,18 +21,33 @@
  * Reads only from the source. Never drops anything on the source.
  */
 
+require('dotenv').config();
 const { MongoClient } = require('mongodb');
 
 const SOURCE_URI = process.env.SOURCE_URI || 'mongodb://127.0.0.1:27017';
-const TARGET_URI = process.env.TARGET_URI;
+// MONGO_URI is where the Atlas string already lives once the deployment is
+// configured, so the ordinary case needs no argument at all. A target that is
+// still local would copy the database onto itself, so it is refused below.
+const TARGET_URI = process.env.TARGET_URI || process.env.MONGO_URI;
 const DB_NAME = process.env.DB_NAME || 'locusDB';
 const DRY = process.argv.includes('--dry-run');
 const FORCE = process.argv.includes('--force');
 const BATCH = 500;
 
 if (!TARGET_URI) {
-  console.error('TARGET_URI is not set. Put the Atlas connection string in it:');
+  console.error('No target. Set MONGO_URI in .env to the Atlas string, or pass it:');
   console.error('  TARGET_URI="mongodb+srv://user:pass@cluster.mongodb.net" node migrate_to_atlas.js');
+  process.exit(1);
+}
+if (TARGET_URI.includes('<db_password>')) {
+  console.error('The target still has the <db_password> placeholder in it.');
+  console.error('Replace it (brackets included) with the database user password from');
+  console.error('Atlas -> Database Access, percent-encoding any of @ : / ? # [ ] %.');
+  process.exit(1);
+}
+if (TARGET_URI === SOURCE_URI || /localhost|127\.0\.0\.1/.test(TARGET_URI)) {
+  console.error('The target is the local database. Nothing to copy, and --force');
+  console.error('against it would empty each collection before reading it.');
   process.exit(1);
 }
 
