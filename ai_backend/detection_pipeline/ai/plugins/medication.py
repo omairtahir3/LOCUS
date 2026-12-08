@@ -204,8 +204,9 @@ class MedicationIntakePlugin(DetectorPlugin):
                 pih = False
                 overlap = 0.0
                 in_hand_count = 0
+                in_hand_conf = 0.0
                 if detections and hands > 0:
-                    pih, overlap, in_hand_count = self._is_pill_in_hand(detections, gesture)
+                    pih, overlap, in_hand_count, in_hand_conf = self._is_pill_in_hand(detections, gesture)
                     # Only once something looks like a pill in a hand is it worth
                     # asking what the hand is actually holding. A phone is in the
                     # hands exactly as a pill would be, so the hand test cannot
@@ -217,9 +218,9 @@ class MedicationIntakePlugin(DetectorPlugin):
                         if screen is not None:
                             best_pill = max((d["confidence"] for d in detections), default=0.0)
                             if detections:
-                                pih, overlap, in_hand_count = self._is_pill_in_hand(detections, gesture)
+                                pih, overlap, in_hand_count, in_hand_conf = self._is_pill_in_hand(detections, gesture)
                             else:
-                                pih, overlap, in_hand_count = False, 0.0, 0
+                                pih, overlap, in_hand_count, in_hand_conf = False, 0.0, 0, 0.0
                             print(f"[MedicationIntakePlugin] Ignored a pill candidate on a "
                                   f"{screen}; it is part of the display, not a dose")
 
@@ -231,6 +232,7 @@ class MedicationIntakePlugin(DetectorPlugin):
                 analyzed.append({
                     "kf": vf["kf"], "frame": raw, "detections": detections,
                     "gesture": gesture, "best_pill": best_pill,
+                    "in_hand_conf": in_hand_conf,
                     "pill_in_hand": pih, "overlap": overlap,
                     "in_hand_count": in_hand_count, "hands": hands,
                     "hand_y": hand_y, "motion": gesture.get("upward_motion_score", 0),
@@ -242,7 +244,7 @@ class MedicationIntakePlugin(DetectorPlugin):
                 print(f"[MedicationIntakePlugin] Frame error: {e}")
 
         # 3. Phase Analysis
-        any_pill_in_hand = any(a["pill_in_hand"] and a["best_pill"] >= 0.45 and a["hands"] > 0 for a in analyzed)
+        any_pill_in_hand = any(a["pill_in_hand"] and a["in_hand_conf"] >= 0.45 and a["hands"] > 0 for a in analyzed)
         if not any_pill_in_hand:
             return None
 
@@ -252,9 +254,9 @@ class MedicationIntakePlugin(DetectorPlugin):
         
         for i in range(p1_search_end):
             a = analyzed[i]
-            if a["pill_in_hand"] and a["best_pill"] >= 0.45 and a["hands"] > 0:
-                if a["best_pill"] > best_p1_pill:
-                    best_p1_pill = a["best_pill"]
+            if a["pill_in_hand"] and a["in_hand_conf"] >= 0.45 and a["hands"] > 0:
+                if a["in_hand_conf"] > best_p1_pill:
+                    best_p1_pill = a["in_hand_conf"]
                     p1_idx, p1_data = i, a
 
         if p1_data is None:
@@ -312,10 +314,11 @@ class MedicationIntakePlugin(DetectorPlugin):
         all_palm_centers = gesture_result.get("all_palm_centers", [])
         
         if not hand_bboxes or not detections:
-            return False, 0.0, 0
+            return False, 0.0, 0, 0.0
 
         best_overlap = 0.0
         in_hand_count = 0
+        in_hand_conf = 0.0
 
         for det in detections:
             if det["confidence"] < 0.40:
@@ -367,9 +370,16 @@ class MedicationIntakePlugin(DetectorPlugin):
 
                 best_overlap = max(best_overlap, overlap)
                 in_hand_count += 1
+                in_hand_conf = max(in_hand_conf, float(det["confidence"]))
                 break
 
-        return in_hand_count > 0, best_overlap, in_hand_count
+        # Fourth value for the same reason as pipeline.is_pill_in_hand: the
+        # caller scored the phase with the best detection ANYWHERE in the
+        # frame while this function decided "in hand" from a different one.
+        # On 9 December 2026 that recorded a dose for a wearer sitting at a
+        # laptop with nothing in either hand.
+        return (in_hand_count > 0, best_overlap, in_hand_count,
+                round(in_hand_conf if in_hand_count else 0.0, 3))
 
     @staticmethod
     def _bbox_overlap(box_a, box_b):
@@ -390,9 +400,10 @@ class MedicationIntakePlugin(DetectorPlugin):
         
         p1, p2, p3 = phase_data
         
-        c1 = (p1["best_pill"] * 0.5) + (min(1.0, p1["overlap"] * 3.0) * 0.5)
+        # The pill on the hand, not the best thing in the frame.
+        c1 = (p1["in_hand_conf"] * 0.5) + (min(1.0, p1["overlap"] * 3.0) * 0.5)
         c2 = min(1.0, p2["motion"] * 0.5 + p2["near_top_score"] * 0.5)
-        c3 = (1.0 - p3["best_pill"])
+        c3 = (1.0 - p3["in_hand_conf"])
         
         base_confidence = (c1 * 0.4) + (c2 * 0.4) + (c3 * 0.2)
         confidence = min(0.95, base_confidence)

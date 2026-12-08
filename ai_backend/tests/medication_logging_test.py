@@ -111,6 +111,16 @@ def frames():
             i = int(i)
             rows.append((i, {
                 "best_pill": float(pill),
+                # The log of 16 October printed one pill number per frame,
+                # because at the time there was only one: the caller scored
+                # phases with the frame maximum. From 9 December the phases
+                # are scored on the detection that was actually on the hand,
+                # so the replay has to say what that was. On THIS session the
+                # two are the same number — a genuine intake is a pill in the
+                # hand and nothing else competing in the frame, which is
+                # exactly what distinguishes it from the false dose that
+                # in_hand_scoring_test.py replays.
+                "in_hand_conf": float(pill) if ih == 'T' else 0.0,
                 "pill_in_hand": ih == 'T',
                 "hands": int(hands),
                 "hand_y": float(hy),
@@ -150,7 +160,11 @@ class _Stub:
 
 def run_phase_loop(block):
     """Execute the real loop text against the wearer's frames."""
-    ns = {"analyzed": frames(), "self": _Stub(),
+    # `os` is here because the loop reads MED_MIN_IN_HAND_FRAMES from the
+    # environment. The real module imports it; this namespace has to supply
+    # every global the extracted text touches, so a new one shows up as a
+    # NameError here before it shows up in production.
+    ns = {"analyzed": frames(), "self": _Stub(), "os": os,
           "PHASE2_MIN_PILL_CONF": float(
               re.search(r'PHASE2_MIN_PILL_CONF = ([\d.]+)', src).group(1)),
           "datetime": datetime, "timezone": timezone}

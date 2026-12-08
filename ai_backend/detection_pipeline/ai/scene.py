@@ -194,6 +194,40 @@ MIN_CONTRIBUTING_CLASSES = 2
 # longer a defining object at all.
 STRONG_DEFINING_CONF = 0.75
 
+# ...and the bedroom is the exception, because 0.75 was never calibrated
+# against a bed.
+#
+# The paragraph above sets 0.75 from what the FALSE rooms scored: Monitor/TV at
+# 0.49 and 0.71. Monitor/TV is no longer a defining object at all, so the
+# evidence that chose this number is about a class that can no longer reach
+# this test. What the number costs is measurable on this installation: on
+# 9 December 2026 the wearer moved a phone from the desk to the bed, and the
+# bed read 0.60 and 0.61 on consecutive frames with no second bedroom object in
+# view. Twice the classifier answered "bedroom: only ['Bed'] matched at 0.60,
+# needs 2 objects or one at 0.75", the scene stayed "nowhere" for the whole
+# stretch, and because a belonging's move is detected by the scene CHANGING,
+# a move from nowhere to nowhere was not a move. The phone's last known place
+# is still the desk.
+#
+# 0.58 sits below both of those readings and above the 0.55 floor that any
+# defining object must clear anyway, so this widens one room by two
+# hundredths, not the whole classifier.
+#
+# A room that deletes frames NEVER takes the lower bar. A lone Toilet is
+# already held to 0.80 by defining_conf_floor, but relying on one of two gates
+# to protect the destructive path is how the couch-as-washroom deletion
+# happened; both say no here.
+SOLO_DEFINING_CONF = {"bedroom": float(
+    os.environ.get("BEDROOM_SOLO_DEFINING_CONF", 0.58))}
+
+
+def strong_defining_conf(room: str, destructive: set[str] | None = None) -> float:
+    """How confident a LONE defining object must be to name this room."""
+    rooms = DESTRUCTIVE_ROOMS if destructive is None else destructive
+    if room in rooms:
+        return STRONG_DEFINING_CONF
+    return SOLO_DEFINING_CONF.get(room, STRONG_DEFINING_CONF)
+
 # A session needs at least this many CONFIRMED sightings to be written. One
 # sighting cannot establish a span of time: the false living-room session above
 # reported 59 seconds from frames=1, its duration made up entirely of later
@@ -286,9 +320,10 @@ def explain_scene(detections: dict[str, float],
                        if floor > MIN_DEFINING_CONF else ""))
         else:
             contributing = [c for c in weights if c in detections]
-            if len(contributing) < MIN_CONTRIBUTING_CLASSES and strongest < STRONG_DEFINING_CONF:
+            solo = strong_defining_conf(room, destructive_rooms)
+            if len(contributing) < MIN_CONTRIBUTING_CLASSES and strongest < solo:
                 note = (f"{room}: only {contributing} matched at {strongest:.2f}, needs "
-                        f"{MIN_CONTRIBUTING_CLASSES} objects or one at {STRONG_DEFINING_CONF}")
+                        f"{MIN_CONTRIBUTING_CLASSES} objects or one at {solo}")
             else:
                 note = f"{room}: scored but lost on score or margin"
         if best_note is None:
@@ -343,8 +378,12 @@ def classify_scene(detections: dict[str, float],
             scores[room] = 0.0
             continue
         contributing = [cls for cls in weights if cls in detections]
+        # strong_defining_conf, not the bare constant: the bedroom's lone-object
+        # bar is 0.58 and every other room's is 0.75. As with the floor above,
+        # this is the DECIDING gate -- changing only the explanation would have
+        # altered the message and not the behaviour.
         if (len(contributing) < MIN_CONTRIBUTING_CLASSES
-                and strongest < STRONG_DEFINING_CONF):
+                and strongest < strong_defining_conf(room, destructive_rooms)):
             scores[room] = 0.0
             continue
         scores[room] = sum(weights[cls] * detections[cls] for cls in contributing)

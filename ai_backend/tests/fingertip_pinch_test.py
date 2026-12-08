@@ -83,7 +83,7 @@ gesture = {
     "all_fingertips": [tips(SPREAD)],
     "all_palm_centers": [{"x": HAND_CX, "y": HAND_CY + 60}],
 }
-in_hand, overlap, count = detector.is_pill_in_hand([pill(640, 240)], gesture)
+in_hand, overlap, count, _conf = detector.is_pill_in_hand([pill(640, 240)], gesture)
 check("a pill pinched between thumb and index is in hand",
       in_hand, f"overlap={overlap}, count={count}")
 check("and it is counted, so Phase 1 has something to open on",
@@ -92,7 +92,7 @@ check("and it is counted, so Phase 1 has something to open on",
 # ── 2. A fingertip mistaken for a pill ─────────────────────────────────────
 # Centred on the pinky tip, with the next tip 38 px away: one tip almost
 # touching, the rest far. This must still be refused.
-in_hand, overlap, count = detector.is_pill_in_hand([pill(776, 278)], gesture)
+in_hand, overlap, count, _conf = detector.is_pill_in_hand([pill(776, 278)], gesture)
 check("a detection sitting on one fingertip alone is still refused",
       not in_hand, f"overlap={overlap}, count={count}")
 
@@ -105,28 +105,28 @@ gesture_closed = {
     "all_fingertips": [tips(CLOSED)],
     "all_palm_centers": [{"x": HAND_CX, "y": HAND_CY + 32}],
 }
-in_hand, overlap, count = detector.is_pill_in_hand([pill(650, 241)], gesture_closed)
+in_hand, overlap, count, _conf = detector.is_pill_in_hand([pill(650, 241)], gesture_closed)
 check("the logged geometry (tip ~9px, palm ~92px) is no longer vetoed",
       in_hand, f"overlap={overlap}, count={count}")
 
 # ── 4. The guards that were never the problem still hold ───────────────────
 big = {"confidence": 0.79,
        "bbox": {"x1": 560, "y1": 200, "x2": 720, "y2": 360}}   # 160x160, huge
-in_hand, _, _ = detector.is_pill_in_hand([big], gesture)
+in_hand, _, _, _ = detector.is_pill_in_hand([big], gesture)
 check("an object too large for a pill is still refused", not in_hand)
 
 faint = {"confidence": 0.30,
          "bbox": {"x1": 628, "y1": 228, "x2": 652, "y2": 252}}
-in_hand, _, _ = detector.is_pill_in_hand([faint], gesture)
+in_hand, _, _, _ = detector.is_pill_in_hand([faint], gesture)
 check("a detection under the confidence floor is still refused", not in_hand)
 
 long_thin = {"confidence": 0.79,
              "bbox": {"x1": 600, "y1": 236, "x2": 700, "y2": 248}}  # aspect 8.3
-in_hand, _, _ = detector.is_pill_in_hand([long_thin], gesture)
+in_hand, _, _, _ = detector.is_pill_in_hand([long_thin], gesture)
 check("a detection too elongated to be a tablet is still refused", not in_hand)
 
 no_hands = {"all_hand_bboxes": [], "all_fingertips": [], "all_palm_centers": []}
-in_hand, _, _ = detector.is_pill_in_hand([pill(640, 240)], no_hands)
+in_hand, _, _, _ = detector.is_pill_in_hand([pill(640, 240)], no_hands)
 check("a pill with no hand in the frame is still not in a hand", not in_hand)
 
 print(f"\n{PASS} passed, {FAIL} failed")

@@ -181,7 +181,13 @@ check("and InsightFace is capped before its sessions are built",
 
 # ── 3. the phases really do all require a hand ─────────────────────────────
 src = open(os.path.join(DP, 'ai', 'pipeline.py'), encoding='utf-8').read()
-check("Phase 1 requires a hand", 'a["pill_in_hand"] and a["best_pill"] >= 0.45 and a["hands"] > 0' in src)
+# The bar moved from the frame's best detection to the pill on the hand, on
+# 9 December 2026, after a dose was recorded for a wearer with nothing in
+# either hand: the in-hand pill read 0.51 and the frame was scored 0.79 off a
+# detection elsewhere in the room. "Requires a hand" is now the stronger
+# claim that the thing being scored is the thing the hand was holding.
+check("Phase 1 requires a hand",
+      'a["pill_in_hand"] and a["in_hand_conf"] >= 0.45 and a["hands"] > 0' in src)
 check("Phase 2 requires a hand", 'p2_data["hands"] > 0' in src)
 check("Phase 3 requires a hand", 'a["hands"] > 0 and not a["pill_in_hand"]' in src)
 

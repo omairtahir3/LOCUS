@@ -1229,22 +1229,37 @@ class MedicationDetectionPipeline:
     def is_pill_in_hand(self, detections, gesture_result, overlap_threshold=0.15):
         """
         Check if any detected pill spatially overlaps with a detected hand.
-        
+
         A pill is considered "in hand" if:
         - The pill bbox overlaps the hand bbox (IoU >= 0.15)
         - The YOLO detection is confident (>= 0.40)
         - The pill is small relative to the hand (< 35%)
         - The pill center is near the palm center (within hand diagonal)
         - The pill is not a fingertip false positive
+
+        Returns (in_hand, best_overlap, in_hand_count, in_hand_conf).
+
+        in_hand_conf is the confidence of the detection that ACTUALLY cleared
+        these checks, and it is the fourth value because leaving it out cost a
+        false dose. The caller used to score the phase with
+        max(d["confidence"] for d in detections) -- the best detection anywhere
+        in the frame -- while this function decided in_hand from a different
+        one. On 9 December 2026 at 00:28, frame 19 of the wearer's buffer held
+        three detections: one at 0.51 overlapping a hand resting on a knee, and
+        one at 0.79 elsewhere in the room. The frame scored 0.79, the sequence
+        reached 0.925, and a dose was auto-recorded as taken with no pill
+        anywhere in the picture. The two numbers have to come from the same
+        object or "in hand" means nothing.
         """
         hand_bboxes = gesture_result.get("all_hand_bboxes", [])
         all_fingertips = gesture_result.get("all_fingertips", [])
         all_palm_centers = gesture_result.get("all_palm_centers", [])
         if not hand_bboxes or not detections:
-            return False, 0.0, 0
+            return False, 0.0, 0, 0.0
 
         best_overlap = 0.0
         in_hand_count = 0
+        in_hand_conf = 0.0
         FINGERTIP_RADIUS = 45  # pixels
         # How much further the SECOND nearest tip must be before the detection
         # is called a lone fingertip rather than something pinched between two.
@@ -1367,12 +1382,16 @@ class MedicationDetectionPipeline:
                     best_overlap = effective
                 if effective >= overlap_threshold:
                     in_hand_count += 1
+                    # The confidence of THIS detection, the one on the hand.
+                    in_hand_conf = max(in_hand_conf, float(det["confidence"]))
                     print(f"  [PillInHand] OK Pill confirmed in hand "
                           f"(overlap={overlap:.2f}, size={size_ratio:.2f}, "
                           f"conf={det['confidence']:.2f}, palm_ok={is_near_palm})")
                     break
 
-        return best_overlap >= overlap_threshold, round(best_overlap, 3), in_hand_count
+        in_hand = best_overlap >= overlap_threshold
+        return (in_hand, round(best_overlap, 3), in_hand_count,
+                round(in_hand_conf if in_hand else 0.0, 3))
 
     # ── Legacy Sequential Verification (unused — kept for reference) ──
 
@@ -1423,13 +1442,15 @@ class MedicationDetectionPipeline:
             num_pills = len(det["detections"])
 
             # Check spatial overlap between pill bboxes and hand bboxes
-            pill_in_hand, overlap, in_hand_count = self.is_pill_in_hand(
+            pill_in_hand, overlap, in_hand_count, in_hand_conf = self.is_pill_in_hand(
                 det["detections"], gest
             )
 
             if pill_in_hand:
-                # Pill is IN a hand — full score + hand bonus
-                score = min(1.0, pill_score + 0.1)
+                # Pill is IN a hand — full score + hand bonus.
+                # Scored on the pill that was on the hand, not on the best
+                # detection anywhere in the frame; see is_pill_in_hand.
+                score = min(1.0, in_hand_conf + 0.1)
             elif has_hand and pill_score > 0:
                 # Hand detected but pill not overlapping — reduced score
                 score = pill_score * 0.3
@@ -1813,7 +1834,7 @@ class MedicationDetectionPipeline:
             return False
 
         # Trigger if pill overlaps hand IN PALM AREA or upward motion detected
-        pill_in_hand, overlap, _ = self.is_pill_in_hand(detections, gesture)
+        pill_in_hand, overlap, _, _ = self.is_pill_in_hand(detections, gesture)
         has_motion = gesture["upward_motion_score"] > 0.3
 
         print(f"[QuickScan] Pill: {len(detections)} | Hands: {hands_detected} | "
@@ -1991,12 +2012,17 @@ class MedicationDetectionPipeline:
                     if palm_hits:
                         print(f"  [PalmShape] {len(palm_hits)} pill-shaped blob(s) "
                               f"in hand on frame {fi}")
+                # best_pill is the best detection ANYWHERE in the frame. It is
+                # kept for the diagnostics and for the Phase 1 gate's cheap
+                # first pass, and it is deliberately NOT what any phase is
+                # scored on -- see in_hand_conf below and is_pill_in_hand.
                 best_pill = max((d["confidence"] for d in detections), default=0.0)
                 pih = False
                 overlap = 0.0
                 in_hand_count = 0
+                in_hand_conf = 0.0
                 if detections and hands > 0:
-                    pih, overlap, in_hand_count = self.is_pill_in_hand(detections, gesture)
+                    pih, overlap, in_hand_count, in_hand_conf = self.is_pill_in_hand(detections, gesture)
 
                 hand_y = 1.0
                 hbox = gesture.get("hand_bbox")
@@ -2007,7 +2033,8 @@ class MedicationDetectionPipeline:
                 near_top = gesture.get("hand_near_top", False)
                 near_top_score = gesture.get("hand_near_top_score", 0)
 
-                print(f"  [F{fi}] pill={best_pill:.2f} dets={len(detections)} in_hand={pih} "
+                print(f"  [F{fi}] pill={best_pill:.2f} in_hand_conf={in_hand_conf:.2f} "
+                      f"dets={len(detections)} in_hand={pih} "
                       f"hands={hands} hand_y={hand_y:.2f} motion={motion:.2f} "
                       f"near_top={near_top}" + ("" if hands else " (no hand — pill model skipped)"))
 
@@ -2015,6 +2042,7 @@ class MedicationDetectionPipeline:
                     "kf": vf["kf"], "frame": raw, "detections": detections,
                     "gesture": gesture, "best_pill": best_pill,
                     "pill_in_hand": pih, "overlap": overlap,
+                    "in_hand_conf": in_hand_conf,
                     "in_hand_count": in_hand_count, "hands": hands,
                     "hand_y": hand_y, "motion": motion,
                     "near_top": near_top, "near_top_score": near_top_score,
@@ -2035,7 +2063,8 @@ class MedicationDetectionPipeline:
 
         # Diagnostic: print what each frame sees
         for i, a in enumerate(analyzed):
-            print(f"  [F{i}] pill={a['best_pill']:.2f} in_hand={a['pill_in_hand']} "
+            print(f"  [F{i}] pill={a['best_pill']:.2f} "
+                  f"in_hand_conf={a['in_hand_conf']:.2f} in_hand={a['pill_in_hand']} "
                   f"hands={a['hands']} hand_y={a['hand_y']:.2f} motion={a['motion']:.2f} "
                   f"near_top={a['near_top']} pills_count={a['in_hand_count']}")
 
@@ -2093,9 +2122,14 @@ class MedicationDetectionPipeline:
             p1_search_end = len(analyzed) - 2
             for i in range(search_start, p1_search_end):
                 a = analyzed[i]
-                if a["pill_in_hand"] and a["best_pill"] >= 0.45 and a["hands"] > 0:
-                    if a["best_pill"] > best_p1_pill:
-                        best_p1_pill = a["best_pill"]
+                # The 0.45 bar is applied to the pill ON THE HAND, not to the
+                # best detection in the frame. Applying it to the frame max
+                # let a 0.41 blob on a hand pass the gate on the strength of a
+                # 0.79 detection on the other side of the room, and then be
+                # SCORED as 0.79 -- which is the 9 December false dose.
+                if a["pill_in_hand"] and a["in_hand_conf"] >= 0.45 and a["hands"] > 0:
+                    if a["in_hand_conf"] > best_p1_pill:
+                        best_p1_pill = a["in_hand_conf"]
                         p1_idx = i
                         p1_data = a
 
@@ -2104,7 +2138,9 @@ class MedicationDetectionPipeline:
                 break
 
             print(f"  [Phase1] OK Best pill-in-hand at frame {p1_idx} "
-                  f"(pill={p1_data['best_pill']:.2f}, count={p1_data['in_hand_count']})")
+                  f"(in_hand_conf={p1_data['in_hand_conf']:.2f}, "
+                  f"frame_best={p1_data['best_pill']:.2f}, "
+                  f"count={p1_data['in_hand_count']})")
 
             # ── PHASE 2: Hand moves toward mouth (ONLY frames AFTER P1) ──
             # Pick the BEST motion frame, not just the first match.
@@ -2276,9 +2312,17 @@ class MedicationDetectionPipeline:
                 continue
 
             # ── ALL 3 PHASES FOUND — compute confidence ───────────────
-            pill_drop = p1_data["best_pill"] - p3_data["best_pill"]
-            p1_score = p1_data["best_pill"]
-            p3_score = min(1.0, max(0.70, pill_drop / max(0.01, p1_data["best_pill"])))
+            # Every number below is the pill that was ON THE HAND. Using the
+            # frame's best detection here is what recorded a dose for a wearer
+            # sitting at a laptop with nothing in either hand: Phase 1 was
+            # scored 0.79 from a detection elsewhere in the room while the
+            # thing on the hand read 0.51, and Phase 3's "the pill is gone"
+            # divided that same 0.79 by itself to reach a perfect 1.00.
+            p1_in_hand = p1_data["in_hand_conf"]
+            p3_in_hand = p3_data["in_hand_conf"]
+            pill_drop = p1_in_hand - p3_in_hand
+            p1_score = p1_in_hand
+            p3_score = min(1.0, max(0.70, pill_drop / max(0.01, p1_in_hand)))
 
             # NOTE: a `p1_score = max(p1_score, 0.90)` floor used to sit here.
             # It overrode the measured pill confidence, so a single spurious
@@ -2302,7 +2346,8 @@ class MedicationDetectionPipeline:
             phase_details = {
                 "phase1_medicine_visible": {
                     "score": round(p1_score, 3), "pass": True,
-                    "best_pill": round(p1_score, 3), "pill_in_hand": True,
+                    "best_pill": round(p1_in_hand, 3), "pill_in_hand": True,
+                    "frame_best": round(p1_data["best_pill"], 3),
                     "in_hand_count": p1_data["in_hand_count"],
                     "keyframe_id": p1_kf_id,
                     "frame_index": p1_idx,
@@ -2316,7 +2361,8 @@ class MedicationDetectionPipeline:
                 },
                 "phase3_medicine_gone": {
                     "score": round(p3_score, 3), "pass": True,
-                    "pill_after": round(p3_data["best_pill"], 3),
+                    "pill_after": round(p3_in_hand, 3),
+                    "frame_best_after": round(p3_data["best_pill"], 3),
                     "pill_drop": round(pill_drop, 3),
                     "keyframe_id": p3_kf_id,
                     "frame_index": p3_idx,
@@ -2328,6 +2374,34 @@ class MedicationDetectionPipeline:
             }
 
             classification = self.classify_event(confidence)
+
+            # ── A pill held for one frame is not a pill being taken ───────
+            #
+            # A real intake is visible in the hand across consecutive frames.
+            # The 23 October replay that this detector is regression-tested
+            # against has frames 48, 49 and 50 all reading in_hand=True. The
+            # false dose of 9 December had exactly ONE such frame out of 34,
+            # and every other frame in the buffer said in_hand=False -- which
+            # is what a detector flickering on a knuckle looks like, and is
+            # distinguishable from an intake without any new model.
+            #
+            # A floor on evidence, not on confidence: below it the wearer is
+            # asked instead of told, and nothing is discarded.
+            in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]
+                                 if a["pill_in_hand"])
+            min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
+            if (in_hand_frames < min_in_hand
+                    and classification.get("classification") == "auto_verified"):
+                print(f"[BatchAnalysis] pill in hand on {in_hand_frames} frame(s) "
+                      f"of this sequence, under the {min_in_hand} needed to record "
+                      f"a dose unasked — asking the wearer instead")
+                classification = {
+                    "classification": "needs_confirmation",
+                    "action": "request_user_confirmation",
+                    "message": ("A pill was seen in the hand only briefly; "
+                                "please confirm whether this dose was taken."),
+                    "confidence": confidence,
+                }
 
             # ── Three passed phases are never "missed" ────────────────────
             #
@@ -2857,7 +2931,18 @@ class MedicationDetectionPipeline:
                                     except Exception as _e:
                                         print(f"[Pipeline] medication capture failed: {_e}")
 
-                                if phases_passed == 3 and confidence >= self.event_policy.auto_verify_threshold:
+                                # `classification` is consulted, not re-derived.
+                                # This branch used to ask only "three phases and
+                                # high confidence?", which meant any cap applied
+                                # upstream -- the one-frame-in-hand floor among
+                                # them -- was computed, printed, and then ignored
+                                # here. The same re-derivation silently discarded
+                                # the 0.684 dose of 3 December. A downgrade has to
+                                # survive the trip to the logger or it is only a
+                                # log line.
+                                if (phases_passed == 3
+                                        and classification == "auto_verified"
+                                        and confidence >= self.event_policy.auto_verify_threshold):
                                     # When pills are held together, body-cam YOLO often
                                     # merges them into one detection.  A complete 3-phase
                                     # sequence (pill-in-hand → motion → hand-back-empty)
