@@ -39,16 +39,25 @@ sys.path.insert(0, AI)
 import cv2
 import numpy as np
 from bson import ObjectId
-from pymongo import MongoClient
 
 import ai.item_indexer as II
 from ai import verifier
+from db_config import get_client, get_db_name
+
+# Trace the pipeline's own gates, so read the pipeline's own database. Loading
+# detection_pipeline/.env lets db_config resolve Atlas in deployment; without
+# it this tool read localhost while the deployed pipeline read Atlas.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(DP, ".env"))
+except Exception:
+    pass
 
 UID = os.environ.get("LOCUS_UID", "6a6e439595ff22c2e2f91416")
 HOURS = float(sys.argv[1]) if len(sys.argv) > 1 else 6.0
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 KF = os.path.join(AI, "keyframe_backend")
-db = MongoClient("mongodb://127.0.0.1:27017").locusDB
+db = get_client()[get_db_name()]
 
 idx = II.DailyItemIndexer.get_instance()
 idx._ensure_model_loaded()

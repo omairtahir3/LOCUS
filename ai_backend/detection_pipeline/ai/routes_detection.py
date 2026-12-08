@@ -510,6 +510,32 @@ async def extract_embedding(req: EmbeddingRequest):
     except Exception as e:
         print(f"[extract-embedding] could not learn the detector class: {e}")
 
+    # ── A verifier gallery, so a new item is second-guessed from day one ──────
+    #
+    # MobileNet (the embeddings above) ranks; it cannot DECIDE, because in this
+    # wearer's world every belonging sits nearer its neighbours than itself. The
+    # DINOv2 verifier is what separates them, and it only runs for an item that
+    # has a gallery. Built here from the same tight enrolment crops -- not the
+    # augmented variants, which simulate the wearable camera's optics for
+    # MobileNet and are the wrong input for DINOv2 -- so the item is verifiable
+    # the moment it is enrolled, rather than only after the offline enrich tool
+    # runs. Live sightings widen it later (VERIFY_LEARN) and
+    # enrich_verifier_galleries.py adds in-situ views.
+    #
+    # Fails OPEN: if the verifier will not load, the gallery is empty and the
+    # item is MobileNet-only exactly as every item was before this existed.
+    verify_embeddings: list = []
+    try:
+        from ai import verifier
+        _vv = verifier.embed(valid_images)
+        if _vv is not None:
+            verify_embeddings = [v.tolist() for v in _vv]
+            print(f"[extract-embedding] seeded a {len(verify_embeddings)}-vector "
+                  f"verifier gallery from the enrolment crops")
+    except Exception as e:
+        print(f"[extract-embedding] verifier gallery unavailable, item is "
+              f"MobileNet-only until enriched: {e}")
+
     return {
         "embeddings": embeddings,
         "count": len(embeddings),
@@ -517,4 +543,5 @@ async def extract_embedding(req: EmbeddingRequest):
         "source_count": len(valid_images),
         "detector_class": detector_class,
         "box_aspect": box_aspect,
+        "verify_embeddings": verify_embeddings,
     }

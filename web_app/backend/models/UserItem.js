@@ -14,6 +14,27 @@ const userItemSchema = new mongoose.Schema({
     type: [[Number]],
     default: []
   },
+  // The second-opinion gallery, in DINOv2 space. MobileNet (item_embeddings)
+  // cannot tell one belonging from another in this wearer's world -- every
+  // item sits nearer its neighbours than itself -- so a second, instance-level
+  // model decides each shortlisted match, and it only runs for an item that
+  // has a gallery here. Built at enrolment from the same tight crops, so a new
+  // item is verifiable the day it is enrolled rather than only after the
+  // offline enrich tool runs. Written and read by the Python pipeline directly
+  // (pymongo), and declared here so enrolment through Mongoose can seed it.
+  verify_embeddings: {
+    type: [[Number]],
+    default: []
+  },
+  // Views this camera later grew the verifier gallery from, kept apart from the
+  // enrolment vectors above so the learn-decision can be judged against the
+  // originals alone and one odd crop can never recruit the next. Clearing this
+  // returns the item to its enrolled verifier gallery. See VERIFY_LEARN in
+  // ai/item_indexer.py.
+  verify_learned_embeddings: {
+    type: [[Number]],
+    default: []
+  },
   // Sightings the camera was sure enough about to learn from.
   //
   // Enrolment photos are taken with a phone in good light, close up: lightness

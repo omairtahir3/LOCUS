@@ -175,6 +175,7 @@ router.post('/enroll', auth, async (req, res) => {
     // UserItem.detector_class.
     let detectorClass = null;
     let boxAspect = null;
+    let verifyEmbeddings = [];
     try {
       const aiRes = await axios.post(
         `${AI_BACKEND_URL}/api/detection/extract-embedding`,
@@ -185,6 +186,11 @@ router.post('/enroll', auth, async (req, res) => {
       embeddingSources = aiRes.data.source_indices || [];
       detectorClass = aiRes.data.detector_class || null;
       boxAspect = aiRes.data.box_aspect || null;
+      // The verifier gallery, built from the same enrolment crops, so the item
+      // can be told apart from the wearer's other belongings the moment it is
+      // enrolled rather than only after the offline enrich tool runs. Empty
+      // when the verifier could not load; the item is MobileNet-only then.
+      verifyEmbeddings = aiRes.data.verify_embeddings || [];
     } catch (aiErr) {
       console.error('[UserItems] AI embedding extraction failed:', aiErr.message);
       return res.status(502).json({ error: 'Failed to extract item embeddings from AI backend' });
@@ -204,6 +210,7 @@ router.post('/enroll', auth, async (req, res) => {
       embedding_sources: embeddingSources,
       detector_class: detectorClass,
       box_aspect: boxAspect,
+      verify_embeddings: verifyEmbeddings,
       representative_image: representativeImage,
       // Keep the sources, not only what one model made of them. See the
       // field comment on UserItem; this is what lets a better model be

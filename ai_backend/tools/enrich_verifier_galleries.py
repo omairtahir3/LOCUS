@@ -74,10 +74,22 @@ sys.path.insert(0, AI)
 import cv2
 import numpy as np
 from bson import ObjectId
-from pymongo import MongoClient
 
 import ai.item_indexer as II
 from ai import verifier
+from db_config import get_client, get_db_name, is_remote
+
+# The pipeline reads and writes its items through db_config, which resolves
+# MONGODB_URI from detection_pipeline/.env -- Atlas in deployment, localhost for
+# a local run. This tool grows the SAME galleries the pipeline matches against,
+# so it has to talk to the SAME database; it used to be hardwired to localhost
+# and so quietly enriched a database the deployed pipeline never read. Load that
+# .env here (a standalone script does not get it for free) before resolving.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(DP, ".env"))
+except Exception:
+    pass
 
 UID = os.environ.get("LOCUS_UID", "6a6e439595ff22c2e2f91416")
 KF = os.path.join(AI, "keyframe_backend")
@@ -95,7 +107,9 @@ ap.add_argument("--revert", action="store_true")
 ap.add_argument("--hours", type=float, default=36.0)
 args = ap.parse_args()
 
-db = MongoClient("mongodb://127.0.0.1:27017").locusDB
+db = get_client()[get_db_name()]
+print(f"[enrich] database: {'Atlas (remote)' if is_remote() else 'localhost'}  "
+      f"db={get_db_name()}")
 q = {"user_id": {"$in": [ObjectId(UID), UID]}, "is_active": True}
 
 
