@@ -178,3 +178,24 @@ def agrees(crop, gallery, threshold: float = None) -> tuple[bool, float]:
         return True, 0.0          # verifier down: defer to MobileNet
     sim = float(np.max(np.asarray(gallery, dtype=np.float32) @ e[0]))
     return sim >= (VERIFY_THRESHOLD if threshold is None else threshold), sim
+
+
+def agrees_with_emb(crop, gallery, threshold: float = None):
+    """Like agrees(), but also returns the crop's L2-normalised embedding.
+
+    So a caller that verifies a crop and then wants to LEARN from it does not
+    pay a second forward pass for the same crop -- the embedding here IS the
+    one the verdict was computed from. Returns (verdict, score, emb); emb is
+    None only when the model is unavailable. The gallery may be absent (an
+    item with nothing to be checked against), and then the verdict defers to
+    MobileNet exactly as agrees() does, but the embedding is still returned,
+    because learning is the one caller that wants it even then.
+    """
+    e = embed([crop])
+    if e is None:
+        return True, 0.0, None
+    emb = e[0]
+    if gallery is None or not len(gallery):
+        return True, 0.0, emb
+    sim = float(np.max(np.asarray(gallery, dtype=np.float32) @ emb))
+    return sim >= (VERIFY_THRESHOLD if threshold is None else threshold), sim, emb

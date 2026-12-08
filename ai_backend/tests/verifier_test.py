@@ -211,5 +211,63 @@ check("a blind match carries the outcome onto the event",
 check("and so does a detector match",
       'd["verified"] = _why' in src and 'd["verify_score"] = round(_vs, 3)' in src,
       "the database can answer this next time instead of a person guessing")
+print()
+print("9. the verifier's gallery grows from the sightings it was surest of")
+check("the verifier can hand back the embedding it just scored",
+      "def agrees_with_emb" in vsrc,
+      "so learning from a verified crop costs no second 1.2 s forward pass")
+_ok, _vs, _emb = verifier.agrees_with_emb(np.zeros((40, 40, 3), np.uint8), None)
+check("agrees_with_emb returns three values",
+      isinstance(_ok, bool) and isinstance(_vs, float),
+      "verdict, score, embedding")
+check("learning is on where blind adoption is off",
+      II.VERIFY_LEARN is True and II.ADOPT_SIGHTINGS is False,
+      "the poisoning test disabled the generous MobileNet path; this is the "
+      "strict DINOv2 one and is a different bet")
+check("it demands room to spare above the verifier's own bar",
+      II.VERIFY_LEARN_THRESHOLD > verifier.VERIFY_THRESHOLD,
+      f"{II.VERIFY_LEARN_THRESHOLD} to learn against a {verifier.VERIFY_THRESHOLD} "
+      f"bar to pass: a 0.56 pass is still a maybe")
+check("the grown gallery is capped",
+      'verify_learned_count", 0) >= VERIFY_LEARN_MAX_PER_ITEM' in src)
+check("originals and learned vectors are loaded apart",
+      'doc.get("verify_learned_embeddings")' in src
+      and '"verify_enrol": doc.get("verify_embeddings")' in src)
+check("the verifier MATCHES on originals plus learned",
+      '"verify_embeddings": ((doc.get("verify_embeddings") or [])' in src
+      and '+ (doc.get("verify_learned_embeddings") or []))' in src)
+check("but the decision to learn is anchored on ORIGINALS alone",
+      'orig = item.get("verify_enrol")' in src
+      and "anchor = float(np.max(orig_arr @ emb))" in src,
+      "a learned vector widens the item but can never recruit the next one -- "
+      "adoption's anti-poisoning rule, carried one feature space over")
+check("the write targets a separate field, so it is reversible",
+      '"verify_learned_embeddings": [float(v) for v in emb]' in src,
+      "clearing verify_learned_embeddings restores the enrolled gallery exactly")
+check("it refuses to learn the hard pose by design",
+      "scored 0.54" in src,
+      "the 00:59 phone at 0.54 is precisely what must not be fed back")
+
+print()
+print("10. the anti-drift anchor, on vectors")
+rng = np.random.default_rng(0)
+a = rng.standard_normal(16); a /= np.linalg.norm(a)
+b = rng.standard_normal(16); b -= (b @ a) * a; b /= np.linalg.norm(b)
+orig = np.stack([a])
+grown = np.stack([a, b])
+cand = (0.2 * a + 0.98 * b); cand /= np.linalg.norm(cand)
+vs_grown = float(np.max(grown @ cand))
+anchor = float(np.max(orig @ cand))
+check("a crop can score high against the GROWN gallery",
+      vs_grown >= II.VERIFY_LEARN_THRESHOLD,
+      f"{vs_grown:.3f}: the learned drift vector vouches for it")
+check("yet be refused learning because the ORIGINALS do not know it",
+      anchor < II.VERIFY_LEARN_THRESHOLD,
+      f"{anchor:.3f} against enrolment: the vector that would have bred drift, "
+      f"stopped by the anchor rule")
+good = (0.98 * a + 0.1 * b); good /= np.linalg.norm(good)
+check("a true enrolled view clears the anchor and is learned",
+      float(np.max(orig @ good)) >= II.VERIFY_LEARN_THRESHOLD)
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

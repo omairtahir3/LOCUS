@@ -349,6 +349,41 @@ ADOPT_THRESHOLD = float(os.environ.get("ADOPT_THRESHOLD", 0.75))
 # adapting as the seasons change, but it was not measured, and this was.
 ADOPT_MAX_PER_ITEM = int(os.environ.get("ADOPT_MAX_PER_ITEM", 10))
 
+# ── Growing the SECOND-opinion gallery from sightings it was surest of ────────
+#
+# The counterpart to ADOPT_SIGHTINGS, one feature space over. That one widens
+# what MobileNet will SHORTLIST and is OFF, because its poisoning test fed the
+# gallery crops matched at the shortlisting bar (0.75) -- a bar built to be
+# generous -- and the gallery drifted outward until it swallowed the furniture.
+#
+# This widens what the VERIFIER will CONFIRM, and it is on, because it is not
+# the same bet. Three things make it safe where the other was not:
+#
+#   * It learns only from crops a second, independent, stricter model already
+#     agreed to with room to spare: DINOv2 clearing 0.70 against its own 0.55
+#     bar, not MobileNet clearing a generous shortlisting bar.
+#   * The DECISION to learn is judged against the ORIGINAL verify vectors
+#     alone -- how the item was enrolled and confirmed -- never against the
+#     gallery as it has grown. A learned vector can widen what the item looks
+#     like but can never recruit the next one, so one odd crop cannot breed.
+#     This is the exact rule that _maybe_adopt uses on enrol_embeddings; it is
+#     the whole reason adoption's drift was bounded, carried over intact.
+#   * A cap, and an ambiguity guard against every other belonging's gallery,
+#     both as _maybe_adopt has them.
+#
+# What it cannot do, and must not be made to: learn the HARD poses. A crop the
+# verifier scored 0.54 (a phone edge-on, screen off, on patterned paper) is
+# exactly the crop we are not sure enough about, and feeding it back is how the
+# next false positive is manufactured. Hard poses are learned by CONFIRMATION
+# -- the wearer saying yes -- not by the system marking its own homework.
+VERIFY_LEARN = os.environ.get("VERIFY_LEARN", "1") != "0"
+VERIFY_LEARN_THRESHOLD = float(os.environ.get("VERIFY_LEARN_THRESHOLD", 0.70))
+# Higher than adoption's 10: the verify gallery is what SETTLES a match rather
+# than what shortlists it, so breadth helps it most, and every vector in it had
+# to clear a stricter, independent bar to get there. Enrolment still dominates
+# -- a full gallery is ~17 originals plus these.
+VERIFY_LEARN_MAX_PER_ITEM = int(os.environ.get("VERIFY_LEARN_MAX_PER_ITEM", 40))
+
 # How many candidates may be embedded per frame. Batched at a measured 61 ms
 # each, so this is the frame's embedding budget: 8 is about half a second in the
 # worst case, on a background worker with its own queue. Boxes above the normal
@@ -1905,7 +1940,7 @@ class DailyItemIndexer:
             cursor = db.useritems.find(
                 query, {"item_name": 1, "item_embeddings": 1, "adopted_embeddings": 1,
                         "detector_class": 1, "box_aspect": 1,
-                        "verify_embeddings": 1})
+                        "verify_embeddings": 1, "verify_learned_embeddings": 1})
             for doc in cursor:
                 embs = doc.get("item_embeddings", [])
                 if embs:
@@ -1978,7 +2013,18 @@ class DailyItemIndexer:
                         # items enrolled before it existed, and an absent
                         # gallery means "do not second-guess" rather than
                         # "refuse". See ai/verifier.py.
-                        "verify_embeddings": doc.get("verify_embeddings") or [],
+                        #
+                        # What the verifier MATCHES against is the originals
+                        # plus anything learned from this camera's surest
+                        # sightings. What a new learning is JUDGED against is
+                        # the originals alone (verify_enrol), never the grown
+                        # set -- so a learned vector widens the item without
+                        # ever vouching for the next one. Same rule as
+                        # enrol_embeddings above; see VERIFY_LEARN.
+                        "verify_embeddings": ((doc.get("verify_embeddings") or [])
+                                              + (doc.get("verify_learned_embeddings") or [])),
+                        "verify_enrol": doc.get("verify_embeddings") or [],
+                        "verify_learned_count": len(doc.get("verify_learned_embeddings") or []),
                         "adopted_count": len(adopted),
                         "threshold_floor": item_floor,
                     })
@@ -2063,6 +2109,94 @@ class DailyItemIndexer:
               f"{item['adopted_count']}/{ADOPT_MAX_PER_ITEM} adopted")
         return True
 
+    def _maybe_learn_verify(self, user_id_str: str, d: dict, item: dict,
+                            vs: float) -> bool:
+        """Let the surest sightings widen the gallery the verifier matches on.
+
+        The verifier is the one model that SETTLES a match, so its gallery is
+        where breadth pays off: the phone seen edge-on, screen-off, in a pose
+        the enrolment photos never held. But breadth is also where drift lives,
+        so every guard _maybe_adopt uses is here too, one feature space over.
+
+        The embedding is the one _verified just computed for this crop, stashed
+        rather than returned; nothing here costs a second forward pass.
+        """
+        if not VERIFY_LEARN:
+            return False
+        # Judged against the ORIGINAL verify vectors alone. If an item has none
+        # -- enrolled before the verifier existed -- there is nothing to anchor
+        # a learning to, and we do not invent one.
+        orig = item.get("verify_enrol") or []
+        if not orig:
+            return False
+        if item.get("verify_learned_count", 0) >= VERIFY_LEARN_MAX_PER_ITEM:
+            return False
+        # The verifier agreed, but learning asks for more than agreement: room
+        # to spare above its own bar. A 0.56 pass is still a maybe; only a 0.70
+        # is a crop we would stake the gallery on.
+        if vs < VERIFY_LEARN_THRESHOLD:
+            return False
+        # The class this item was MEASURED to get, not two names sharing a word
+        # -- the same stronger signal adoption answers to, because this is
+        # permanent in the way a single match is not.
+        if d.get("generic_name", d.get("name", "")) != item.get("detector_class"):
+            return False
+        emb = getattr(self, "_last_verify_emb", None)
+        if emb is None:
+            return False
+        orig_arr = np.asarray(orig, dtype=np.float32)
+        # The anti-poisoning rule, verbatim from adoption: score the decision
+        # against how the item was ENROLLED and CONFIRMED, never against the
+        # gallery as it has grown. vs above cleared the grown gallery; this
+        # clears the originals. A learned vector can never recruit the next.
+        anchor = float(np.max(orig_arr @ emb))
+        if anchor < VERIFY_LEARN_THRESHOLD:
+            return False
+        # Unmistakable against every other belonging, judged on their originals
+        # too. Anything two items could nearly claim is what must not be learned.
+        for other in self._user_items_cache.get(user_id_str, (0, []))[1]:
+            if other["id"] == item["id"]:
+                continue
+            theirs = other.get("verify_enrol") or []
+            if theirs and anchor - float(np.max(np.asarray(theirs, dtype=np.float32) @ emb)) \
+                    < AMBIGUOUS_MARGIN:
+                return False
+
+        try:
+            from bson import ObjectId
+            if self._db_client is None:
+                self._db_client = get_client(serverSelectionTimeoutMS=2000)
+            db = self._db_client[get_db_name()]
+            res = db.useritems.update_one(
+                {"_id": ObjectId(item["id"]),
+                 # Re-checked in the write, so two frames landing at once cannot
+                 # both pass a cap read from cache. Same guard as adoption.
+                 f"verify_learned_embeddings.{VERIFY_LEARN_MAX_PER_ITEM - 1}":
+                     {"$exists": False}},
+                {"$push": {
+                    "verify_learned_embeddings": [float(v) for v in emb],
+                    "verify_learned_meta": {
+                        "at": datetime.utcnow(),
+                        "verify_score": round(vs, 3),
+                        "anchor": round(anchor, 3),
+                        "detector_class": d.get("generic_name", d.get("name")),
+                    },
+                }})
+            if not res.modified_count:
+                return False
+        except Exception as e:
+            print(f"[DailyItemIndexer] could not grow the verify gallery: {e}")
+            return False
+
+        item["verify_learned_count"] = item.get("verify_learned_count", 0) + 1
+        item["verify_embeddings"] = list(item.get("verify_embeddings") or []) \
+            + [[float(v) for v in emb]]
+        self._user_items_cache.pop(user_id_str, None)
+        print(f"[DailyItemIndexer] '{item['name']}' verify gallery grew from a sure "
+              f"sighting (agreed {vs:.3f}, anchored {anchor:.3f}); "
+              f"{item['verify_learned_count']}/{VERIFY_LEARN_MAX_PER_ITEM} learned")
+        return True
+
     def _class_agrees(self, d: dict, item: dict) -> bool:
         """Does the label this box carries describe this item?
 
@@ -2100,7 +2234,12 @@ class DailyItemIndexer:
         if not verifier.available():
             return True, "unavailable", 0.0
         self._verify_budget -= 1
-        ok, vs = verifier.agrees(crop, gal)
+        # The embedding is stashed, not returned: two callers unpack this as a
+        # 3-tuple, and only one of them learns. _maybe_learn_verify reads it
+        # straight after, so the surest sightings grow the gallery without a
+        # second 1.2 s forward pass over the same crop. See VERIFY_LEARN.
+        ok, vs, emb = verifier.agrees_with_emb(crop, gal)
+        self._last_verify_emb = emb
         if not ok:
             print(f"[DailyItemIndexer] '{item['name']}' matched at {sim:.3f} via "
                   f"{how}, but the verifier puts it at {vs:.3f} against "
@@ -2440,6 +2579,14 @@ class DailyItemIndexer:
                 # A sighting this sure about itself is worth keeping, so the
                 # gallery learns what this camera makes of the thing.
                 self._maybe_adopt(user_id_str, d, crop_emb, best_item_id, user_items)
+                # And when the VERIFIER itself agreed with room to spare, that
+                # second, stricter opinion grows the gallery it will settle the
+                # next match on. Only on a real agreement: "agreed" is set only
+                # when DINOv2 actually ran and passed, which is also the only
+                # time its embedding was stashed.
+                if _item is not None and d.get("verified") == "agreed":
+                    self._maybe_learn_verify(user_id_str, d, _item,
+                                             d.get("verify_score", 0.0))
                 d["name"] = best_match_name
                 print(f"[DailyItemIndexer] Exemplar MATCH: '{generic_name}' -> '{best_match_name}' (sim={best_sim:.3f} >= {best_thresh})")
 
