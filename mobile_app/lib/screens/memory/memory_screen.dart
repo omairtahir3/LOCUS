@@ -779,39 +779,10 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Memory Search', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                  if (ApiService.userRole == 'caregiver')
-                    AnimatedBuilder(
-                      animation: SelectedUserService(),
-                      builder: (context, child) {
-                        final service = SelectedUserService();
-                        if (service.monitoringUsers.isEmpty) return const SizedBox.shrink();
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              isDense: true,
-                              value: service.selectedUser?['_id'],
-                              icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
-                              style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
-                              onChanged: (String? newValue) {
-                                if (newValue != null) service.setSelectedUser(newValue);
-                              },
-                              items: service.monitoringUsers.map<DropdownMenuItem<String>>((dynamic u) {
-                                return DropdownMenuItem<String>(
-                                  value: u['_id'],
-                                  child: Text(u['name'] ?? 'Unknown', style: const TextStyle(fontSize: 13)),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                  // The caregiver's person picker was here. It is
+                  // PersonSwitcherBar at the top of the shell now, so the
+                  // choice carries across every screen instead of being made
+                  // again on each one.
                 ],
               ),
               const SizedBox(height: 12),
@@ -980,14 +951,19 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off, size: 56, color: AppColors.textMuted),
+                            // This empty state is drawn on the page, not in
+                            // a card, so it takes the page's dark ink.
+                            Icon(Icons.search_off, size: 56, color: AppColors.pageTextMuted),
                             const SizedBox(height: 12),
-                            Text(query.isNotEmpty ? 'No results found' : 'No memories yet', 
-                                 style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                            Text(query.isNotEmpty ? 'No results found' : 'No memories yet',
+                                 style: TextStyle(
+                                     color: AppColors.pageText,
+                                     fontSize: 16,
+                                     fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text('When the AI camera detects items or events, they will appear here.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                                style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13, height: 1.4)),
                           ],
                         ),
                       ),
@@ -1211,11 +1187,18 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                       ),
                     ],
                     const SizedBox(height: 3),
-                    Row(
+                    // Wrap, not Row: a People entry carries both the time and a
+                    // "Location Logged" chip, and on a narrow ListTile (the pin
+                    // and the 44px avatar eat the width) the two together ran
+                    // past the right edge -- the 19px overflow stripe. Wrapping
+                    // lets the chip drop to a second line instead.
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(m.time, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                        if (m.location != null) ...[
-                          const SizedBox(width: 6),
+                        if (m.location != null)
                           Tooltip(
                             message: 'Lat: ${m.location!['lat']}, Lng: ${m.location!['lng']}',
                             triggerMode: TooltipTriggerMode.tap,
@@ -1230,12 +1213,13 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: const [
                                     Icon(Icons.location_on, size: 10, color: Color(0xFF4F46E5)),
                                     SizedBox(width: 2),
                                     Text('Location Logged', style: TextStyle(
-                                      fontSize: 13, 
-                                      fontWeight: FontWeight.w700, 
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
                                       color: Color(0xFF4F46E5)
                                     )),
                                   ],
@@ -1243,7 +1227,6 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ],
