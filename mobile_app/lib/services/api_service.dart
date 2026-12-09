@@ -1015,7 +1015,12 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getInteractions(String id) async {
-    final res = await http.get(Uri.parse('$baseUrl/relationships/$id/interactions'), headers: _headers);
+    // A bounded wait: without it, a server the phone cannot reach (wrong Wi-Fi,
+    // AP isolation) leaves the request hanging on the OS socket timeout -- a
+    // minute or more of blank spinner. 12 s fails fast so the screen can say so.
+    final res = await http
+        .get(Uri.parse('$baseUrl/relationships/$id/interactions'), headers: _headers)
+        .timeout(const Duration(seconds: 12));
     if (res.statusCode == 200) {
       return {'statusCode': 200, 'data': jsonDecode(res.body)};
     }

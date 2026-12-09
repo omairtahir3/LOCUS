@@ -35,6 +35,7 @@ const _noSummaryReason = {
 
 class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
   bool _isLoading = true;
+  bool _loadError = false;
   Map<String, dynamic>? _relationship;
   List<dynamic> _interactions = [];
 
@@ -45,7 +46,7 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() { _isLoading = true; _loadError = false; });
     try {
       final res = await ApiService.getInteractions(widget.relationshipId);
       if (res['statusCode'] == 200) {
@@ -54,9 +55,16 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
           _relationship = data['relationship'];
           _interactions = data['interactions'] ?? [];
         });
+      } else {
+        // Reached the server but it would not serve this person (404/401/500).
+        setState(() => _loadError = true);
       }
     } catch (e) {
+      // Never reached the server at all -- a timeout or a socket error. This is
+      // the blank-screen case: say so, and offer to try again, rather than
+      // sitting on a spinner or a bare "not found".
       debugPrint('Error loading past interactions: $e');
+      if (mounted) setState(() => _loadError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -98,16 +106,48 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,   // LocusGround paints the page
         body: Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_relationship == null) {
       return Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Person not found')),
-        body: const Center(child: Text('That person could not be loaded.')),
+        backgroundColor: Colors.transparent,   // LocusGround paints the page
+        appBar: AppBar(
+          title: Text(_loadError ? 'Could not load' : 'Person not found'),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_loadError ? Icons.wifi_off_rounded : Icons.person_off_outlined,
+                    size: 40, color: AppColors.textMuted),
+                const SizedBox(height: 14),
+                Text(
+                  _loadError
+                      ? "Couldn't reach the server. Check that the phone is on the "
+                        'same Wi-Fi as the LOCUS backend, then try again.'
+                      : 'That person could not be loaded.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+                ),
+                if (_loadError) ...[
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: _loadData,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Try again'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       );
     }
 
@@ -120,7 +160,7 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
         .length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       appBar: AppBar(
         title: const Text('Interaction history'),
         backgroundColor: Colors.transparent,
