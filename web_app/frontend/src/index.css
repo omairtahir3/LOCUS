@@ -5755,13 +5755,15 @@ html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) :is(b, strong, spa
    system's dark ink (~5.3:1). This is the person-switcher chip and its list,
    the Family Status cards and the Family Members roster.
 
-   NOT the popover's "Viewing" header (.dock-pop-head): it labels the control,
-   not a person, and stays white on the cadet to sit back from the names. The
-   page-level title is already dark because it sits on the light page, not on
-   a container. Dark theme is untouched: its containers are near-black and the
-   card ink stays light there. */
+   NOT the switcher CHIP's name (.person-chip-name): the chip pill sits on the
+   dock's darker teal, where white reads well and dark ink does not, so it
+   keeps the container's white -- only the dropdown list below it, which opens
+   on the pale popover, takes dark ink. NOT the popover's "Viewing" header
+   (.dock-pop-head) either: it labels the control, not a person, and stays
+   white to sit back from the names. The page-level title is already dark
+   because it sits on the light page, not on a container. Dark theme is
+   untouched: its containers are near-black and the card ink stays light. */
 html:not([data-theme="dark"]) :is(
-  .person-chip-name,
   .person-list-name,
   .person-list-status,
   .member-info h4,
