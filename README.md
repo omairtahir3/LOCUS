@@ -77,8 +77,17 @@ LOCUS is a comprehensive, AI-powered ambient intelligence ecosystem designed to 
 1. **Web Backend:** `cd web_app/backend && npm i && npm run dev`
 2. **Web Frontend:** `cd web_app/frontend && npm i && npm run dev`
 3. **MediaMTX:** `cd ai_backend/detection_pipeline/mediamtx && ./mediamtx.exe`
-4. **AI Backend:** `cd ai_backend/detection_pipeline && pip install -r requirements.txt && uvicorn main:app --reload`
+4. **AI Backend:** `cd ai_backend/detection_pipeline && pip install -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000`
 5. **Mobile App:** `cd mobile_app && flutter run`
+
+> **Do not use `--reload` while testing detection.** On every file save WatchFiles
+> tears the process down and rebuilds it, and the RTSP video pipeline does not
+> reliably re-attach — `/api/detection/status` stays `is_running:false,
+> camera_online:false` and the pipeline silently stops detecting while the server
+> still looks "up". Run without `--reload` and restart manually after code changes.
+> Confirm with `curl -s http://127.0.0.1:8000/api/detection/status` (want
+> `is_running:true`, `camera_online:true`); the camera must be publishing to
+> `rtsp://…:8554/live/<userId>`.
 
 ### Which Python
 
