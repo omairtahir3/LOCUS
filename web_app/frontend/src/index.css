@@ -1,7 +1,7 @@
 /* ponytail: one family at four weights rather than two at six. Only Outfit is
    ever named in a font-family rule -- Inter sat behind it as a fallback that
    never applied -- so twelve files were fetched to use four. */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap');
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LOCUS Design System — Light Theme
@@ -51,7 +51,12 @@
      darkened emerald that was wrong by seven ink pairs at once: muted hit
      4.00 and danger 3.81 on a surface nobody had thought to measure.
      Checked now: muted 7.8, the dimmest 7.4. */
-  --bg: #AFD6E8;
+  /* The recessed well, and it had to follow the card down.
+     It carries TEXT in almost every use -- read-only fields, table header
+     rows, code blocks, progress troughs -- so once the ink on a container
+     became white, a pale #AFD6E8 well was white-on-pale and unreadable.
+     Same family as the card, one step darker: white measures 6.8:1 here. */
+  --bg: #2A6460;
 
   /* Primary card. Every container starts here; the section tints below
      move individual ones off it by a few points of value, never more. */
@@ -66,24 +71,39 @@
      it is hue: the card is blue at 198 and the ground is aqua at 168, far
      enough apart to read as two surfaces where the mint at 166 could not.
      The border does the rest at 1.29. */
-  --surface: #C7E5F2;
+  /* The sample's teal container. Left exactly as the sample has it.
+     White on it measures 3.05:1 -- fine for headings, under the 4.5:1 floor
+     for body copy. That is a known trade and the colour is not the lever
+     for it; the ink is. */
+  --surface: #5F9EA0;
   /* Secondary card: small metric tiles, chips, inputs, list rows -- the
      surfaces that sit INSIDE a primary one and have to step back from it. */
   /* Darker, the usual direction, which a pale card can afford: muted
      reads 8.1 on it. */
-  --surface-2: #B5DAEA;
-  --surface-hover: #B5DAEA;
+  --surface-2: #317873;
+  --surface-hover: #317873;
 
   /* A hairline, and with the card this close to the page in value it is
      doing more than usual: 1.29. */
-  --border: #9FCDE2;
-  --border-light: #B5DAEA;
+  /* One border colour, everywhere. --border and --border-light were two
+     pale blues chosen against a pale card; on a teal container they read as
+     a lighter smudge rather than an edge. #5FA5C6 was already the hover
+     value, so the edge no longer changes hue on hover -- only the card does
+     the reacting. */
+  --border: #5FA5C6;
+  --border-light: #5FA5C6;
   /* Hover. Cards changed only their shadow before, which on a dark surface
      is close to no feedback at all -- a shadow needs something lighter
      underneath to fall on. The edge brightens instead. */
   --border-hover: #5FA5C6;
 
-  --text-primary: #0C2523;      /*  7.2:1 on the card */
+  /* PAGE ink: dark, on the mint ground.
+     White here was wrong -- it is the colour for text on a container, and
+     page-level headings ("Family Members", "People you're monitoring") sit
+     on the gradient, not on a card. Those went white-on-mint and vanished.
+     The white ink is scoped to the containers instead; see "Ink inside a
+     container" at the end of this file. */
+  --text-primary: #0C2523;      /*  7.2:1 on the page */
   /* The brief gives #617A78 for secondary text. It measures 3.86:1 on the
      page and 4.24 on a card -- under the 4.5 floor for body text, and the
      brief also asks for accessibility, so the floor wins and the colour
@@ -95,8 +115,8 @@
      passes easily and a muted grey that fails on the page still looks fine
      in testing. Both moved darker twice: once when the page deepened, and
      again when it became this gradient. */
-  --text-secondary: #1B3733;    /*  5.7:1 */
-  --text-muted: #213B37;        /*  4.8:1 -- #24413C measured 4.44 here */
+  --text-secondary: #1B3733;    /*  5.7:1 on the page */
+  --text-muted: #213B37;        /*  4.8:1 on the page */
   --text-inverse: #FFFFFF;
 
   /* Semantic colours as TEXT. The bright values above are mark and fill
@@ -173,7 +193,7 @@
   --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--text-primary);
 }
 /* ═══ Dark ════════════════════════════════════════════════════════════════
@@ -321,8 +341,10 @@ html[data-theme="dark"] .bento-banner.is-emergency .banner-review {
    brightness(0) flattens it to black whatever its colours are, and
    invert(1) turns that white -- so it works on any artwork rather than
    only on the file that happens to be there today. */
-html[data-theme="dark"] .dock-mark img,
-html[data-theme="dark"] .auth-logo img { filter: brightness(0) invert(1); }
+html[data-theme="dark"] .dock-mark img { filter: brightness(0) invert(1); }
+/* .auth-logo is NOT in here. The sign-in card is a fixed #C7E5F2 in both
+   themes -- it is not behind the Settings toggle, as the landing is not --
+   so inverting the mark there put a white logo on a light blue card. */
 
 /* ── The Today timeline, in dark ─────────────────────────────────────────
    Its bars are a soft mint chosen to sit a step DOWN from a light card. On
@@ -1802,9 +1824,19 @@ img {
 }
 
 .badge-neutral {
-  background: var(--surface-hover);
-  color: var(--text-secondary);
+  /* A PALE pill with dark ink, like every other badge in the set.
+     It used --surface-hover, which is a near-neighbour of --surface: on a
+     teal card "Scheduled" and "Camera was off" were a slightly darker patch
+     of the same colour and effectively invisible. The success, warning and
+     danger variants were all already pale tints with dark ink; this one was
+     the odd one out, and it is the one the caregiver's schedule uses most. */
+  background: #E8F4F1;
+  color: #15423E;
 }
+
+/* A badge is a label, not a paragraph. "Camera was off" was breaking across
+   two lines inside the pill and pushing the row's height out. */
+.badge { white-space: nowrap; }
 
 /* ── Tables ─────────────────────────────────────────────────────────────── */
 
@@ -2102,8 +2134,16 @@ img {
   background: var(--surface-hover);
 }
 
+/* Unread used to be --primary-light: a pale blue panel in a column of teal
+   ones. The row's ink is the card's white, so on that tint the whole
+   notification -- title, message, timestamp -- was unreadable.
+   Unread is now the darker teal instead, which keeps white ink legible and
+   still reads as a different state from the rows around it. The left bar
+   says which state it is without relying on the shade alone. */
 .notification-item.unread {
-  background: var(--primary-light);
+  background: var(--surface-2);
+  border-left: 3px solid var(--primary-light);
+  padding-left: 13px;              /* 16 - the 3px bar, so text stays aligned */
 }
 
 .notification-icon {
@@ -3734,8 +3774,15 @@ img {
      reads as a BAR on a timeline rather than as a bordered list item. The
      two were the same value before this, which also left the hover doing
      nothing but changing a border. */
-  background: #B5DAEA;
-  border: 1px solid #9FCDE2;
+  /* A DARKER step, not a lighter one.
+     #B5DAEA and #9FCDE2 were the pale blues of an earlier card colour and
+     survived it: on today's teal card they are a bright slab, and the ink
+     inside is the container's white -- about 1.6:1, which is the alert in
+     the Today tab being unreadable. The hero's own timeline already does
+     this correctly with a dark wash, so this matches it, and the border is
+     darker still so each row reads as a bar. */
+  background: rgba(6, 46, 43, .34);
+  border: 1px solid rgba(6, 46, 43, .55);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -3744,7 +3791,7 @@ img {
      chosen when the card was pale, and it survived three changes of card
      colour because a hover state is only wrong while you are pointing at
      it. */
-  background: #A8D2E6;
+  background: rgba(6, 46, 43, .46);
   border-color: var(--border-hover);
 }
 
@@ -4226,6 +4273,13 @@ img {
   font-size: var(--text-base);
   color: var(--text-primary);
 }
+
+/* The placeholder, explicitly.
+   The input's own colour is the container's white, but a placeholder falls
+   back to the browser's default grey -- which on the dark --bg field inside
+   a teal card was close to unreadable. "Filter by name, or ask a question"
+   is the first thing on that page, so it says it in the page's own voice. */
+.mem-field input::placeholder { color: #CFE6E2; opacity: 1; }
 
 .mem-field .btn { flex-shrink: 0; }
 
@@ -5549,4 +5603,147 @@ img {
 @media (max-width: 1100px) {
   /* One column: the sidebar becomes a section below the roster. */
   .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+
+/* ── Ink inside a container ──────────────────────────────────────────────
+   The containers are a mid teal (--surface) and the page is mint, so the
+   two need opposite ink. Rather than flip the global tokens -- which took
+   page headings white-on-mint -- the tokens are REDECLARED on the container
+   itself, so every descendant reading var(--text-primary) picks up the
+   container's value and everything outside keeps the page's.
+
+   Only light theme. In dark the page is already near-black and the global
+   tokens are already light, so a second set here would be fighting them. */
+html:not([data-theme="dark"]) :is(
+  /* Every text-bearing surface painted with --surface, --surface-2 or --bg.
+     Derived by scanning this file for those tokens rather than listed from
+     memory, which is how Memory search, the date strip and the Live feed
+     filters were missed the first time -- each is a container like any
+     other and each had the page's dark ink on teal.
+
+     Deliberately NOT here: scrims and overlays, bars, dots, thumbnails and
+     avatars (no text, or their own colour), .btn-* and .badge-* (semantic
+     colours of their own), and anything on a LIGHT tint -- an amber alert
+     banner keeps dark ink, which is the other half of the same rule. */
+  .card,
+  .bento-card,
+  .stat-card,
+  .panel,
+  .verify-row,
+  .mem-card,
+  /* Memory search: the field, the Ask button's row, the answer, the hint
+     and the example questions. */
+  .mem-search,
+  .mem-field,
+  .mem-answer,
+  /* The day strip above it, and the Live feed's frame filters -- the same
+     segmented control in both places. */
+  .seg,
+  .seg-btn,
+  .seg-count,
+  .date-field,
+  .date-mode,
+  .date-step,
+  .date-step-arrow,
+  /* Family status rows, the hero's tiles, Today's timeline. */
+  .member-card,
+  .hero-tile,
+  .hero-adherence,
+  .now-panel,
+  .day-line-card,
+  .day-act,
+  /* One person's interaction history, and conversation transcripts. */
+  .ix-day,
+  .ix-stats,
+  .ix-more,
+  .ix-empty,
+  .ix-transcript,
+  .convo-transcript,
+  .convo-more,
+  /* Chips, inputs and the camera URL block. */
+  .pill,
+  .person-chip,
+  .routine-subject,
+  .camera-url,
+  .form-input,
+  .form-select,
+  /* Floating surfaces. */
+  .toast,
+  .modal,
+  .sheet,
+  .palette,
+  .dock-pop,
+  .empty-state,
+  /* The top bar: .dock-bar is filled with --surface and floats over the
+     page, so its links and icon buttons take the container's ink. */
+  .dock-bar,
+  .dock,
+  .dock-right,
+  .dock-icon-btn,
+  .tabbar,
+  /* Buttons that are themselves filled with --surface. These set
+     `color: var(--text-primary)` in their own rule, which without this
+     resolves to the PAGE's dark ink while the button is teal -- the Live
+     feed's Refresh, and every other .btn-secondary on the app. */
+  .btn-secondary,
+  .btn-ghost,
+  .btn-outline-primary
+) {
+  /* White, and the two softer inks kept close to it.
+     --text-secondary and --text-muted were #E3F2EF and #CBE4E0, which on
+     this teal measured 2.6 and 2.4 -- the washed-out look on the dates,
+     Family status, Memory search, Today's Schedule, Active Medications,
+     History and Live feed rows, all of which are secondary lines inside a
+     container. Pulling them towards white is the lever that was actually
+     asked for. */
+  --text-primary: #FFFFFF;
+  --text-secondary: #F2FAF8;
+  --text-muted: #E8F4F1;
+  color: var(--text-primary);
+}
+
+/* ...except the SELECTED segment, which sits on --primary-light (a LIGHT
+   tint), so it keeps the dark ink that pairs with that fill -- the white-on-
+   teal rule above is for the unselected segments on the teal container, not
+   the active one on its pale fill. One rule covers Today's Schedule / Active
+   Medications / History and the Live feed's All Frames / Live Feed filters,
+   which are all the same .seg control. */
+html:not([data-theme="dark"]) .seg-btn.is-on {
+  color: var(--primary-dark);
+}
+
+/* Anything on a PALE TINT inside a container keeps dark ink.
+   A --warning-light alert or a --primary-light chip is a LIGHT surface
+   sitting on a dark one, so inheriting the container's white makes it
+   vanish -- the same mistake as a page heading, one level further in. This
+   is the other half of the rule, and it is the half that hid the medication
+   alerts: .bento-flag is a pale amber block that asked for
+   var(--text-primary) and got the card's white. */
+html:not([data-theme="dark"]) :is(.card, .bento-card, .panel, .stat-card) :is(
+  .badge,
+  .chip,
+  .dose-chip,
+  .card-chip,
+  .bento-cap,
+  .bento-flag,
+  .bento-banner,
+  .insight-detail,
+  .finding-detail,
+  .alert,
+  .callout
+) {
+  --text-primary: #0C2523;
+  --text-secondary: #1B3733;
+  --text-muted: #213B37;
+  color: var(--text-primary);
+}
+
+/* The alert blocks state their ink outright, because they are the one thing
+   on the page that must not be easy to skim past. */
+html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) {
+  color: var(--warning-text);
+}
+html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) :is(b, strong, span, p, div) {
+  color: inherit;
 }
