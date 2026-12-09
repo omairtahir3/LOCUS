@@ -5747,3 +5747,21 @@ html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) {
 html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) :is(b, strong, span, p, div) {
   color: inherit;
 }
+
+/* The person's NAME takes the dark ink, even on the cadet container.
+   --surface (#5F9EA0) carries white at 3.05:1 -- the known trade noted where
+   the token is declared, and acceptable for a secondary line, but the name of
+   the person the whole screen is about is the one label that has to be read at
+   a glance, not squinted at. Dark ink on the same surface measures ~5.3:1. This
+   is the person-switcher chip and its list, the Family Status cards and the
+   Family Members roster; the page-level title is already dark because it sits
+   on the light page, not on a container. Dark theme is untouched: its
+   containers are near-black and the name stays light there. */
+html:not([data-theme="dark"]) :is(
+  .person-chip-name,
+  .person-list-name,
+  .member-info h4,
+  .member-name
+) {
+  color: #0C2523;
+}

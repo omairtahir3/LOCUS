@@ -91,7 +91,7 @@ export default function FamilyMembers() {
                       </div>
                     )}
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>{u.name}</div>
+                      <div className="member-name" style={{ fontWeight: 700, fontSize: '1rem' }}>{u.name}</div>
                       <div className="text-xs text-muted">{u.email}</div>
                     </div>
                     <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
