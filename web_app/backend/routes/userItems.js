@@ -357,50 +357,62 @@ router.get('/last-seen', auth, async (req, res) => {
     if (!items.length) return res.json({ items: [], unseen: [], enrolled: 0 });
     const nameOf = new Map(items.map(i => [String(i._id), i.item_name]));
 
-    // Only sightings that carry a fix: without one there is nothing to pin.
+    // Every object sighting, with or without a fix. A located sighting still
+    // becomes a map pin (below); a fix-less one still counts as "seen", so the
+    // card can say WHEN rather than wrongly reporting the item as never spotted.
     const events = await EventLog.find({
       user_id: { $in: [userId, String(userId)] },
       event_type: 'object',
       timestamp: { $gte: since },
-      'location.lat': { $exists: true },
     }).sort({ timestamp: -1 }).select('timestamp keyframe_id location details.items').lean();
 
     // Newest wins. Keyed by STRING: an ObjectId key compares by reference, so
     // a Map keyed on the raw value silently keeps every sighting separate.
+    // `latest` holds the newest LOCATED sighting (what the map pins); `seenAt`
+    // holds the newest sighting of any kind (whether we could pin it or not).
     const latest = new Map();
+    const seenAt = new Map();
     for (const ev of events) {
+      const hasFix = ev.location && ev.location.lat != null;
       for (const it of (ev.details?.items || [])) {
         const id = it.enrolled_item_id && String(it.enrolled_item_id);
-        if (!id || !nameOf.has(id) || latest.has(id)) continue;
-        latest.set(id, {
-          item_id: id,
-          name: nameOf.get(id),
-          at: ev.timestamp,
-          location: ev.location,
-          placement: it.placement || null,
-          keyframe_id: ev.keyframe_id || null,
-          // The route is authorised, so a browser <img> needs ?t= from
-          // /api/detection/image-token and Flutter needs the header.
-          image_url: ev.keyframe_id
-            ? `/api/detection/keyframes/${ev.keyframe_id}/image` : null,
-        });
+        if (!id || !nameOf.has(id)) continue;
+        if (!seenAt.has(id)) seenAt.set(id, ev.timestamp);
+        if (hasFix && !latest.has(id)) {
+          latest.set(id, {
+            item_id: id,
+            name: nameOf.get(id),
+            at: ev.timestamp,
+            location: ev.location,
+            placement: it.placement || null,
+            keyframe_id: ev.keyframe_id || null,
+            // The route is authorised, so a browser <img> needs ?t= from
+            // /api/detection/image-token and Flutter needs the header.
+            image_url: ev.keyframe_id
+              ? `/api/detection/keyframes/${ev.keyframe_id}/image` : null,
+          });
+        }
       }
     }
 
     // Newest first, so the list beside the map reads in the same order.
     const out = [...latest.values()].sort((a, b) => new Date(b.at) - new Date(a.at));
 
-    // Everything enrolled that this window has nothing to say about: never
-    // sighted, sighted longer ago than `hours`, or sighted somewhere the phone
-    // had no fix to attach. `items` above is deliberately only the pinnable
-    // ones -- the map cannot draw a marker without a position -- but a caller
-    // that is drawing a LIST rather than a map needs to know these exist.
-    // Without them an empty `items` is indistinguishable from an empty
-    // cupboard, and the dashboard card read "Nothing enrolled yet" to people
-    // who had enrolled things.
+    // Everything the map cannot pin: never sighted, sighted longer ago than
+    // `hours`, or sighted on a frame the phone had no fix to attach. `items`
+    // above is deliberately only the pinnable ones -- the map cannot draw a
+    // marker without a position -- but a caller drawing a LIST needs these too.
+    // Those that WERE seen (no fix) carry `at`, so the card can say "Last seen
+    // 10:47pm" instead of wrongly reporting the item as never spotted; a truly
+    // unseen item has `at: null`.
     const unseen = items
       .filter(i => !latest.has(String(i._id)))
-      .map(i => ({ item_id: String(i._id), name: i.item_name }));
+      .map(i => ({
+        item_id: String(i._id),
+        name: i.item_name,
+        at: seenAt.get(String(i._id)) || null,
+      }))
+      .sort((a, b) => (b.at ? new Date(b.at) : 0) - (a.at ? new Date(a.at) : 0));
 
     res.json({ items: out, unseen, enrolled: items.length, window_hours: hours });
   } catch (err) {

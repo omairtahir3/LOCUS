@@ -963,7 +963,9 @@ export default function DaySummary({ userId, name, homeLocation, canAct = false,
                 <Package size={14} aria-hidden="true" />
                 <span>
                   <strong>{it.name}</strong>
-                  <span className="bento-sub">Not spotted in the last few days</span>
+                  <span className="bento-sub">
+                    {it.at ? formatSmartDate(it.at) : 'Not spotted in the last few days'}
+                  </span>
                 </span>
               </li>
             ))}
