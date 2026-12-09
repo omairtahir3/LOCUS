@@ -228,15 +228,41 @@ async function checkInactivityAndCamera(user, now = new Date()) {
 
   if (!streamAlive) {
     // No keyframes at all: the camera is off, not the person.
-    const lastSeen = last ? new Date(last.timestamp) : null;
-    const offHours = lastSeen ? (now - lastSeen) / 3600000 : Infinity;
+    let lastSeen = last ? new Date(last.timestamp) : null;
+
+    // Nothing in the lookback window does not mean the camera went off --
+    // it can equally mean it has never been on. An account registered ten
+    // minutes ago has no heartbeats, and this read that as a camera that had
+    // been dark "for more than a day" and told the person so, on the first
+    // screen they ever saw. A camera that has never sent a frame is not a
+    // camera that has stopped; there is nothing to report until one arrives.
+    //
+    // This also fixes the message for a real outage longer than the lookback:
+    // offHours was Infinity, so it said "more than a day" and "since
+    // yesterday" whether the camera had been off two days or two months.
+    if (!lastSeen) {
+      const ever = await EventLog.findOne({
+        user_id: { $in: idForms(user._id) },
+        'details.action': { $in: ['camera_heartbeat', 'scene_change'] },
+      }).sort({ timestamp: -1 }).select('timestamp').lean();
+      if (!ever) return null;
+      lastSeen = new Date(ever.timestamp);
+    }
+
+    const offHours = (now - lastSeen) / 3600000;
     if (offHours < CAMERA_OFF_HOURS) return null;
     const dedup_key = `${user._id}:cameraoff:${dayKey(now)}`;
     const who = firstName(user.name);
-    const hrs = offHours === Infinity ? 'more than a day' : `${Math.floor(offHours)} hours`;
+    const days = Math.floor(offHours / 24);
+    const hrs = days >= 1
+      ? `${days} ${days === 1 ? 'day' : 'days'}`
+      : `${Math.floor(offHours)} hours`;
     return record(user, 'camera_off', dedup_key, 'warning',
       `${who}'s camera has been off for ${hrs}`,
-      `Nothing has come through from ${who}'s camera since ${lastSeen ? timeWords(lastSeen) : 'yesterday'}. ` +
+      // timeWords alone is a clock time, which only says "when" if it was
+      // today. Past midnight the date has to come with it.
+      `Nothing has come through from ${who}'s camera since ` +
+      `${days >= 1 ? `${dateWords(lastSeen)}, ` : ''}${timeWords(lastSeen)}. ` +
       `Until it's back on, we can't watch for inactivity or keep track of their routine.`,
       { last_frame: lastSeen });
   }
@@ -820,13 +846,19 @@ async function runOnce(now = new Date()) {
     const out = [];
     try {
       const profile = profiles.get(String(user._id));
+      // Belongings apply to ANY wearer. An elderly user walking away from their
+      // wallet is the case this whole system exists for, and it was being
+      // skipped: these two checks used to sit in the role-'user' branch only,
+      // so a monitored elderly person never got a left-behind alert -- not in
+      // their app, not in their activity feed. They run for both roles now.
+      out.push(...await checkLeftBehind(user, sinceRun, now));
+      if (profile) out.push(...await checkHabitualItems(user, profile, now));
+      // Health and routine monitoring is for the people a caregiver watches
+      // over, and stays scoped to the elderly role.
       if (user.role === 'elderly') {
         const a = await checkMedicationGap(user, now);           if (a) out.push(a);
         const b = await checkInactivityAndCamera(user, now);     if (b) out.push(b);
         if (profile) out.push(...await checkDeviation(user, profile, now));
-      } else {
-        out.push(...await checkLeftBehind(user, sinceRun, now));
-        if (profile) out.push(...await checkHabitualItems(user, profile, now));
       }
       // Both roles, and addressed to the person themselves rather than to
       // anybody watching over them. See checkIdleCheckIn.
