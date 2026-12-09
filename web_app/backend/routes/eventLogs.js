@@ -336,6 +336,50 @@ router.get('/timeline', auth, async (req, res) => {
     let userId = req.user.id;
     userId = await scopedUserId(req);
 
+    // Whose day is this, and who is reading it? The wearer reads their own
+    // timeline in the first person ("You were with ..."); a caregiver reads
+    // somebody else's and must see that person named, not "you". Resolve the
+    // subject's first name once and phrase every line through these helpers.
+    const viewingOther = String(userId) !== String(req.user.id);
+    let subjectName = null;
+    if (viewingOther) {
+      const User = require('../models/User');
+      const subj = await User.findById(userId).select('name').lean();
+      subjectName = subj?.name ? String(subj.name).trim().split(/\s+/)[0] : null;
+    }
+    const named = viewingOther && !!subjectName;        // a singular proper name
+    const voice = {
+      // "You" / "Faiza" / "They"
+      subj: viewingOther ? (subjectName || 'They') : 'You',
+      // mid-sentence: "you" / "Faiza" / "they"
+      subjLow: viewingOther ? (subjectName || 'they') : 'you',
+      // "Your" / "Faiza's" / "Their"  and mid-sentence lowercase form
+      poss: viewingOther ? (subjectName ? `${subjectName}'s` : 'Their') : 'Your',
+      possLow: viewingOther ? (subjectName ? `${subjectName}'s` : 'their') : 'your',
+      was: named ? 'was' : 'were',      // "Faiza was" / "You were" / "They were"
+      knows: named ? 'knows' : 'know',  // "Faiza knows" / "you know"
+      has: named ? 'has' : 'have',      // "Faiza has named" / "you have named"
+    };
+    // Rewrite the monitor's own first-person finding text for a caregiver. The
+    // stored string is written to the wearer ("You left your wallet behind");
+    // this names the person instead. A no-op when the wearer reads their own.
+    const reframe = (s) => {
+      if (!viewingOther || !s) return s;
+      // Possessive stays neutral ("their") here even when we have a name: the
+      // name already appears as the subject of the same sentence, so "Faiza
+      // left their wallet behind" reads cleanly where "Faiza left Faiza's
+      // wallet behind" would not.
+      return String(s)
+        .replace(/\bYou have\b/g, `${voice.subj} ${voice.has}`)
+        .replace(/\byou have\b/g, `${voice.subjLow} ${voice.has}`)
+        .replace(/\bYou were\b/g, `${voice.subj} ${voice.was}`)
+        .replace(/\byou were\b/g, `${voice.subjLow} ${voice.was}`)
+        .replace(/\bYou\b/g, voice.subj)
+        .replace(/\byou\b/g, voice.subjLow)
+        .replace(/\bYour\b/g, 'Their')
+        .replace(/\byour\b/g, 'their');
+    };
+
     const day = req.query.date ? new Date(req.query.date) : new Date();
     if (Number.isNaN(day.getTime())) return res.status(400).json({ error: 'invalid date' });
     const start = new Date(day); start.setHours(0, 0, 0, 0);
@@ -416,9 +460,9 @@ router.get('/timeline', auth, async (req, res) => {
         const name = e.person_id?.person_name || d.person_name || d.person || null;
         const rel = e.person_id?.relationship_type || d.relationship_type || null;
         items.push({ at: e.timestamp, kind: 'social',
-          title: name ? `You were with ${name}` : 'Someone you know was nearby',
+          title: name ? `${voice.subj} ${voice.was} with ${name}` : `Someone ${voice.subjLow} ${voice.knows} was nearby`,
           detail: name
-            ? (rel ? `Your ${String(rel).toLowerCase()}` : 'A face you have named')
+            ? (rel ? `${voice.poss} ${String(rel).toLowerCase()}` : `A face ${voice.subjLow} ${voice.has} named`)
             : 'Recognised, but not yet named',
           person_name: name,
           // What was SAID, which the pipeline has been transcribing and the
@@ -427,7 +471,7 @@ router.get('/timeline', auth, async (req, res) => {
           keyframe_id: e.keyframe_id || null });
       } else if (e.event_type === 'unknown_face') {
         items.push({ at: e.timestamp, kind: 'social', title: 'An unfamiliar face',
-          detail: 'Not matched to anyone you know',
+          detail: `Not matched to anyone ${voice.subjLow} ${voice.knows}`,
           ...conversationFields(d.conversation),
           keyframe_id: e.keyframe_id || null });
       } else if (e.event_type === 'object' && d.action === 'item_seen') {
@@ -471,7 +515,7 @@ router.get('/timeline', auth, async (req, res) => {
         // Grouped by what each one was doing, in the frame's own order.
         const stateOf = (i) => {
           const pl = i.placement || d.placement;
-          if (pl === 'in_hand') return 'in your hand';
+          if (pl === 'in_hand') return `in ${voice.possLow} hand`;
           if (pl === 'unknown') return 'also in view';
           // No placement at all: 317 of 321 historical sightings predate the
           // field, and calling those "unknown" would relabel the entire past.
@@ -489,7 +533,7 @@ router.get('/timeline', auth, async (req, res) => {
         if (groups.size === 1) {
           const st = [...groups.keys()][0];
           detail = st.startsWith('put down') ? `Put down ${where}`
-            : st === 'in your hand' ? `In your hand` : `Seen ${where}`;
+            : st.startsWith('in ') ? `In ${voice.possLow} hand` : `Seen ${where}`;
         } else {
           detail = [...groups.entries()]
             .map(([st, names]) => `${[...names].join(', ')} ${st}`)
@@ -507,7 +551,9 @@ router.get('/timeline', auth, async (req, res) => {
       }
     }
     for (const f of findings) {
-      items.push({ at: f.createdAt, kind: 'anomaly', title: f.title, detail: f.message,
+      // Findings are stored in the wearer's own voice ("You left your wallet
+      // behind"); a caregiver reading the feed sees the person named instead.
+      items.push({ at: f.createdAt, kind: 'anomaly', title: reframe(f.title), detail: reframe(f.message),
         severity: f.severity, finding_kind: f.kind });
     }
     items.sort((a, b) => new Date(a.at) - new Date(b.at));
