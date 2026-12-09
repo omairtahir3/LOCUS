@@ -106,7 +106,7 @@ class _RelationshipsManageScreenState extends State<RelationshipsManageScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       appBar: widget.embedded
           ? null
           : AppBar(

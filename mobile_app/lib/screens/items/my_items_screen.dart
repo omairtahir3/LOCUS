@@ -139,28 +139,37 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     final min = (g['min'] as num?)?.toDouble();
     if (photos == null || mean == null) return const [];
 
+    // These read on a TEAL card, so the semantic fills do not work here:
+    // --success is a mid green at roughly 1.6:1 on it, and the line was
+    // effectively unreadable. A healthy gallery takes the card's own ink --
+    // it needs no colour to say so -- and the two states that DO want
+    // attention take lightened amber and red that clear the card.
+    const warn = Color(0xFFFFD27A);
+    const bad = Color(0xFFFFB4A8);
     String text;
     Color colour;
+    bool healthy = false;
     if (photos < 10) {
       text = '$photos photo${photos == 1 ? '' : 's'}, below the 10 needed';
-      colour = AppColors.danger;
+      colour = bad;
     } else if (min != null && min < 0.2) {
       text = '$photos photos, agreement ${mean.toStringAsFixed(2)}, '
           'but one looks unlike the rest (${min.toStringAsFixed(2)})';
-      colour = AppColors.warning;
+      colour = warn;
     } else if (mean < 0.35) {
       text = '$photos photos, agreement ${mean.toStringAsFixed(2)}, too scattered';
-      colour = AppColors.danger;
+      colour = bad;
     } else {
       text = '$photos photos, agreement ${mean.toStringAsFixed(2)}, a good spread';
-      colour = AppColors.success;
+      colour = AppColors.textPrimary;
+      healthy = true;
     }
     return [
       const SizedBox(height: 6),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(colour == AppColors.success ? Icons.check_circle_outline : Icons.info_outline,
+          Icon(healthy ? Icons.check_circle_outline : Icons.info_outline,
               size: 14, color: colour),
           const SizedBox(width: 5),
           Expanded(
@@ -315,7 +324,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       appBar: widget.embedded
           ? null
           : AppBar(
@@ -377,7 +386,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.auto_awesome, color: AppColors.primaryDark, size: 20),
+                              Icon(Icons.auto_awesome, color: AppColors.primaryDark, size: 20),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(

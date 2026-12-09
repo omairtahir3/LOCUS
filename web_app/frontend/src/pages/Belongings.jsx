@@ -71,7 +71,12 @@ function healthOf(gallery) {
   return { tone: 'good', text: `${base}, a good spread` };
 }
 
-const TONE = { good: 'var(--success)', ok: 'var(--warning)', bad: 'var(--danger)' };
+// Gallery health reads on a TEAL card, which is why "good" is not green.
+// --success is a mid green and sat at about 1.6:1 on --surface: the line was
+// there and effectively unreadable. Good is now the card's own ink, since a
+// healthy gallery needs no colour to say so -- colour is reserved for the two
+// states that want attention, and both of those are chosen to clear the card.
+const TONE = { good: 'var(--text-primary)', ok: '#FFD27A', bad: '#FFB4A8' };
 
 export default function Belongings() {
   const [items, setItems] = useState([]);
@@ -139,10 +144,10 @@ export default function Belongings() {
       {loading ? (
         <Loading rows={3} label="Loading belongings" />
       ) : items.length === 0 ? (
-        <div style={{
-          padding: 48, textAlign: 'center', background: 'var(--surface)',
-          border: '1px solid var(--border)', borderRadius: 16,
-        }}>
+        // .empty-state carries the container's ink. As a bare inline-styled
+        // div painted with --surface it resolved var(--text-muted) from
+        // :root -- the page's dark ink -- so this was dark on teal.
+        <div className="empty-state" style={{ padding: 48, textAlign: 'center' }}>
           <Package size={44} color="var(--text-muted)" style={{ opacity: 0.5 }} />
           <div style={{ fontWeight: 600, marginTop: 10 }}>Nothing enrolled yet</div>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>
@@ -154,9 +159,9 @@ export default function Belongings() {
           {items.map((it) => {
             const health = healthOf(it.gallery);
             return (
-              <div key={it._id} style={{
+              <div key={it._id} className="card" style={{
                 display: 'flex', alignItems: 'center', gap: 16, padding: 16,
-                background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14,
+                border: '1px solid var(--border)', borderRadius: 14,
               }}>
                 <div style={{
                   width: 46, height: 46, borderRadius: 12, flexShrink: 0,
@@ -237,7 +242,7 @@ function EnrolDialog({ onClose, onDone, onError }) {
       }}
     >
       <div onClick={(e) => e.stopPropagation()} style={{
-        background: 'var(--surface)', borderRadius: 18, padding: 22,
+        borderRadius: 18, padding: 22,
         width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>

@@ -307,7 +307,7 @@ class DaySummaryState extends State<DaySummary> {
       );
     }
     if (_timeline.isEmpty) {
-      return const CardEmpty(
+      return CardEmpty(
         icon: Icons.calendar_month_outlined,
         text: 'Rooms, people and belongings appear here as the camera '
             'recognises them through the day.',
@@ -339,7 +339,7 @@ class DaySummaryState extends State<DaySummary> {
                   ),
                   child: Icon(
                       _kindIcon[e['kind']] ?? Icons.calendar_month_outlined,
-                      size: 13, color: AppColors.textSecondary),
+                      size: 14, color: AppColors.textPrimary),
                 ),
                 const SizedBox(width: LocusTokens.space3),
                 Expanded(
@@ -401,7 +401,7 @@ class DaySummaryState extends State<DaySummary> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.warning_amber_rounded,
-                    size: 14, color: AppColors.warning),
+                    size: 14, color: const Color(0xFFFFD27A)),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(t,
@@ -460,7 +460,7 @@ class DaySummaryState extends State<DaySummary> {
             child: Row(
               children: [
                 const Icon(Icons.warning_amber_rounded,
-                    size: 14, color: AppColors.danger),
+                    size: 14, color: const Color(0xFFFFB4A8)),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text((_leftBehind.first['title'] ?? '').toString(),
@@ -476,7 +476,7 @@ class DaySummaryState extends State<DaySummary> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.inventory_2_outlined,
-                    size: 14, color: AppColors.textSecondary),
+                    size: 15, color: AppColors.textPrimary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -512,7 +512,7 @@ class DaySummaryState extends State<DaySummary> {
 
   Widget _peopleBody() {
     if (_peopleToday.isEmpty) {
-      return const CardEmpty(
+      return CardEmpty(
           icon: Icons.people_outline,
           text: 'Nobody has been recognised today.');
     }
@@ -524,8 +524,11 @@ class DaySummaryState extends State<DaySummary> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               children: [
+                // White, at 15. --text-secondary is a pale blue-green meant
+                // for a line of prose; at 14px as a glyph on the card it was
+                // a smudge rather than a person.
                 Icon(Icons.people_outline,
-                    size: 14, color: AppColors.textSecondary),
+                    size: 15, color: AppColors.textPrimary),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(p,
@@ -540,7 +543,7 @@ class DaySummaryState extends State<DaySummary> {
 
   Widget _conversationsBody() {
     if (_convos.isEmpty) {
-      return const CardEmpty(
+      return CardEmpty(
         icon: Icons.chat_bubble_outline,
         text: 'No conversation has been heard today. The microphone only runs '
             'when a face is in view.',
@@ -589,7 +592,7 @@ class DaySummaryState extends State<DaySummary> {
   Widget _nextDoseBody() {
     final d = _nextDose;
     if (d == null) {
-      return const CardEmpty(
+      return CardEmpty(
           icon: Icons.medication_outlined, text: 'Nothing else is due today.');
     }
     return Row(
@@ -625,13 +628,18 @@ class DaySummaryState extends State<DaySummary> {
                 : AppColors.infoLight,
             borderRadius: BorderRadius.circular(LocusTokens.radiusPill),
           ),
+          // The pill is a PALE tint, so its ink is dark -- the same rule as
+          // a page heading, one level in. --warning and --info are mid-tone
+          // FILLS: amber on pale amber measured about 2.3:1 and blue on pale
+          // blue about 2.6, which is why "Scheduled" was hard to read. The
+          // *Text variants exist for exactly this pairing.
           child: Text(d['status'] == 'snoozed' ? 'Snoozed' : 'Scheduled',
               style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: d['status'] == 'snoozed'
-                      ? AppColors.warning
-                      : AppColors.info)),
+                      ? AppColors.warningText
+                      : AppColors.infoText)),
         ),
       ],
     );
