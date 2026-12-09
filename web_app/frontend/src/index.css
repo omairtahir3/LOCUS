@@ -5748,25 +5748,21 @@ html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) :is(b, strong, spa
   color: inherit;
 }
 
-/* Secondary lines on the monitored-person surfaces take dark ink.
-   --surface (#5F9EA0) carries white at 3.05:1 -- the known trade noted where
-   the token is declared -- which is too faint for a line you have to read
-   rather than glance at: the dropdown list's names and "...waiting" status,
-   and the email under each name on the Family Status cards and the Family
-   Members roster. These drop to the system's dark ink (~5.3:1).
+/* The switcher DROPDOWN list takes dark ink: it opens on the pale popover,
+   where --surface's white would sit at 3.05:1 -- the known trade noted where
+   the token is declared -- too faint for a list you read line by line. Its
+   names and "...waiting" status drop to the system's dark ink (~5.3:1).
 
-   NAMES on the cards and the switcher chip stay WHITE: those are the headline
-   on their surface, the chip pill and the member cards sit on the darker teal
-   where white reads well, and a name is meant to carry at a glance. NOT the
-   popover's "Viewing" header (.dock-pop-head) either: it labels the control,
-   not a person, and stays white to sit back from the names. The page-level
-   title is already dark because it sits on the light page, not on a container.
-   Dark theme is untouched: its containers are near-black, ink stays light. */
+   The member CARDS keep white throughout -- name and email both. The chip
+   pill and the Family Status / Family Members cards sit on the darker teal,
+   where white reads well and is what the rest of the card already uses. The
+   popover's "Viewing" header (.dock-pop-head) also stays white: it labels the
+   control, not a person, and sits back from the names. The page-level title is
+   already dark because it sits on the light page, not on a container. Dark
+   theme is untouched: its containers are near-black, ink stays light. */
 html:not([data-theme="dark"]) :is(
   .person-list-name,
-  .person-list-status,
-  .member-info p,
-  .member-email
+  .person-list-status
 ) {
   color: #0C2523;
 }
