@@ -28,6 +28,25 @@ class _RelationshipsManageScreenState extends State<RelationshipsManageScreen> {
   void initState() {
     super.initState();
     _loadData();
+    SelectedUserService().addListener(_onPersonChanged);
+  }
+
+  @override
+  void dispose() {
+    SelectedUserService().removeListener(_onPersonChanged);
+    super.dispose();
+  }
+
+  /// Follow the person switcher.
+  ///
+  /// The scoping below already asks SelectedUserService who is selected, but
+  /// it asked ONCE. A caregiver who changed person at the top while this
+  /// screen was open kept looking at the previous one's relationships -- the
+  /// data was right for whoever was selected when the screen opened and
+  /// silently wrong afterwards.
+  void _onPersonChanged() {
+    if (!mounted || ApiService.userRole != 'caregiver') return;
+    _loadData();
   }
 
   Future<void> _loadData() async {
