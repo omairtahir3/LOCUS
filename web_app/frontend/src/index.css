@@ -5748,27 +5748,24 @@ html:not([data-theme="dark"]) :is(.bento-flag, .bento-banner) :is(b, strong, spa
   color: inherit;
 }
 
-/* The monitored person's card takes dark ink, even on the cadet container.
+/* Secondary lines on the monitored-person surfaces take dark ink.
    --surface (#5F9EA0) carries white at 3.05:1 -- the known trade noted where
-   the token is declared -- which is too faint for the one card the whole
-   screen is about. Name, email and the "...waiting" status all drop to the
-   system's dark ink (~5.3:1). This is the person-switcher chip and its list,
-   the Family Status cards and the Family Members roster.
+   the token is declared -- which is too faint for a line you have to read
+   rather than glance at: the dropdown list's names and "...waiting" status,
+   and the email under each name on the Family Status cards and the Family
+   Members roster. These drop to the system's dark ink (~5.3:1).
 
-   NOT the switcher CHIP's name (.person-chip-name): the chip pill sits on the
-   dock's darker teal, where white reads well and dark ink does not, so it
-   keeps the container's white -- only the dropdown list below it, which opens
-   on the pale popover, takes dark ink. NOT the popover's "Viewing" header
-   (.dock-pop-head) either: it labels the control, not a person, and stays
-   white to sit back from the names. The page-level title is already dark
-   because it sits on the light page, not on a container. Dark theme is
-   untouched: its containers are near-black and the card ink stays light. */
+   NAMES on the cards and the switcher chip stay WHITE: those are the headline
+   on their surface, the chip pill and the member cards sit on the darker teal
+   where white reads well, and a name is meant to carry at a glance. NOT the
+   popover's "Viewing" header (.dock-pop-head) either: it labels the control,
+   not a person, and stays white to sit back from the names. The page-level
+   title is already dark because it sits on the light page, not on a container.
+   Dark theme is untouched: its containers are near-black, ink stays light. */
 html:not([data-theme="dark"]) :is(
   .person-list-name,
   .person-list-status,
-  .member-info h4,
   .member-info p,
-  .member-name,
   .member-email
 ) {
   color: #0C2523;
