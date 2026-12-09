@@ -2332,26 +2332,27 @@ class MedicationDetectionPipeline:
             # positive, just a politer one. Phases stay as lenient as they
             # were; only the in-hand evidence has to be seen twice.
             #
-            # The two must form ONE grip, not two coincidences. Counting the
-            # window [p1_idx : p3_idx] alone missed the 10 Dec dose: Phase 1
-            # anchors on the HIGHEST-confidence in-hand frame, so when the two
-            # real confirmations straddle it --
+            # The two must fall inside ONE intake motion, which is exactly the
+            # span the three phases already bracket: Phase 1 (pill in hand)
+            # through Phase 3 (hand back empty). Count the in-hand frames across
+            # that window -- plus a short lookback behind the anchor, because
+            # Phase 1 picks the HIGHEST-confidence in-hand frame and a real
+            # grip's confirmations can straddle it:
             #
-            #     [F33] in_hand_conf=0.55   [F36] in_hand_conf=0.79  (anchor)
+            #     10 Dec:  [F33] 0.55   [F36] 0.79 (anchor)   -- 3 apart
+            #     10 Dec:  [F4]  0.51 (anchor)   [F18] 0.55    -- 14 apart
             #
-            # the earlier one (F33, three frames before the anchor) fell
-            # outside the forward-only window and the lone F36 read as noise.
-            # So the window is centred on the anchor instead: the >=2 in-hand
-            # frames must each sit within MED_IN_HAND_SPAN frames of it. That
-            # is what a held tablet looks like -- the 23 Oct reference dose is
-            # three in a row at 48/49/50 -- while it keeps the two guarantees
-            # that matter: a lone blob is still one frame (rejected), and two
-            # unrelated blobs far apart in the buffer stay apart (only those
-            # near the anchor count, so they never add up to a false dose).
+            # Both are genuine doses this wearer's detector confirmed on two
+            # frames as the hand fumbled then raised; a tight window centred on
+            # the anchor rejected them. The window that matters is the motion
+            # itself. The one guarantee kept is the one that caught every false
+            # dose: a lone palm-shape blob is ONE in-hand frame, still under the
+            # bar, still rejected. MED_IN_HAND_SPAN is now just how far behind
+            # the anchor to look for the other half of a straddled grip.
             span = int(os.environ.get("MED_IN_HAND_SPAN", 6))
-            in_hand_frames = sum(1 for i in range(search_start, p3_idx + 1)
-                                 if analyzed[i]["pill_in_hand"]
-                                 and abs(i - p1_idx) <= span)
+            lo = max(search_start, p1_idx - span)
+            in_hand_frames = sum(1 for i in range(lo, p3_idx + 1)
+                                 if analyzed[i]["pill_in_hand"])
             min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
 
             # One in-hand frame is the noise floor -- UNLESS that frame is the
@@ -2370,8 +2371,8 @@ class MedicationDetectionPipeline:
             anchor_at_mouth = bool(p1_data.get("near_top")) and anchor_hand_y < mouth_y
             if in_hand_frames < min_in_hand and not anchor_at_mouth:
                 print(f"[BatchAnalysis] ✗ Pill in hand on {in_hand_frames} frame(s) "
-                      f"within {span} of the anchor (frame {p1_idx}), under the "
-                      f"{min_in_hand} needed and the anchor is not at the mouth "
+                      f"across frames {lo}-{p3_idx}, under the {min_in_hand} needed "
+                      f"and the anchor is not at the mouth "
                       f"(near_top={p1_data.get('near_top')}, hand_y={anchor_hand_y:.2f}) "
                       f"— a lone palm-shape blob is the noise floor, rejecting")
                 search_start = p1_idx + 1
