@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Camera, Copy, Check } from 'lucide-react';
 import { authAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useSelectedUser } from '../../context/SelectedUserContext';
+import { isCaregiver } from '../Nav/navItems';
 
 /**
  * Where a camera is pointed at LOCUS.
@@ -25,6 +27,7 @@ import { useAuth } from '../../context/AuthContext';
  */
 export default function CameraSetup() {
   const { user } = useAuth();
+  const { selectedUser } = useSelectedUser() || {};
   const [host, setHost] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -36,7 +39,13 @@ export default function CameraSetup() {
     return () => { alive = false; };
   }, []);
 
-  const url = `rtmp://${host || window.location.hostname}/live/${user?._id || ''}`;
+  // The address carries the id of the person the camera watches, so the AI
+  // pipeline knows whose stream it is. A caregiver is setting up the camera
+  // for the person they have selected, not for their own account -- the same
+  // scoping the belongings and people lists use. Reading from context means
+  // the URL follows the person switcher without any extra wiring.
+  const streamId = isCaregiver(user) ? selectedUser?._id : user?._id;
+  const url = `rtmp://${host || window.location.hostname}/live/${streamId || ''}`;
 
   const copy = async () => {
     try {
@@ -71,7 +80,7 @@ export default function CameraSetup() {
       <div className="camera-setup">
         <p className="camera-setup-lead">
           Open your camera's streaming settings, choose RTMP, and paste this
-          address. It is unique to this account.
+          address. It is unique to this camera.
         </p>
 
         <div className="camera-url">
