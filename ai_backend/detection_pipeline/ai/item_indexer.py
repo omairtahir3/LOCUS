@@ -1651,8 +1651,24 @@ class DailyItemIndexer:
         # of the same scene is still wanted, so it skips the restart-proof
         # check below -- which would otherwise see the earlier sighting of this
         # item in this room and suppress the very move that makes it news.
-        placed_now = [d for d in placed_now
-                      if d.get("new_place") or not self._already_have_this_scene(user_key, d)]
+        # Keep only genuinely new put-downs -- but remember the frame we are
+        # deduping AGAINST. A placed belonging we already stored this visit is
+        # dropped from placed_now here, and then the event was filed with no
+        # keyframe_id at all and vanished from memory search. Pointing it at
+        # the frame already on disk keeps the memory and its picture.
+        reused_scene_kf = None
+        _kept = []
+        for d in placed_now:
+            if d.get("new_place"):
+                _kept.append(d)
+                continue
+            prev_kf = self._already_have_this_scene(user_key, d)
+            if prev_kf:
+                if reused_scene_kf is None:
+                    reused_scene_kf = prev_kf
+            else:
+                _kept.append(d)
+        placed_now = _kept
 
         # ── Point at the frame that is already on disk ───────────────────────
         #
@@ -1721,6 +1737,18 @@ class DailyItemIndexer:
             states = ', '.join(f"{d.get('matched_item', d['name'])}={d.get('placement')}" for d in detections)
             print(f"[DailyItemIndexer] Nothing put down, so no frame kept ({states}) in {elapsed_ms:.1f}ms{extra}")
 
+        # Nothing new was stored this frame, but a placed belonging matched a
+        # frame already on disk of that same spot. Reference that frame rather
+        # than persist the event with no picture: a placed 'object' event whose
+        # keyframe_id is null is filtered out of memory search, which is why a
+        # phone left on the desk stopped appearing there once the first frame
+        # of the visit had been saved. No new image is written -- the frame
+        # already exists under the earlier event, within its retention window.
+        if item_keyframe_id is None and reused_scene_kf:
+            item_keyframe_id = reused_scene_kf
+            print(f"[DailyItemIndexer] sighting reuses stored frame "
+                  f"{reused_scene_kf[:8]} so the memory keeps its picture")
+
         # Persist to MongoDB referencing the exact item_keyframe_id
         self._persist_to_db(item_keyframe_id, detections, item_names, metadata)
 
@@ -1742,8 +1770,8 @@ class DailyItemIndexer:
         tracker = self._scene_trackers.get(str(user_key))
         return getattr(tracker, "_session_id", None) or "nowhere"
 
-    def _already_have_this_scene(self, user_key, det) -> bool:
-        """Is there already a stored frame of this belonging in this sighting?
+    def _already_have_this_scene(self, user_key, det):
+        """The stored frame of this belonging in this sighting, if any.
 
         The gate in _log_item_event decides this for a running worker, and it
         is the one that matters. This asks the database the same question, for
@@ -1759,13 +1787,24 @@ class DailyItemIndexer:
         claim being made is "there is already a stored frame of this", and once
         retention has taken that frame there is not.
 
-        Returns False on any problem: a duplicate picture is a smaller harm
-        than losing the record of where something was left.
+        Returns the earlier event's keyframe_id (a truthy string) when there is
+        a FRESH one to reuse, so the caller can point this sighting at the same
+        picture instead of filing it with none; None when there is not. None on
+        any problem: a duplicate picture is a smaller harm than losing the
+        record of where something was left.
+
+        Freshness cap: only a frame younger than ITEM_FRAME_REUSE_MAX_AGE_HOURS
+        (default 6h) is reused. A belonging that has sat in one place for longer
+        gets a NEW frame on its next sighting instead -- because a reused frame
+        expires on ITS OWN 36h clock, so reusing a near-expired one would leave
+        a "seen just now" memory whose picture dies within hours, and because a
+        current photo reflects any change in the surroundings. Rapid re-sightings
+        in one sitting still dedup, which is what the reuse is for.
         """
         iid = det.get("enrolled_item_id")
         scene = det.get("scene")
         if not iid or not scene:
-            return False
+            return None
         try:
             from bson import ObjectId
             from keyframe_backend.keyframe import KEYFRAME_TTL_HOURS
@@ -1773,8 +1812,12 @@ class DailyItemIndexer:
             try:
                 uid = ObjectId(user_key)
             except Exception:
-                return False
-            cutoff = datetime.now(timezone.utc) - timedelta(hours=KEYFRAME_TTL_HOURS)
+                return None
+            # Never beyond the TTL (an expired frame is gone), and by default
+            # well inside it, so a reused picture always has hours of life left.
+            max_age = min(float(os.environ.get("ITEM_FRAME_REUSE_MAX_AGE_HOURS", 6)),
+                          KEYFRAME_TTL_HOURS)
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age)
             prev = db.eventlogs.find_one(
                 {"user_id": uid, "event_type": "object",
                  "keyframe_id": {"$ne": None},
@@ -1782,15 +1825,15 @@ class DailyItemIndexer:
                  "details.items": {"$elemMatch": {
                      "enrolled_item_id": str(iid),
                      "scene": scene}}},
-                {"_id": 1})
+                {"keyframe_id": 1})
             if prev:
                 print(f"[Items] {det.get('matched_item', det.get('name'))} was already "
-                      f"recorded in this sighting; keeping the frame already stored "
-                      f"rather than another of the same place")
-                return True
+                      f"recorded in this sighting within {max_age:g}h; keeping the frame "
+                      f"already stored rather than another of the same place")
+                return prev.get("keyframe_id")
         except Exception as e:
             print(f"[Items] same-sighting check skipped: {e}")
-        return False
+        return None
 
     def _touch_item_visibility(self, user_key, item_identity, placement):
         """Record that a suppressed item is still in view, on its existing event.
