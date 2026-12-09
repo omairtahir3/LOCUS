@@ -2331,15 +2331,55 @@ class MedicationDetectionPipeline:
             # there a pill in your hand 6 hours ago?") is still a false
             # positive, just a politer one. Phases stay as lenient as they
             # were; only the in-hand evidence has to be seen twice.
-            in_hand_frames = sum(1 for a in analyzed[p1_idx:p3_idx + 1]
-                                 if a["pill_in_hand"])
+            #
+            # The two must form ONE grip, not two coincidences. Counting the
+            # window [p1_idx : p3_idx] alone missed the 10 Dec dose: Phase 1
+            # anchors on the HIGHEST-confidence in-hand frame, so when the two
+            # real confirmations straddle it --
+            #
+            #     [F33] in_hand_conf=0.55   [F36] in_hand_conf=0.79  (anchor)
+            #
+            # the earlier one (F33, three frames before the anchor) fell
+            # outside the forward-only window and the lone F36 read as noise.
+            # So the window is centred on the anchor instead: the >=2 in-hand
+            # frames must each sit within MED_IN_HAND_SPAN frames of it. That
+            # is what a held tablet looks like -- the 23 Oct reference dose is
+            # three in a row at 48/49/50 -- while it keeps the two guarantees
+            # that matter: a lone blob is still one frame (rejected), and two
+            # unrelated blobs far apart in the buffer stay apart (only those
+            # near the anchor count, so they never add up to a false dose).
+            span = int(os.environ.get("MED_IN_HAND_SPAN", 6))
+            in_hand_frames = sum(1 for i in range(search_start, p3_idx + 1)
+                                 if analyzed[i]["pill_in_hand"]
+                                 and abs(i - p1_idx) <= span)
             min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
-            if in_hand_frames < min_in_hand:
+
+            # One in-hand frame is the noise floor -- UNLESS that frame is the
+            # swallow itself. This wearer's detector is too weak to catch the
+            # tablet more than once per dose: 10 Dec was two separate intakes
+            # (F4 and F37), each with a single in-hand frame, and the >=2 rule
+            # rejected both. The tell that separates them from the noise floor
+            # is WHERE the hand is. The 9 Dec false doses were blobs in a hand
+            # resting at desk level (bottom-edge, high hand_y); a real swallow
+            # has the pill confirmed IN the palm with the hand already RAISED
+            # to the face. So a lone in-hand frame counts when the anchor is at
+            # the mouth -- near_top AND hand_y under MED_MOUTH_HAND_Y -- and a
+            # resting-hand blob still needs two frames and stays rejected.
+            mouth_y = float(os.environ.get("MED_MOUTH_HAND_Y", 0.15))
+            anchor_hand_y = p1_data.get("hand_y", 1.0)
+            anchor_at_mouth = bool(p1_data.get("near_top")) and anchor_hand_y < mouth_y
+            if in_hand_frames < min_in_hand and not anchor_at_mouth:
                 print(f"[BatchAnalysis] ✗ Pill in hand on {in_hand_frames} frame(s) "
-                      f"of frames {p1_idx}-{p3_idx}, under the {min_in_hand} needed "
-                      f"— one frame is the palm-shape noise floor, rejecting")
+                      f"within {span} of the anchor (frame {p1_idx}), under the "
+                      f"{min_in_hand} needed and the anchor is not at the mouth "
+                      f"(near_top={p1_data.get('near_top')}, hand_y={anchor_hand_y:.2f}) "
+                      f"— a lone palm-shape blob is the noise floor, rejecting")
                 search_start = p1_idx + 1
                 continue
+            if in_hand_frames < min_in_hand:
+                print(f"[BatchAnalysis] OK single in-hand frame accepted — pill "
+                      f"confirmed in the palm with the hand at the mouth "
+                      f"(frame {p1_idx}, hand_y={anchor_hand_y:.2f}, near_top=True)")
 
             # ── ALL 3 PHASES FOUND — compute confidence ───────────────
             # Every number below is the pill that was ON THE HAND. Using the
