@@ -184,6 +184,9 @@ class StreamAudioCapture(AudioCapture):
     # Long enough for a stream that is up, short enough that a camera which is
     # simply off does not hold pipeline startup.
     OPEN_TIMEOUT = 8.0
+    # Between a drop and the next re-open attempt. Short, because the capture
+    # is cheap and a long gap is a long hole in the transcript.
+    RECONNECT_DELAY = 3.0
 
     def __init__(self, url: str, **kw):
         super().__init__(**kw)
@@ -194,11 +197,11 @@ class StreamAudioCapture(AudioCapture):
         self._thread = None
         self._stop = threading.Event()
 
-    def start(self) -> bool:
-        """Open the stream's audio track. False, never an exception, when it
-        cannot -- including when the publisher sends video only."""
-        if self.available:
-            return True
+    def _open(self) -> bool:
+        """Open the container and bind the audio track. False, never an
+        exception, when it cannot -- including when the publisher sends video
+        only. Shared by the first attach and every reconnect, so audio comes
+        up the same way for every user however the stream dropped."""
         try:
             import av
             # TCP, not UDP: a dropped packet is a hole in the transcript, and
@@ -216,9 +219,18 @@ class StreamAudioCapture(AudioCapture):
                 return False
             self._resampler = av.AudioResampler(
                 format="flt", layout="mono", rate=self.sample_rate)
+            return True
         except Exception as e:
             self.last_error = f"{type(e).__name__}: {e}"
             self._close()
+            return False
+
+    def start(self) -> bool:
+        """Open the stream's audio track. False, never an exception, when it
+        cannot -- including when the publisher sends video only."""
+        if self.available:
+            return True
+        if not self._open():
             return False
 
         self._stop.clear()
@@ -229,20 +241,38 @@ class StreamAudioCapture(AudioCapture):
         return True
 
     def _pump(self) -> None:
-        """Decode the audio track into the ring buffer until told to stop."""
-        try:
-            for frame in self._container.decode(self._audio):
-                if self._stop.is_set():
-                    break
-                for out in self._resampler.resample(frame):
-                    a = out.to_ndarray()
-                    self.feed(a[0] if a.ndim > 1 else a)
-        except Exception as e:
-            # A stream that ends or drops is normal; the pipeline's own
-            # reconnect loop decides what to do about it.
-            self.last_error = f"{type(e).__name__}: {e}"
-        finally:
+        """Decode the audio track into the ring buffer, reconnecting on its own
+        until told to stop.
+
+        Audio is an INDEPENDENT pull from the same camera as the video, so a
+        transient RTSP drop or an open timeout under load would otherwise leave
+        the whole session deaf until some far-off re-attach. Instead this heals
+        itself, the way the video loop does: when the decode ends it re-opens
+        and carries on. That makes audio behave the same for every user --
+        once it is listening it stays listening -- and `available` tracks
+        whether audio is flowing right now.
+        """
+        while not self._stop.is_set():
+            try:
+                for frame in self._container.decode(self._audio):
+                    if self._stop.is_set():
+                        break
+                    for out in self._resampler.resample(frame):
+                        a = out.to_ndarray()
+                        self.feed(a[0] if a.ndim > 1 else a)
+            except Exception as e:
+                # A stream that ends or drops is normal here; reconnect below.
+                self.last_error = f"{type(e).__name__}: {e}"
+
+            # The decode loop ended: the stream dropped or finished. Mark audio
+            # down and, unless we are stopping, back off and re-open.
             self.available = False
+            self._close()
+            if self._stop.wait(self.RECONNECT_DELAY):
+                break
+            if self._open():
+                self.available = True
+        self.available = False
 
     def _close(self) -> None:
         c, self._container = self._container, None

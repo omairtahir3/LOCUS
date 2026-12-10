@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -21,7 +20,10 @@ import '../../theme/app_theme.dart';
 /// the only form of navigation that is any use to someone who is lost and
 /// looking at a phone they cannot read well.
 class MyLocationScreen extends StatefulWidget {
-  const MyLocationScreen({super.key});
+  const MyLocationScreen({super.key, this.embedded = false});
+
+  /// Hosted as a tab, under the shell's own AppBar.
+  final bool embedded;
 
   @override
   State<MyLocationScreen> createState() => _MyLocationScreenState();
@@ -138,7 +140,7 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Where I am')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('Where I am')),
       body: RefreshIndicator(
         onRefresh: _locate,
         child: ListView(
@@ -265,9 +267,15 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
               children: [
                 GoogleMap(
                   initialCameraPosition: CameraPosition(target: here, zoom: 16),
-                  // Lite mode is an Android feature; the web renderer has
-                  // no equivalent, so it is asked for only where it exists.
-                  liteModeEnabled: !kIsWeb,
+                  // NOT lite mode.
+                  //
+                  // Lite mode draws a static bitmap and silently drops every
+                  // gesture -- logcat says so outright, four times over:
+                  // "Map gestures are not supported in Lite Mode". A map you
+                  // cannot pan or zoom is what "the map isn't working" meant.
+                  // It was chosen because this is a 170px preview, but a
+                  // wearer who is lost needs to look around it.
+                  liteModeEnabled: false,
                   mapToolbarEnabled: false,
                   zoomControlsEnabled: false,
                   myLocationButtonEnabled: false,
@@ -335,7 +343,9 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
         children: [
           Icon(sharing ? Icons.shield_rounded : Icons.shield_outlined,
               size: 26,
-              color: sharing ? AppColors.success : AppColors.textMuted),
+              color: sharing
+                  ? const Color(0xFF065F46)
+                  : AppColors.textMuted),
           const SizedBox(width: LocusTokens.space3),
           Expanded(
             child: Column(
@@ -345,11 +355,16 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
                   sharing
                       ? 'Your caregiver can see where you are'
                       : 'Your caregiver cannot see where you are',
+                  // When sharing, this card is --success-light: a PALE green,
+                  // so its ink is dark. --success is a mid-tone fill and
+                  // measured about 2:1 on it; the body line below was the
+                  // container's near-white and simply vanished.
                   style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color:
-                          sharing ? AppColors.success : AppColors.textSecondary),
+                      color: sharing
+                          ? const Color(0xFF065F46)
+                          : AppColors.textPrimary),
                 ),
                 const SizedBox(height: LocusTokens.space1),
                 Text(
@@ -359,7 +374,11 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
                       : 'Switch location on in your phone settings so someone '
                           'can come and find you.',
                   style: TextStyle(
-                      fontSize: 15, color: AppColors.textSecondary),
+                      fontSize: 15,
+                      height: 1.4,
+                      color: sharing
+                          ? const Color(0xFF0C3B2E)
+                          : AppColors.textSecondary),
                 ),
               ],
             ),
@@ -370,13 +389,40 @@ class _MyLocationScreenState extends State<MyLocationScreen> {
   }
 
   Widget _callButton() {
+    // A filled container, not an outlined button.
+    //
+    // OutlinedButton is transparent, so this sat on the mint page with the
+    // theme's white label on it and read as an empty rectangle. Filled with
+    // --surface it matches the cards above it, which is also what it is: a
+    // block you press, the same colour as the blocks you read.
     return SizedBox(
       height: 64,
-      child: OutlinedButton.icon(
-        onPressed: _callCaregiver,
-        icon: const Icon(Icons.call_rounded, size: 26),
-        label: const Text('Call my caregiver',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      width: double.infinity,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(LocusTokens.radiusLg),
+        child: InkWell(
+          onTap: _callCaregiver,
+          borderRadius: BorderRadius.circular(LocusTokens.radiusLg),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(LocusTokens.radiusLg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.call_rounded, size: 26, color: AppColors.textPrimary),
+                const SizedBox(width: 10),
+                Text('Call my caregiver',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

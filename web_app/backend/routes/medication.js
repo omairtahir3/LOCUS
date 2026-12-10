@@ -280,12 +280,41 @@ router.get('/schedule/today', async (req, res) => {
       for (const time of med.scheduled_times) {
         const key = `${med._id}_${time}`;
         const log = logMap[key];
+
+        // WHEN is this dose actually due?
+        //
+        // Every slot used to come back as "scheduled" regardless of the
+        // clock, so a 3:50 AM dose looked pending all day -- at nine in the
+        // evening the app was still offering to confirm a dose whose moment
+        // passed sixteen hours earlier, and a medicine added in the evening
+        // for 3:50 AM appeared as something to take *now*.
+        //
+        // A slot that has already passed today and was never logged is not
+        // today's business any more: its next occurrence is tomorrow, at the
+        // same time. A slot that HAS a log belongs to today whatever the
+        // clock says -- that is the record of what happened, and it is what
+        // lets somebody mark a dose they missed this morning.
+        //
+        // The day boundary is midnight, so a 3:50 AM dose belongs to the day
+        // it falls in rather than to the night before it.
+        const [hh, mm] = time.split(':').map(Number);
+        const dueToday = new Date();
+        dueToday.setHours(hh, mm, 0, 0);
+        const rolled = !log && dueToday < new Date();
+        const dueAt = new Date(dueToday);
+        if (rolled) dueAt.setDate(dueAt.getDate() + 1);
+
         schedule.push({
           id:                      log?._id || null,
           medication_id:           med._id,
           medication_name:         med.name,
           dosage:                  med.dosage,
           scheduled_time:          time,
+          // The moment it is next due, as a real timestamp. Clients that only
+          // read scheduled_time keep working; this is what tells them whether
+          // the slot is still ahead and which day it falls on.
+          due_at:                  dueAt.toISOString(),
+          is_next_day:             rolled,
           status:                  log?.status || 'scheduled',
           notes:                   log?.notes || null,
           instructions:            med.instructions,
@@ -297,7 +326,10 @@ router.get('/schedule/today', async (req, res) => {
       }
     }
 
-    schedule.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
+    // Chronological by when each dose is actually due, so the ones rolled to
+    // tomorrow sit after today's rather than jumping to the top on their
+    // clock time alone.
+    schedule.sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
     res.json(schedule);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

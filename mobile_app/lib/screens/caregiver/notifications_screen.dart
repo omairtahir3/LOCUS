@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
+import '../chat/chat_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -151,6 +152,44 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }).toList();
   }
 
+  /// Who this notification lets you talk to, or null if it is not a message.
+  ///
+  /// subject_user_id on a chat notification is the SENDER (see
+  /// utils/socket.js) -- the other end of the conversation, seen from the
+  /// recipient's side. 'emergency' is included because an urgent message
+  /// during an SOS is written under that type: the enum has no separate one,
+  /// and those are the messages most worth being one tap from.
+  String? _chatTargetOf(Map<String, dynamic> n) {
+    final type = n['type']?.toString();
+    if (type != 'caregiver_message' && type != 'emergency') return null;
+    final id = n['subject_user_id']?.toString();
+    if (id == null || id.isEmpty || id == 'null') return null;
+    // An emergency raised by the monitor itself carries no sender name; only
+    // something a person actually wrote can be replied to.
+    if ((n['sender']?.toString() ?? '').isEmpty) return null;
+    if (n['sender']?.toString() == 'System') return null;
+    return id;
+  }
+
+  Future<void> _openChat(Map<String, dynamic> n, String userId) async {
+    // Opening it is reading it.
+    if (n['is_read'] != true && n['_id'] != null) {
+      ApiService.markNotificationRead(n['_id'].toString()).catchError((_) {});
+      if (mounted) setState(() => n['is_read'] = true);
+    }
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          recipientId: userId,
+          recipientName: n['sender']?.toString() ?? 'Message',
+          isEmergency: n['type'] == 'emergency',
+        ),
+      ),
+    );
+  }
+
   Map<String, dynamic> _getConfig(String? type) {
     return _typeConfig[type] ?? {
       'icon': Icons.notifications_outlined,
@@ -178,7 +217,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Notifications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                      Text('Notifications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.pageText)),
                       const SizedBox(height: 2),
                       Text('$_unreadCount unread', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                     ],
@@ -292,12 +331,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     final n = entry.value;
                     final cfg = _getConfig(n['type']);
                     final isUnread = n['is_read'] != true;
-                    return Container(
+                    // A message notification opens the conversation it came
+                    // from. Reading it on a list and then having to find the
+                    // person, open their profile and press Message is three
+                    // steps to answer something that is already in front of
+                    // you -- and in an emergency it is three steps too many.
+                    final chatWith = _chatTargetOf(n);
+                    return InkWell(
+                      onTap: chatWith == null ? null : () => _openChat(n, chatWith),
+                      child: Container(
+                      // Unread was a wash of primaryLight, a pale blue over
+                      // the teal card. The row's ink is the card's white, so
+                      // the lighter the wash the less of the notification
+                      // could be read. It is the DARKER teal instead, and the
+                      // left bar carries the state so the shade does not have
+                      // to carry it alone.
                       decoration: BoxDecoration(
-                        color: isUnread ? AppColors.primaryLight.withValues(alpha: 0.3) : null,
-                        border: entry.key < _filtered.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
+                        color: isUnread ? AppColors.surface2 : null,
+                        border: Border(
+                          left: BorderSide(
+                            color: isUnread ? AppColors.primaryLight : Colors.transparent,
+                            width: 3,
+                          ),
+                          bottom: entry.key < _filtered.length - 1
+                              ? BorderSide(color: AppColors.borderLight)
+                              : BorderSide.none,
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.fromLTRB(13, 14, 16, 14),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -444,6 +505,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ],
                           ),
                         ],
+                      ),
                       ),
                     );
                   }).toList(),

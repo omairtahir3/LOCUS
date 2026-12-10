@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0d9488</color>
+    <!-- White, so the dark wordmark in ic_launcher_foreground reads. The teal
+         this was lost its contrast the moment the mark stopped being white. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

@@ -54,9 +54,11 @@ class _FamilyMembersScreenState extends State<FamilyMembersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Family Members', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text('Family Members', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.pageText)),
             const SizedBox(height: 4),
-            Text('People you\'re monitoring', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            // Page ink: this sits under the title on the mint ground, not
+            // inside a card.
+            Text('People you\'re monitoring', style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13)),
             const SizedBox(height: 16),
 
             // Search

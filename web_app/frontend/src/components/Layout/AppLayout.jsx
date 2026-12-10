@@ -49,7 +49,16 @@ export default function AppLayout() {
             rather than on each dashboard: it is the page's backdrop, so it
             belongs to the shell that owns the page. */}
         <BackdropTiles />
-        <TopDock socket={socket} />
+        {/* The bell lives in the dock, outside the Outlet, so it cannot
+            reach the chat through context the way a page does. Passed down
+            so that a message alert opens its thread from there too. */}
+        <TopDock
+          socket={socket}
+          openChat={(userId, userName) =>
+            setActiveChat({ userId, userName, isEmergency: false })}
+          openEmergencyChat={(userId, userName) =>
+            setActiveChat({ userId, userName, isEmergency: true })}
+        />
         <BottomTabs />
 
         <main className="main-content">

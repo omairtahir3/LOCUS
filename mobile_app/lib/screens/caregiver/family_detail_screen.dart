@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/voice_call_service.dart';
+import '../chat/chat_screen.dart';
 
 class FamilyDetailScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -75,6 +76,22 @@ class _FamilyDetailScreenState extends State<FamilyDetailScreen> {
             onPressed: () => VoiceCallService().call(
               widget.user['_id'].toString(),
               name,
+            ),
+          ),
+          // Writing to them, which until now was only possible out of an SOS.
+          // A caregiver may want to say something at any hour, and the person
+          // they are saying it to may not be able to take a call.
+          IconButton(
+            tooltip: 'Message',
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ChatScreen(
+                  recipientId: widget.user['_id'].toString(),
+                  recipientName: name,
+                ),
+              ),
             ),
           ),
         ],
@@ -173,8 +190,8 @@ class _FamilyDetailScreenState extends State<FamilyDetailScreen> {
 
                 const SizedBox(height: 24),
 
-                // ── AI Verification Events ──
-                _sectionHeader('🛡️ AI Verification Events', '${_verificationEvents.length} recent'),
+                // ── Verification Status ──
+                _sectionHeader('🛡️ Verification Status', '${_verificationEvents.length} recent'),
                 const SizedBox(height: 10),
                 if (_verificationEvents.isEmpty)
                   _emptyCard('No AI verification events recorded yet', Icons.shield_outlined)
@@ -184,7 +201,9 @@ class _FamilyDetailScreenState extends State<FamilyDetailScreen> {
                 const SizedBox(height: 24),
 
                 // ── Pending Alerts ──
-                _sectionHeader('🔔 Pending Alerts', '${_pendingAlerts.length} unread'),
+                // No bell. The heading already says these are alerts, and the
+                // emoji was the only glyph in a column of plain headings.
+                _sectionHeader('Pending Alerts', '${_pendingAlerts.length} unread'),
                 const SizedBox(height: 10),
                 if (_pendingAlerts.isEmpty)
                   _emptyCard('No pending alerts for this family member', Icons.check_circle_outline)

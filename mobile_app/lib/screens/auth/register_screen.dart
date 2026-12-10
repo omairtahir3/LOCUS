@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/locus_mark.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -40,7 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (mounted) _showGoogleRoleSelectionSheet(idToken, data['name'] ?? 'User', data['picture']);
               return;
             }
-            if (mounted) Navigator.pushReplacementNamed(context, '/home');
+            if (mounted) Navigator.pushReplacementNamed(context, _afterAuth);
             return;
           } else {
             setState(() => _error = res['data']?['error'] ?? 'Google authentication failed');
@@ -109,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     try {
                       final res = await ApiService.googleLogin(idToken, role: selectedRole, confirmRole: true);
                       if (res['statusCode'] == 200) {
-                        if (mounted) Navigator.pushReplacementNamed(context, '/home');
+                        if (mounted) Navigator.pushReplacementNamed(context, _afterAuth);
                       } else {
                         setState(() => _error = res['data']?['error'] ?? 'Google registration failed');
                       }
@@ -172,6 +173,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     {'key': 'caregiver', 'label': 'Family Member', 'icon': Icons.family_restroom, 'desc': 'Monitor your loved ones'},
   ];
 
+  /// Where a newly authenticated account lands.
+  ///
+  /// An elderly account with nobody watching it is asked for its caregiver
+  /// before it is shown the app. Nothing it does works as intended without
+  /// one -- no alert reaches anybody and SOS has nowhere to go -- and the
+  /// only place to set it was inside Settings, which is not somewhere this
+  /// role is going to look.
+  ///
+  /// Read off the session rather than off _selectedRole, so the Google paths
+  /// get the same treatment and so somebody who already HAS a caregiver is
+  /// not asked for one again. An absent caregiver_ids is read as linked, the
+  /// same way main.dart reads it: the field means "not known" when missing,
+  /// and sending a linked person to this screen is the worse mistake.
+  String get _afterAuth {
+    if (ApiService.userRole != 'elderly') return '/home';
+    final cg = ApiService.user?['caregiver_ids'];
+    if (cg is! List) return '/home';
+    return cg.isEmpty ? '/link-caregiver' : '/home';
+  }
+
   Future<void> _register() async {
     if (_nameCtrl.text.isEmpty || _emailCtrl.text.isEmpty || _passCtrl.text.isEmpty) {
       setState(() => _error = 'All fields are required');
@@ -180,8 +201,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final res = await ApiService.register(_nameCtrl.text, _emailCtrl.text, _passCtrl.text, _selectedRole);
-      if (res['statusCode'] == 201) {
-        if (mounted) Navigator.pushReplacementNamed(context, '/home');
+      // 200 as well as 201. /auth/register answers 201, but ApiService
+      // .register does not return that -- on success it signs the new
+      // account straight in and hands back the LOGIN result, which is 200.
+      // Testing only for 201 meant every successful registration fell into
+      // the branch below and showed "Registration failed", with the account
+      // created and the session already saved.
+      if (res['statusCode'] == 200 || res['statusCode'] == 201) {
+        if (mounted) Navigator.pushReplacementNamed(context, _afterAuth);
       } else {
         setState(() => _error = res['data']?['error'] ?? 'Registration failed');
       }
@@ -195,7 +222,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -203,9 +230,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 20),
-              Center(child: Image.asset('assets/images/logo.png', height: 60)),
+              Center(child: const LocusMark(height: 60)),
               const SizedBox(height: 24),
-              Text('Create Account', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5), textAlign: TextAlign.center),
+              // PAGE ink, as on sign-in: this is on the ground, not a card.
+              Text('Create Account', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5, color: AppColors.pageText), textAlign: TextAlign.center),
               const SizedBox(height: 8),
               Text('Choose your account type', style: TextStyle(color: AppColors.textSecondary, fontSize: 15), textAlign: TextAlign.center),
               const SizedBox(height: 24),
@@ -269,7 +297,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Already have an account? ', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  Text('Already have an account? ', style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13)),
                   GestureDetector(
                     onTap: () => Navigator.pushReplacementNamed(context, '/login'),
                     child: Text('Sign in', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 13)),

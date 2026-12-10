@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 /// The web's `.tabbar`, which is what the dock becomes under 900px.
@@ -39,6 +40,8 @@ class LocusTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
     return Padding(
+      // The web's 12px each side, back now that the labels are gone and
+      // width is no longer what decides whether the bar is readable.
       padding: EdgeInsets.only(left: 12, right: 12, bottom: 12 + bottom),
       child: ClipRRect(
         // --radius-xl
@@ -50,17 +53,41 @@ class LocusTabBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surface.withValues(alpha: 0.86),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-              boxShadow: const [
-                BoxShadow(color: Color(0x120D504C), blurRadius: 6, offset: Offset(0, 2)),
-                BoxShadow(color: Color(0x420D504C), blurRadius: 36, offset: Offset(0, 16), spreadRadius: -14),
+              // --border, not white. A white hairline is the web's light
+              // theme written out as a literal, and on a near-black dark
+              // card it drew a bright ring round the bar.
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: const Offset(0, 2)),
+                BoxShadow(
+                  color: AppColors.shadow,
+                  blurRadius: 36,
+                  offset: const Offset(0, 16),
+                  spreadRadius: -14,
+                ),
               ],
             ),
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(child: _tab(context, i)),
-              ],
+            // A FIXED height, set here once.
+            //
+            // Scaffold hands its bottom slot loose constraints -- up to the
+            // whole window -- and in Flutter almost everything expands to
+            // fill those: a Column defaults to MainAxisSize.max, Center is
+            // an Align, and a Container with an `alignment` expands too.
+            // Fixing the child three times only moved which widget did the
+            // expanding; the height is bounded here instead, so nothing
+            // below can grow the bar whatever it is built from.
+            //
+            // 52 is the tab height (the touch floor for this audience),
+            // plus the 6px padding above makes the bar 64 tall.
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(child: _tab(context, i)),
+                ],
+              ),
             ),
           ),
         ),
@@ -80,35 +107,33 @@ class LocusTabBar extends StatelessWidget {
         // --radius-md
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          // 52px floor. 44 is the touch minimum and this audience includes
-          // people with tremor; nothing here goes below it.
-          constraints: const BoxConstraints(minHeight: 52),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          // Safe to centre here: the SizedBox above gives this a tight 52,
+          // so "expand to fill" expands to exactly the tab's own height.
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? AppColors.primaryLight : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(active ? it.activeIcon : it.icon,
-                  size: 20,
-                  color: active ? AppColors.primaryDark : AppColors.textSecondary),
-              const SizedBox(height: 3),
-              // --text-xs, the 13px floor. Ellipsised rather than shrunk: a
-              // label below the floor is one this audience cannot read.
-              Text(
-                it.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  color: active ? AppColors.primaryDark : AppColors.textSecondary,
-                ),
-              ),
-            ],
+          // Glyph only.
+          //
+          // The labels are gone because the bar could not hold them. Five
+          // destinations at the 13px floor already clipped "Medication" to
+          // "Medicati..." on a 360dp screen, and a caregiver now has SEVEN --
+          // at 48dp a tab there is not room for a word at any size this
+          // audience can read. A truncated label is not a shorter label, it
+          // is a worse icon.
+          //
+          // The name is still there for anyone who needs it: Semantics above
+          // carries it to a screen reader, and the Tooltip gives it on a long
+          // press. What tells you where you are on screen is the tinted chip,
+          // which is what the web's .tabbar uses too.
+          child: Tooltip(
+            message: it.label,
+            child: it.avatar
+                ? _Avatar(active: active)
+                : Icon(active ? it.activeIcon : it.icon,
+                    size: 24,
+                    color: active ? AppColors.primaryDark : AppColors.textSecondary),
           ),
         ),
       ),
@@ -117,8 +142,79 @@ class LocusTabBar extends StatelessWidget {
 }
 
 class LocusTab {
-  const LocusTab({required this.icon, required this.activeIcon, required this.label});
+  const LocusTab({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    this.avatar = false,
+  });
+
   final IconData icon;
   final IconData activeIcon;
   final String label;
+
+  /// Draw the signed-in person's face here instead of [icon].
+  ///
+  /// The profile destination is the one tab that is about WHO you are rather
+  /// than where you are going, and a face says that where a gear does not --
+  /// it is also the one tab whose glyph nobody has to learn. Falls back to
+  /// the initial when there is no picture, which is the same thing Settings
+  /// does with the same field.
+  final bool avatar;
+}
+
+/// The signed-in person's face, for the profile tab.
+///
+/// Reads the same `picture` field Settings shows, and falls back to the first
+/// letter of their name the same way. Ringed when active, because a round
+/// photo inside a rounded chip needs something to say it is selected that the
+/// chip tint alone does not.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ApiService.user;
+    final pic = user?['picture']?.toString();
+    final name = (user?['name'] ?? '').toString().trim();
+    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.primary,
+        border: Border.all(
+          color: active ? AppColors.primaryDark : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: (pic != null && pic.isNotEmpty)
+          ? Image.network(
+              pic,
+              fit: BoxFit.cover,
+              // A broken or offline avatar must not leave a grey box where a
+              // navigation control should be.
+              errorBuilder: (_, __, ___) => _initial(initial),
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : _initial(initial),
+            )
+          : _initial(initial),
+    );
+  }
+
+  Widget _initial(String c) => Center(
+        child: Text(
+          c,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
+        ),
+      );
 }

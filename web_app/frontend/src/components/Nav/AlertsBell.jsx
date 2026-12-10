@@ -23,7 +23,17 @@ import { formatSmartDate } from '../../utils/dateUtils';
 const POLL_MS = 60000;          // the Node notification cron's own interval
 const EMERGENCY_TYPES = ['emergency', 'sos'];
 
-export default function AlertsBell({ socket }) {
+export default function AlertsBell({ socket, openChat, openEmergencyChat }) {
+  /**
+   * Who a notification lets you reply to, or null if it is not a message.
+   * subject_user_id is the SENDER on a chat notification (utils/socket.js).
+   */
+  const chatTargetOf = (n) => {
+    if (n.type !== 'caregiver_message' && n.type !== 'emergency') return null;
+    if (!n.subject_user_id || !n.sender || n.sender === 'System') return null;
+    return { id: String(n.subject_user_id), name: n.sender };
+  };
+
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -110,7 +120,29 @@ export default function AlertsBell({ socket }) {
           ) : (
             <ul className="dock-pop-list">
               {items.map(n => (
-                <li key={n._id} className={EMERGENCY_TYPES.includes(n.type) ? 'is-emergency' : ''}>
+                <li
+                  key={n._id}
+                  className={EMERGENCY_TYPES.includes(n.type) ? 'is-emergency' : ''}
+                  style={chatTargetOf(n) ? { cursor: 'pointer' } : undefined}
+                  role={chatTargetOf(n) ? 'button' : undefined}
+                  tabIndex={chatTargetOf(n) ? 0 : undefined}
+                  onClick={() => {
+                    const t = chatTargetOf(n);
+                    if (!t) return;
+                    setOpen(false);
+                    const open = n.type === 'emergency' ? openEmergencyChat : openChat;
+                    open?.(t.id, t.name);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    const t = chatTargetOf(n);
+                    if (!t) return;
+                    e.preventDefault();
+                    setOpen(false);
+                    const open = n.type === 'emergency' ? openEmergencyChat : openChat;
+                    open?.(t.id, t.name);
+                  }}
+                >
                   <span className="dock-pop-title">{n.title}</span>
                   <span className="dock-pop-when">{formatSmartDate(n.createdAt)}</span>
                 </li>

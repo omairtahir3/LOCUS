@@ -237,19 +237,30 @@ export default function ActivityFeed() {
                 {anomalies.map((a, i) => {
                   const sev = SEVERITY[a.severity] || SEVERITY.info;
                   return (
+                    // A LIGHT alert block with dark ink, not a near-invisible
+                    // wash of the card.
+                    //
+                    // This was `rgba(0,0,0,0.02)` over --surface -- two per
+                    // cent of black on teal, so effectively the card itself,
+                    // and the finding inherited the card's white at 3:1. An
+                    // alert is the one thing on the page that must not be
+                    // easy to skim past. The amber tint and its dark ink are
+                    // the pairing the rest of the app uses for a warning,
+                    // and the same one the phone shows.
                     <div key={`${a.at}-${i}`} style={{
-                      display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10,
-                      background: 'var(--surface-alt, rgba(0,0,0,0.02))',
+                      display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10,
+                      background: 'var(--warning-light)',
+                      color: 'var(--warning-text)',
                       borderLeft: `3px solid ${sev.color}`,
                     }}>
-                      <AlertTriangle size={16} style={{ color: sev.color, flexShrink: 0, marginTop: 2 }} />
+                      <AlertTriangle size={16} style={{ color: 'var(--warning-text)', flexShrink: 0, marginTop: 2 }} />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                          <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{a.title}</span>
-                          <span className="text-xs text-muted" style={{ flexShrink: 0 }}>{timeOf(a.at)}</span>
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>{a.title}</span>
+                          <span style={{ flexShrink: 0, fontSize: '0.75rem', opacity: 0.8 }}>{timeOf(a.at)}</span>
                         </div>
-                        <div className="text-sm text-muted">{a.detail}</div>
-                        <div className="text-xs" style={{ color: sev.color, marginTop: 2 }}>{sev.label}</div>
+                        <div style={{ fontSize: '0.85rem', lineHeight: 1.45, marginTop: 2 }}>{a.detail}</div>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: 3, opacity: 0.85 }}>{sev.label}</div>
                       </div>
                     </div>
                   );

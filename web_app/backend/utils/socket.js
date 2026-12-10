@@ -124,10 +124,32 @@ module.exports = {
           // Send back to sender for confirmation
           socket.emit('chat_message', message);
           
-          // Dispatch notification to recipient
-          if (socket.user.role === 'elderly') {
+          // Dispatch notification to the recipient -- WHOEVER sent it.
+          //
+          // This was gated on `socket.user.role === 'elderly'`, so a
+          // notification was only ever written when an elderly account was
+          // the sender. Two consequences, and between them they account for
+          // "nobody gets notified about messages":
+          //
+          //   - a caregiver writing to the person they look after produced
+          //     no notification at all, so unless that person happened to
+          //     have the thread open, the message was never announced;
+          //   - a NORMAL wearer ('user', not 'elderly') writing to their
+          //     caregiver produced none either, because the role did not
+          //     match -- the app has three roles and this tested for one.
+          //
+          // A chat message should tell whoever it was addressed to. The
+          // socket emit above already reaches an open thread; this is what
+          // reaches a phone that is in a pocket.
+          {
             await createNotification({
               recipientId: recipient_id,
+              // The SENDER, always -- for a message, "who this is about" is
+              // the other end of the conversation, and from the recipient's
+              // side that is whoever wrote it. Both clients open the thread
+              // straight from this field when the notification is tapped,
+              // which only works if it names a person to talk to rather than
+              // the person being monitored.
               subjectUserId: socket.user._id,
               // 'emergency', not 'escalated'. The latter is not in the
               // Notification type enum, so every urgent message sent during an
@@ -135,10 +157,13 @@ module.exports = {
               // caregiver was never told. The chat message itself still went
               // out over the socket, which is why this looked like nothing
               // rather than like a failure.
+              // 'caregiver_message' names the thread, not the direction --
+              // it is the only message type the enum carries, and both ends
+              // of one conversation belong under it.
               type: is_emergency_related ? 'emergency' : 'caregiver_message',
-              title: is_emergency_related 
-                ? `URGENT MESSAGE from ${socket.user.name}` 
-                : `New Message from ${socket.user.name}`,
+              title: is_emergency_related
+                ? `URGENT MESSAGE from ${socket.user.name}`
+                : `New message from ${socket.user.name}`,
               message: text,
               requiresAck: is_emergency_related,
               sender: socket.user.name

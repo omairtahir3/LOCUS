@@ -16,7 +16,7 @@ class LocationScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Location Map', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                Text('Location Map', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.pageText)),
                 SizedBox(height: 2),
                 Text('Real-time family member tracking', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               ]),
@@ -27,7 +27,7 @@ class LocationScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.shield_outlined, size: 12, color: AppColors.primaryDark),
+                  Icon(Icons.shield_outlined, size: 12, color: AppColors.primaryDark),
                   const SizedBox(width: 4),
                   Text('Coming Soon', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
                 ]),

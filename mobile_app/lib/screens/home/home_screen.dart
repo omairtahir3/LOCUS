@@ -10,6 +10,7 @@ import '../../widgets/day_summary.dart';
 import '../chat/chat_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/sos_voice.dart';
 import '../../services/location_service.dart';
 import '../../services/step_service.dart';
 import '../../services/socket_service.dart';
@@ -64,7 +65,13 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    
+
+    // The Emergency screen shows the same "I'm lost" listener and can turn
+    // it on and off. The machinery stays here -- permission, recogniser,
+    // countdown, the rules about who may hold the microphone -- and only the
+    // switch is shared. See services/sos_voice.dart.
+    SosVoice.instance.bind(_setVoiceArmed);
+
     // Connect to websocket so Elderly users can chat
     SocketService().init();
     // Listening for calls starts where the socket does: a client that is not
@@ -107,6 +114,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     _refreshTimer?.cancel();
     _sosCountdown?.cancel();
+    SosVoice.instance.unbind();
     VoiceCallService().removeListener(_onCallStateChanged);
     _speech.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -141,6 +149,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else {
       _speech.stop();
       if (mounted) setState(() => _hearing = false);
+    SosVoice.instance.publish(hearing: false);
     }
   }
 
@@ -154,6 +163,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Leaving the tab releases the microphone for whoever is in front.
       _speech.stop();
       if (_hearing) setState(() => _hearing = false);
+    SosVoice.instance.publish(hearing: false);
     }
   }
 
@@ -164,6 +174,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // timeout would leave the first seconds of the call without audio.
       _speech.stop();
       if (_hearing) setState(() => _hearing = false);
+    SosVoice.instance.publish(hearing: false);
     } else if (_voiceArmed) {
       _listenForSos();
     }
@@ -211,6 +222,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     }
     if (mounted) setState(() => _voiceArmed = on);
+    SosVoice.instance.publish(armed: on);
     if (persist) {
       (await SharedPreferences.getInstance()).setBool(_prefVoiceArmed, on);
     }
@@ -219,6 +231,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else {
       await _speech.stop();
       if (mounted) setState(() => _hearing = false);
+    SosVoice.instance.publish(hearing: false);
     }
   }
 
@@ -233,6 +246,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Not the tab in front of them: the microphone belongs to whatever is.
     if (!widget.isVisible) return;
     if (mounted) setState(() => _hearing = true);
+    SosVoice.instance.publish(hearing: true);
     await _speech.listen(
       // Partial results, because the phrase should act while it is being said
       // rather than after the recogniser decides the sentence has ended.
@@ -250,6 +264,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!_sosPhrases.any(said.contains)) return;
     _speech.stop();
     if (mounted) setState(() => _hearing = false);
+    SosVoice.instance.publish(hearing: false);
     _startSosCountdown();
   }
 
@@ -380,6 +395,11 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           isElderly: _isElderly,
           isMonitoredUser: _isMonitoredUser,
           beforeCards: [
+            // The SOS block is NOT here any more. It has its own destination
+            // (screens/emergency), second in the bar right after Today, so it
+            // no longer competes with the day's cards for attention or sits
+            // below a scroll. Leaving a copy here would give one action two
+            // places to live and two states to keep in step.
             _buildRtmpBanner(),
             if (_isElderly) _buildSOSSection(),
           ],
@@ -529,60 +549,23 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GestureDetector(
-      onTap: _raiseEmergency,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [AppColors.danger, Color(0xFFD32F2F)]),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(color: AppColors.danger.withAlpha(80), blurRadius: 15, offset: const Offset(0, 5))
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.sos, color: Colors.white, size: 36),
-            SizedBox(width: 12),
-            Text("I'm Lost / Need Help", style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-          ],
-        ),
-      ),
-        ),
-        const SizedBox(height: 8),
-        _buildVoiceSosToggle(),
-      ],
-    );
+    // Nothing here unless an alarm is actually running.
+    //
+    // The button went to the Emergency tab first, and now the hands-free
+    // switch follows it: Today is the day's summary, and a microphone
+    // control sitting between the camera link and the day's cards was the
+    // last piece of the emergency still filed under the wrong heading.
+    // Both live on the Emergency screen, which is where somebody looks.
+    //
+    // The red ACTIVE banner is still returned above this line, because an
+    // alarm already running has to be visible wherever the person is.
+    return const SizedBox.shrink();
   }
 
-  Widget _buildVoiceSosToggle() {
-    final label = !_voiceArmed
-        ? 'Or just say "I\'m lost"'
-        : (_hearing ? 'Listening - say "I\'m lost"' : 'Listening starts again in a moment');
-    return Row(
-      children: [
-        Icon(_hearing ? Icons.mic : Icons.mic_none,
-            size: 20, color: _hearing ? AppColors.danger : AppColors.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: _hearing ? AppColors.danger : AppColors.textSecondary)),
-        ),
-        Switch(
-          value: _voiceArmed,
-          onChanged: (v) => _setVoiceArmed(v),
-        ),
-      ],
-    );
-  }
+  // _buildVoiceSosToggle() lived here. The switch is on the Emergency
+  // screen now (screens/emergency, _VoiceSosRow), reading the same
+  // SosVoice bridge this file still publishes to -- the listener itself
+  // has not moved.
 
   Widget _buildRtmpBanner() {
     final host = Uri.parse(ApiService.baseUrl).host;

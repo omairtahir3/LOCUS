@@ -31,41 +31,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
+      // No mark here.
+      //
+      // Android 12 and later show their own splash on launch, built from the
+      // app icon -- which IS the LOCUS mark. Drawing it again on this screen
+      // meant the logo animated in twice on every cold start: once from the
+      // system, once from Flutter, a beat apart.
+      //
+      // What is left is the part only this screen can do: decide whether the
+      // session is still good and route accordingly. The spinner says that is
+      // happening; the system splash has already shown who we are.
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Fade-in animation for the logo
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0.0, end: 1.0),
-              duration: const Duration(seconds: 1),
-              builder: (context, value, child) {
-                return Opacity(
-                  opacity: value,
-                  child: Transform.scale(
-                    scale: 0.8 + (value * 0.2),
-                    child: child,
-                  ),
-                );
-              },
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 180,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 40),
-            // Minimalist loading indicator to match the clean aesthetic
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0D9488)),
-              ),
-            ),
-          ],
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            // The token, not the hex it happened to equal. A literal here
+            // is a colour no theme change can reach.
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          ),
         ),
       ),
     );

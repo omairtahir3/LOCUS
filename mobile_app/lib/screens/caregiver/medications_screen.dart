@@ -98,44 +98,14 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
               children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Medications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                    Text('Medications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.pageText)),
                     SizedBox(height: 2),
-                    Text('Schedules & History', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    Text('Schedules & History', style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13)),
                   ]),
                 ),
-                const SizedBox(width: 8),
-                AnimatedBuilder(
-                  animation: SelectedUserService(),
-                  builder: (context, child) {
-                    final service = SelectedUserService();
-                    if (service.monitoringUsers.isEmpty) return const SizedBox.shrink();
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          isDense: true,
-                          value: service.selectedUser?['_id'],
-                          icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
-                          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
-                          onChanged: (String? newValue) {
-                            if (newValue != null) service.setSelectedUser(newValue);
-                          },
-                          items: service.monitoringUsers.map<DropdownMenuItem<String>>((dynamic u) {
-                            return DropdownMenuItem<String>(
-                              value: u['_id'],
-                              child: Text(u['name'] ?? 'Unknown', style: const TextStyle(fontSize: 13)),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                // The person picker was here. It is PersonSwitcherBar at the
+                // top of the shell now -- one control for every caregiver
+                // screen rather than a different-looking one on each.
               ],
             ),
             const SizedBox(height: 24),
@@ -145,7 +115,7 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
             else if (SelectedUserService().monitoringUsers.isEmpty)
               _emptyState('No family members', 'Link family members to view their medications.', Icons.medication_outlined)
             else if (_selectedUser == null)
-              _emptyState('Select a family member', 'Choose from the dropdown in the header.', Icons.medication_outlined)
+              _emptyState('Select a family member', 'Choose who you are looking at from the bar at the top.', Icons.medication_outlined)
             else ...[
               // Today's Schedule
               _sectionHeader("Today's Schedule", '${_schedule.length} doses'),
@@ -187,62 +157,140 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
 
   Widget _sectionHeader(String title, String subtitle) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      // Baselines, not boxes: the title is 16px and the count 13px, and
+      // centring two different sizes against each other left the smaller one
+      // floating. Expanded on both so neither can push the other off a
+      // narrow screen once the system font size is turned up.
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        Text(subtitle, style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+        // Page ink: these headings sit between cards, on the ground, not
+        // inside one. "Today's Schedule" went white-on-mint without this.
+        Expanded(
+          child: Text(title,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.pageText)),
+        ),
+        const SizedBox(width: 10),
+        Text(subtitle,
+            style: TextStyle(fontSize: 13, color: AppColors.pageTextMuted)),
       ],
     );
   }
 
+  /// "03:50" as "3:50 AM", with the day when the dose has rolled over.
+  String _when(dynamic s) {
+    final raw = (s['scheduled_time'] ?? '').toString();
+    final parts = raw.split(':');
+    var time = raw;
+    if (parts.length >= 2) {
+      final h = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      if (h != null && m != null) {
+        final suffix = h < 12 ? 'AM' : 'PM';
+        final h12 = h % 12 == 0 ? 12 : h % 12;
+        time = '$h12:${m.toString().padLeft(2, '0')} $suffix';
+      }
+    }
+    return s['is_next_day'] == true ? '$time\nTomorrow' : time;
+  }
+
+  /// One dose in Today's Schedule, as TWO rows.
+  ///
+  /// It was one: time, name and dose, a status pill and a Taken button, all
+  /// competing on a 360dp phone. The pill and the button take their natural
+  /// width first, so the Expanded in the middle got whatever was left --
+  /// which with "Camera was off" beside "Taken" was a few pixels, and
+  /// "panadol 100 mg" wrapped to ONE CHARACTER PER LINE. Widening the
+  /// column or shrinking the font only moves where that happens.
+  ///
+  /// Identity above, state below. Each row then has the whole width.
   Widget _buildScheduleItem(dynamic s, int index) {
     final status = s['status'] ?? 'scheduled';
     final showAction = ['camera_off', 'missed', 'scheduled', 'needs_verification'].contains(status);
     return Container(
       decoration: BoxDecoration(
-        border: index < _schedule.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderLight)) : null,
+        border: index < _schedule.length - 1
+            ? Border(bottom: BorderSide(color: AppColors.borderLight))
+            : null,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Time
-          SizedBox(
-            width: 60,
-            child: Text(s['scheduled_time'] ?? '', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-          ),
-          const SizedBox(width: 12),
-          // Med info
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['medication_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              Text(s['dosage'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
-            ]),
-          ),
-          // Status badge
-          _statusBadge(status),
-          // Mark Taken button
-          if (showAction) ...[
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => _markAsTaken(s),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 76,
+                child: Text(_when(s),
+                    style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.check_circle_outline, size: 14, color: AppColors.success),
-                    SizedBox(width: 4),
-                    Text('Taken', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.success)),
+                    Text(s['medication_name'] ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            height: 1.35)),
+                    Text(s['dosage'] ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: AppColors.textMuted)),
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // State, indented to line up under the medicine's name.
+          Padding(
+            padding: const EdgeInsets.only(left: 88),
+            child: Row(
+              children: [
+                _statusBadge(status),
+                if (showAction) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => _markAsTaken(s),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1FAE5),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF059669)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_outline, size: 14, color: Color(0xFF059669)),
+                          SizedBox(width: 4),
+                          Text('Taken',
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF059669))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -281,16 +329,19 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
+                  // The web dashboard's Taken button: #D1FAE5 fill with a
+                  // #059669 edge and ink. A 10% wash of --success inside a
+                  // --success border was two near-invisible greens on teal.
+                  color: const Color(0xFFD1FAE5),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
+                  border: Border.all(color: const Color(0xFF059669)),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.check_circle_outline, size: 14, color: AppColors.success),
+                    Icon(Icons.check_circle_outline, size: 14, color: Color(0xFF059669)),
                     SizedBox(width: 4),
-                    Text('Taken', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.success)),
+                    Text('Taken', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF059669))),
                   ],
                 ),
               ),
@@ -301,18 +352,53 @@ class _CaregiverMedicationsScreenState extends State<CaregiverMedicationsScreen>
     );
   }
 
+  /// A status pill, matching the web's .badge set.
+  ///
+  /// Three things were wrong on a teal card. The fill was
+  /// `colour.withValues(alpha: 0.1)` -- a 10% wash barely a shade from the
+  /// surface. The ink was the mid-tone FILL colour rather than the dark
+  /// *Text ink meant to pair with a tint. And the label was .toUpperCase(),
+  /// which turned "camera_off" into "CAMERA OFF" and wrapped inside the
+  /// pill: the distorted text in Today's Schedule.
   Widget _statusBadge(String status) {
-    final colors = {
-      'taken': AppColors.success,
-      'missed': AppColors.danger,
-      'camera_off': const Color(0xFF6B7280),
-      'snoozed': AppColors.warning,
+    // Sentence case, and the web's wording, so the two read the same.
+    const labels = {
+      'taken': 'Taken',
+      'missed': 'Missed',
+      'camera_off': 'Camera was off',
+      'snoozed': 'Snoozed',
+      'scheduled': 'Scheduled',
+      'needs_verification': 'Needs check',
     };
-    final c = colors[status] ?? AppColors.textMuted;
+    // Pale fill, dark ink -- the pairing every other tint in the app uses.
+    const fills = {
+      'taken': Color(0xFFD1FAE5),
+      'missed': Color(0xFFFEE2E2),
+      'snoozed': Color(0xFFFEF3C7),
+      'needs_verification': Color(0xFFFEF3C7),
+    };
+    const inks = {
+      'taken': Color(0xFF065F46),
+      'missed': Color(0xFF7F1D1D),
+      'snoozed': Color(0xFF4E3304),
+      'needs_verification': Color(0xFF4E3304),
+    };
+    final fill = fills[status] ?? const Color(0xFFE8F4F1);
+    final ink = inks[status] ?? const Color(0xFF15423E);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-      child: Text(status.replaceAll('_', ' ').toUpperCase(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c)),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        labels[status] ?? status.replaceAll('_', ' '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ink),
+      ),
     );
   }
 

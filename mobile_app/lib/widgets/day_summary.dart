@@ -733,10 +733,17 @@ class DaySummaryState extends State<DaySummary> {
         BentoCard(
           icon: Icons.chat_bubble_outline,
           title: 'Conversations',
-          actionLabel: 'Open',
+          // Memory search is a wearer's own feature -- asking questions of
+          // their own day. A caregiver has no business opening it, so for them
+          // this card is read-only: the summaries show, but there is no door
+          // through to the search screen. (BentoCard hides the action when
+          // either field is null.)
           // MemoryScreen builds no Scaffold of its own, so it has to be
           // given one; pushed bare it has no surface and no way back.
-          onAction: () => _go(const MemoryScreen(), title: 'Memory'),
+          actionLabel: widget.canAct ? null : 'Open',
+          onAction: widget.canAct
+              ? null
+              : () => _go(const MemoryScreen(), title: 'Memory'),
           child: _conversationsBody(),
         ),
         const SizedBox(height: 14),

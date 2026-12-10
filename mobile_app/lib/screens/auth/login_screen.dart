@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/locus_mark.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -290,7 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -298,11 +299,13 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset('assets/images/logo.png', height: 60),
+                const LocusMark(height: 60),
                 const SizedBox(height: 24),
-                Text('Welcome back', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                // PAGE ink: the sign-in form is drawn on the mint ground,
+                // not inside a card, so it takes the page's dark ink.
+                Text('Welcome back', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5, color: AppColors.pageText)),
                 const SizedBox(height: 8),
-                Text('Sign in to continue', style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
+                Text('Sign in to continue', style: TextStyle(color: AppColors.pageTextMuted, fontSize: 15)),
                 const SizedBox(height: 32),
 
                 if (_error != null)
@@ -353,7 +356,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Expanded(child: Divider(color: AppColors.border)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('or continue with', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      child: Text('or continue with', style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13)),
                     ),
                     Expanded(child: Divider(color: AppColors.border)),
                   ],

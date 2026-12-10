@@ -96,7 +96,12 @@ export default function UserMedications() {
       />
 
       {/* Tab Switcher */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, background: 'var(--surface-hover)', borderRadius: 'var(--radius-md)', padding: 4, width: 'fit-content' }}>
+      {/* .seg, not an inline-styled div. The hand-rolled version resolved
+          var(--text-primary) from :root -- the PAGE's dark ink -- while
+          sitting on --surface, so the labels were dark on teal. .seg is the
+          same control the Live feed filters use and carries the container's
+          ink with it. */}
+      <div className="seg" style={{ marginBottom: 20, width: 'fit-content' }}>
         {[
           { key: 'schedule', label: 'Today\'s Schedule' },
           { key: 'list', label: 'Active Medications' },
@@ -105,10 +110,8 @@ export default function UserMedications() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className="btn btn-sm"
+            className={`seg-btn${tab === t.key ? ' is-on' : ''}`}
             style={{
-              background: tab === t.key ? 'var(--surface)' : 'transparent',
-              color: tab === t.key ? 'var(--text-primary)' : 'var(--text-secondary)',
               boxShadow: tab === t.key ? 'var(--shadow-xs)' : 'none',
               border: 'none',
               fontWeight: tab === t.key ? 600 : 400,

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { notificationAPI, userAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Bell, Pill, AlertTriangle, CheckCircle, Check, Trash2, Filter, Clock, MessageSquare, Mail, ThumbsUp, Phone } from 'lucide-react';
@@ -20,6 +21,33 @@ const typeConfig = {
 
 export default function Notifications() {
   const { user } = useAuth();
+  // AppLayout hands every page the chat overlay. A message notification is
+  // the one kind you answer rather than acknowledge, so it opens the thread.
+  const { openChat, openEmergencyChat } = useOutletContext() || {};
+
+  /**
+   * Who a notification lets you reply to, or null if it is not a message.
+   *
+   * subject_user_id on a chat notification is the SENDER -- see
+   * utils/socket.js, which sets it to the other end of the conversation as
+   * seen from whoever receives it. 'emergency' counts because an urgent
+   * message written during an SOS is stored under that type; the enum has no
+   * separate one. Anything the system wrote itself has no one to reply to.
+   */
+  const chatTargetOf = (n) => {
+    if (n.type !== 'caregiver_message' && n.type !== 'emergency') return null;
+    const id = n.subject_user_id;
+    if (!id || !n.sender || n.sender === 'System') return null;
+    return { id: String(id), name: n.sender };
+  };
+
+  const openThread = (n) => {
+    const target = chatTargetOf(n);
+    if (!target) return;
+    if (!n.is_read) markRead(n._id);
+    const open = n.type === 'emergency' ? openEmergencyChat : openChat;
+    open?.(target.id, target.name);
+  };
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -126,7 +154,18 @@ export default function Notifications() {
                 <div
                   key={n._id}
                   className={`notification-item ${!n.is_read ? 'unread' : ''}`}
-                  style={{ borderBottom: '1px solid var(--border-light)', borderRadius: 0, padding: '16px 20px' }}
+                  style={{
+                    borderBottom: '1px solid var(--border-light)',
+                    borderRadius: 0,
+                    padding: '16px 20px',
+                    cursor: chatTargetOf(n) ? 'pointer' : 'default',
+                  }}
+                  onClick={chatTargetOf(n) ? () => openThread(n) : undefined}
+                  role={chatTargetOf(n) ? 'button' : undefined}
+                  tabIndex={chatTargetOf(n) ? 0 : undefined}
+                  onKeyDown={chatTargetOf(n) ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openThread(n); }
+                  } : undefined}
                 >
                   <div className="notification-icon" style={{ background: cfg.bg, color: cfg.color }}>
                     <Icon size={16} />
@@ -150,7 +189,7 @@ export default function Notifications() {
                     </div>
 
                     {['dose_reminder', 'camera_off_alert', 'skipped_medicine'].includes(n.type) && !n.is_dismissed && (
-                      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                         {n.medication_log_id && (
                           <button className="btn btn-success btn-sm" style={{ background: '#D1FAE5', color: '#059669', border: '1px solid #059669', fontWeight: 600 }} onClick={async () => {
                             try {
@@ -180,7 +219,7 @@ export default function Notifications() {
                     )}
 
                     {n.type === 'status_check' && !n.acknowledged_at && (
-                      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                         <button className="btn btn-primary btn-sm" onClick={() => handleRespondNotif(n._id, "I'm okay, all good!")}>
                           <ThumbsUp size={14} style={{ marginRight: 4 }} /> I'm Okay
                         </button>
@@ -190,7 +229,7 @@ export default function Notifications() {
                       </div>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 4, alignItems: 'center', alignSelf: 'flex-start' }}>
+                  <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 4, alignItems: 'center', alignSelf: 'flex-start' }}>
                     {!n.is_read && (
                       <button className="btn btn-ghost btn-sm" onClick={() => markRead(n._id)} title="Mark read">
                         <Check size={14} />

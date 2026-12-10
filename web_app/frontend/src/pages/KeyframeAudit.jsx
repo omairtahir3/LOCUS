@@ -38,9 +38,66 @@ const PHASE_LABELS = {
   },
 };
 
+// Why a conversation has no summary yet. A blank where a summary should be
+// makes a working conversation look broken, so each nothing says which it is.
+const NO_SUMMARY_REASON = {
+  collecting: 'Still listening — they are together now.',
+  pending: 'Heard. The summary is being written.',
+  skipped_silent: 'A face was seen, but nothing was audible.',
+  skipped_thin: 'Too little was said to summarise.',
+  skipped_unconfigured: 'No summariser is configured on this deployment.',
+  failed: 'This one could not be summarised.',
+};
+
+// The conversation heard while this person was still unknown. It is kept and
+// shown here so a face can be named from WHAT WAS SAID, not a photo alone, and
+// it carries over to the relationship (as first_interaction) the moment the
+// face is named. The words themselves are asked for, and expire on the
+// keyframe clock while the summary stays.
+function UnknownFaceConvo({ convo, eventId }) {
+  const [text, setText] = useState(null);
+  const [state, setState] = useState('idle'); // idle | loading | open | gone
+  if (!convo) return null;
+  const show = async () => {
+    if (text) { setState('open'); return; }
+    setState('loading');
+    try {
+      const { data } = await eventLogsAPI.transcript(eventId);
+      setText(data.text);
+      setState('open');
+    } catch {
+      setState('gone'); // 410: the words aged out — ordinary, not a fault.
+    }
+  };
+  return (
+    <div style={{ marginBottom: 12, fontSize: '0.78rem', lineHeight: 1.4 }}>
+      {convo.summary
+        ? <p style={{ margin: 0, color: 'var(--text-primary)' }}>{convo.summary}</p>
+        : <p style={{ margin: 0, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+            {NO_SUMMARY_REASON[convo.summary_status] || 'No summary.'}
+          </p>}
+      {convo.topics && <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>{convo.topics}</p>}
+      {!!convo.transcript && state !== 'open' && (
+        <button className="btn btn-ghost btn-sm" style={{ marginTop: 6, padding: '2px 8px' }}
+          onClick={show} disabled={state === 'loading'}>
+          {state === 'loading' ? 'Fetching…' : state === 'gone' ? 'The words have gone' : 'Show what was heard'}
+        </button>
+      )}
+      {state === 'open' && text && (
+        <blockquote style={{
+          margin: '6px 0 0', padding: '8px', background: 'var(--surface-hover)',
+          borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontStyle: 'italic'
+        }}>
+          {text}
+        </blockquote>
+      )}
+    </div>
+  );
+}
+
 export default function KeyframeAudit() {
   const { user } = useAuth();
-  const { selectedUser, setSelectedUser } = useSelectedUser();
+  const { selectedUser, selectUser } = useSelectedUser();
   const [keyframes, setKeyframes] = useState([]);
   const [evidenceFrames, setEvidenceFrames] = useState([]);
   const [unknownFaces, setUnknownFaces] = useState([]);
@@ -68,7 +125,8 @@ export default function KeyframeAudit() {
 
   const loadData = async () => {
     try {
-      let currentSelectedUser = selectedUser;
+      // selectedUser is an object { _id, name, ... }; scope everything by its id.
+      let currentId = selectedUser?._id || null;
       let map = {};
       
       if (user?.role === 'caregiver') {
@@ -79,19 +137,19 @@ export default function KeyframeAudit() {
           map[u._id] = u.name;
         });
         
-        if (list.length > 0 && !currentSelectedUser) {
-          currentSelectedUser = list[0]._id;
-          setSelectedUser(currentSelectedUser);
+        if (list.length > 0 && !currentId) {
+          currentId = list[0]._id;
+          selectUser(currentId);
         }
       }
       
       const queryParams = { limit: 40 };
-      if (currentSelectedUser) {
-        queryParams.user_id = currentSelectedUser;
+      if (currentId) {
+        queryParams.user_id = currentId;
       }
 
-      // Don't pass user_id — the Node.js proxy handles filtering by role:
-      // caregivers see monitored users' frames, normal users see only their own
+      // Scope by the selected wearer's id (caregivers). The Node proxy also
+      // enforces role-based access, so a normal user only ever gets their own.
       const [kfRes, evidenceRes, statusRes, unknownFacesRes] = await Promise.all([
         detectionAPI.getKeyframes(queryParams),
         detectionAPI.getMedicationFrames(queryParams).catch(() => ({ data: [] })),
@@ -100,7 +158,7 @@ export default function KeyframeAudit() {
         // from the first person monitored rather than the one selected.
         eventLogsAPI.getKeyframes({
           type: 'unknown_face', limit: 40,
-          ...(currentSelectedUser?._id ? { userId: currentSelectedUser._id } : {}),
+          ...(currentId ? { userId: currentId } : {}),
         }).catch(() => ({ data: [] })),
       ]);
       
@@ -494,9 +552,10 @@ export default function KeyframeAudit() {
                     )}
                     <div style={{ padding: '12px' }}>
                       <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>Unknown Person Detected</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 16 }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 12 }}>
                         {formatDateTime12h(ev.timestamp)}
                       </div>
+                      <UnknownFaceConvo convo={ev.details?.conversation} eventId={evId} />
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => setNamingEvent(ev)}>Name Person</button>
                         <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleDismissFace(evId)}>Dismiss</button>

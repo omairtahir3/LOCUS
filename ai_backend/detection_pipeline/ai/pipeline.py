@@ -638,6 +638,26 @@ class MedicationDetectionPipeline:
             # capture never opened would write a row marked 'collecting' that
             # nothing can fill, which is how a conversation comes to sit
             # half-recorded for ever.
+            #
+            # Audio and video are INDEPENDENT pulls from the same stream, so
+            # the microphone can drop (an RTSP hiccup, an 8 s open timeout
+            # under load) while frames keep arriving -- and the capture loop
+            # only re-attaches on a video reconnect or every 900 frames, up to
+            # minutes away. A face is the one moment it matters, so re-attempt
+            # the attach right here when we are not already listening. Without
+            # it a conversation opened in that gap is recorded deaf and can
+            # never be filled. Throttled, because av.open blocks up to 8 s and
+            # a stream that truly carries no audio must not stall detection on
+            # every face.
+            if event_type in ("social_interaction", "unknown_face") \
+                    and self.transcriber is not None \
+                    and not self.transcriber.listening \
+                    and getattr(self, "_stream_source", None):
+                import time as _t
+                if _t.time() - getattr(self, "_last_audio_attach", 0.0) > 15.0:
+                    self._last_audio_attach = _t.time()
+                    self._attach_camera_audio(self._stream_source, quiet=True)
+
             if event_type in ("social_interaction", "unknown_face") \
                     and self.transcriber is not None and self.transcriber.listening:
                 try:
@@ -2152,12 +2172,26 @@ class MedicationDetectionPipeline:
             consecutive_no_hand = 0
             hand_disappeared_start = None
             p2_disappeared = False  # track if P2 is via hand-disappearance fallback
+            # Cumulative (not strictly consecutive) count of frames where the
+            # hand is out of view after Phase 1. On a chest camera the hand
+            # sweeps UP out of frame to reach the mouth and flickers at the
+            # edge on the way, so a brief 1-2 frame reappearance must not reset
+            # the count to zero -- only a SUSTAINED return of the hand does.
+            cumulative_no_hand = 0
+            hand_back_frames = 0
 
             for i in range(p1_idx + 1, len(analyzed)):
                 a = analyzed[i]
 
                 if a["hands"] > 0:
                     consecutive_no_hand = 0  # reset
+                    hand_back_frames += 1
+                    # A sustained return (3+ frames in view) means the hand did
+                    # not leave for the mouth after all; forget the earlier
+                    # disappearance so any later drop is judged on its own.
+                    if hand_back_frames >= 3:
+                        cumulative_no_hand = 0
+                        hand_disappeared_start = None
                     # Check if hand is moving UPWARD (hand_y decreasing)
                     prev_y = analyzed[i - 1]["hand_y"] if i > 0 else p1_data["hand_y"]
                     moving_up = (prev_y - a["hand_y"]) > 0.01
@@ -2182,11 +2216,19 @@ class MedicationDetectionPipeline:
                             p2_data = a
                 else:
                     consecutive_no_hand += 1
-                    if consecutive_no_hand == 1:
+                    cumulative_no_hand += 1
+                    hand_back_frames = 0
+                    if hand_disappeared_start is None:
                         hand_disappeared_start = i
-                    # Fallback: hand disappeared for 3+ consecutive frames AND
-                    # pill confidence dropped — only if no better hand-visible candidate
-                    if consecutive_no_hand >= 3 and p2_data is None:
+                    # Fallback: the hand has been out of view for 3+ frames
+                    # OVERALL (short flickers forgiven) AND the pill is no
+                    # longer visible. This is gated behind a Phase-1
+                    # pill-in-hand, so a pill was already confirmed in THIS
+                    # hand; the hand then leaving frame while its confidence
+                    # drops is the clearest intake signal a chest camera can
+                    # give. Only used when no clearer hand-visible upward
+                    # motion was found (p2_data is None).
+                    if cumulative_no_hand >= 3 and p2_data is None:
                         if a["best_pill"] < p1_data["best_pill"] - 0.10:
                             p2_idx = hand_disappeared_start
                             p2_data = analyzed[hand_disappeared_start]
@@ -2258,7 +2300,7 @@ class MedicationDetectionPipeline:
                 # evidence (it happens reaching for anything off-camera), and
                 # at 0.80 it contributed as much as a clearly observed motion.
                 p2_score = 0.60
-                print(f"  [Phase2] OK Hand disappeared for {consecutive_no_hand} frames at {p2_idx}")
+                print(f"  [Phase2] OK Hand disappeared for {cumulative_no_hand} frames (flickers forgiven) at {p2_idx}")
 
             # ── PHASE 3: Hand comes back EMPTY (ONLY frames AFTER P2) ──
             # Pick the BEST empty-hand frame: hand visible, no pill, lowest pill confidence.
@@ -2668,6 +2710,9 @@ class MedicationDetectionPipeline:
         # nothing this is entitled to listen to, so transcription is switched
         # off and said out loud, rather than quietly falling back to whatever
         # microphone is nearest and transcribing the wrong room.
+        # Kept on self so the face-event path can re-attach the microphone the
+        # moment a conversation starts, if it dropped since the last attach.
+        self._stream_source = source
         self._attach_camera_audio(source)
 
         if scheduled_times:

@@ -6,6 +6,16 @@
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
+  /* The app's own ground, not the landing's.
+     --page is index.css's two-layer page (a 22px dot grid over the 168deg
+     #A4E1D7 -> #B7D3C1 gradient), which is what every signed-in section is
+     painted on. Sign-in and sign-up were the last screens still wearing the
+     landing's #D3E2DE plus its aurora blobs, so the colour changed under
+     you at the moment you logged in. Fixed attachment for the same reason
+     .app-shell::before is position: fixed -- the ground belongs to the
+     viewport, not to the scroll. */
+  background: var(--page);
+  background-attachment: fixed;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -31,11 +41,14 @@
   text-align: left;
   /* No backdrop-filter here: it would make the card the containing block
      for the fixed dialogs inside it, shrinking their overlay to the card. */
-  /* Cream and opaque, like every container. The inset white highlight goes
-     with the translucency: it is a bevel, and it reads as a gradient the
-     card does not have. */
-  background: #F7F3EC;
-  border: 1px solid #E0D8C9;
+  /* The dashboard's container colours, by token rather than by copy.
+     These were #C7E5F2 and #9FCDE2 -- the card colour from an earlier round
+     -- so the containers changed shade the moment you signed in. Reading
+     --surface and --border means they follow the dashboard from now on
+     instead of being a second copy to remember. */
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-inverse);
   box-shadow:
     0 40px 80px -40px color-mix(in srgb, var(--lc-primary) 45%, transparent),
     var(--lc-shadow-2);
@@ -70,14 +83,16 @@
   min-height: 56px;
   padding: 14px 16px 14px 48px;
   border-radius: 16px;
-  border: 1.5px solid var(--lc-border);
-  background: #EAE2D0;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: #FFFFFF;
   color: var(--lc-text);
   font: inherit;
   font-size: 1.07rem;
   transition: border-color var(--lc-dur-fast), box-shadow var(--lc-dur-fast);
 }
-.auth-input::placeholder { color: var(--lc-text-muted); }
+/* --lc-text-2, not -muted: muted measures 3.6:1 on #B5DAEA. */
+.auth-input::placeholder { color: var(--lc-text-2); }
 .auth-input:hover { border-color: #C9BEAD; }
 .auth-input:focus { outline: none; border-color: var(--lc-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-primary) 35%, transparent); }
 .auth-input:focus-visible { outline: none; }
@@ -125,7 +140,7 @@
 .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; color: var(--lc-text-2); font-size: 0.92rem; }
-.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--lc-border); }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .auth-google { display: flex; justify-content: center; min-height: 44px; }
 .auth-footer { margin-top: 20px; text-align: center; color: var(--lc-text-2); }
 .auth-footer a { color: var(--lc-primary); font-weight: 700; }
@@ -159,16 +174,16 @@
   min-height: 48px;
   padding: 16px;
   border-radius: 18px;
-  border: 2px solid var(--lc-border);
-  background: #EAE2D0;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
   color: var(--lc-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition: border-color var(--lc-dur-fast), background-color var(--lc-dur-fast);
 }
-.auth-role:hover { border-color: #C9BEAD; }
-.auth-role.is-active { border-color: var(--lc-primary); background: color-mix(in srgb, var(--lc-primary) 7%, #FFF); }
+.auth-role:hover { border-color: var(--border-hover); }
+.auth-role.is-active { border-color: var(--lc-primary); background: color-mix(in srgb, var(--lc-primary) 10%, #C7E5F2); }
 .auth-role h4, .auth-role-title { display: flex; align-items: center; gap: 8px; font-family: var(--lc-font-display); font-size: 1.05rem; font-weight: 700; }
 .auth-role.is-active h4, .auth-role.is-active .auth-role-title { color: var(--lc-primary); }
 .auth-role p, .auth-role-text { color: var(--lc-text-2); font-size: 0.92rem; line-height: 1.35; }
@@ -193,7 +208,7 @@
   max-width: 440px;
   padding: clamp(24px, 5vw, 36px);
   border-radius: 24px;
-  background: #F7F3EC;
+  background: var(--surface);
   box-shadow: var(--lc-shadow-3);
   color: var(--lc-text);
   font-family: var(--lc-font-body);
@@ -217,5 +232,44 @@
   color: var(--lc-text-2);
   cursor: pointer;
 }
-.auth-close:hover { background: var(--lc-surface-2); color: var(--lc-text); }
+.auth-close:hover { background: var(--surface-2); color: #FFFFFF; }
 .auth-avatar { width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; object-fit: cover; border: 3px solid var(--lc-primary); }
+
+
+/* The aurora is the landing's, and it fought the ground above: five drifting
+   colour fields over a gradient that is already doing that job. The frosted
+   capability tiles stay -- they are the six things the product watches for,
+   and they are the reason this page does not read as an empty form. */
+.auth .bg-blob,
+.auth .bg-grid,
+.auth .bg-grain { display: none; }
+
+
+/* Ink.
+   OUTSIDE the card -- the logo row and anything on the ground -- stays the
+   page's dark text. INSIDE it the card is --surface, a mid teal, so the
+   card declares white for everything it contains, exactly as .card does on
+   the dashboard. The pale role tiles keep their own dark ink. */
+.auth-card,
+.auth-dialog {
+  --lc-text: #FFFFFF;
+  --lc-text-2: #F2FAF8;
+  --lc-text-muted: #E8F4F1;
+}
+/* The SELECTED role tile is a pale fill -- that is what marks it selected
+   against its dark siblings -- so it takes dark ink, not the card's white.
+   Its description line too, which was inheriting --lc-text-2. */
+.auth-card .auth-role.is-active,
+.auth-card .auth-role.is-active h4,
+.auth-card .auth-role.is-active .auth-role-title,
+.auth-card .auth-role.is-active p,
+.auth-card .auth-role.is-active .auth-role-text {
+  color: #0C2523;
+}
+
+/* The mark is dark ink on transparent and the card is now a mid teal, so it
+   is flattened to white here -- the same filter index.css uses on the dock.
+   Written as a filter rather than a second white PNG so a redrawn logo
+   keeps working. */
+.auth-logo img { filter: brightness(0) invert(1); }
+.auth-input::placeholder { color: #E8F4F1; opacity: 1; }

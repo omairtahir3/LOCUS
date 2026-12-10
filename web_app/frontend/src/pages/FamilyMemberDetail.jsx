@@ -329,12 +329,12 @@ export default function FamilyMemberDetail() {
         </div>
       </div>
 
-      {/* AI Verification Events */}
+      {/* Verification Status */}
       <div className="card" style={{ marginTop: 20 }}>
         <div className="card-header">
           <div>
             <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Shield size={18} /> AI Verification Events
+              <Shield size={18} /> Verification Status
             </div>
             <div className="card-subtitle">Recent camera-based medication intake verifications</div>
           </div>

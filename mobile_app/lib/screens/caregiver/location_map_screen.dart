@@ -12,7 +12,8 @@ import '../chat/chat_screen.dart';
 class LocationMapScreen extends StatefulWidget {
   final String? targetUserId;
 
-  const LocationMapScreen({Key? key, this.targetUserId}) : super(key: key);
+  final bool embedded;
+  const LocationMapScreen({Key? key, this.targetUserId, this.embedded = false}) : super(key: key);
 
   @override
   _LocationMapScreenState createState() => _LocationMapScreenState();
@@ -148,41 +149,18 @@ class _LocationMapScreenState extends State<LocationMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Embedded means hosted as a tab, under the shell's own AppBar -- so a
+    // bar here would be a second one, with a second title, under the first.
+    //
+    // There is no person picker in either case. It used to sit in this bar
+    // as a DropdownButton, one of five copies of the same control on five
+    // screens; it is the PersonSwitcherBar under the shell's top bar now,
+    // where one control answers for every screen. This file still reads
+    // SelectedUserService, so it follows that bar without any change.
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Live Location'),
-        actions: [
-          AnimatedBuilder(
-            animation: SelectedUserService(),
-            builder: (context, child) {
-              final service = SelectedUserService();
-              if (service.monitoringUsers.isEmpty) return const SizedBox.shrink();
-              
-              return Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: service.selectedUser?['_id'],
-                    icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
-                    style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        service.setSelectedUser(newValue);
-                      }
-                    },
-                    items: service.monitoringUsers.map<DropdownMenuItem<String>>((dynamic u) {
-                      return DropdownMenuItem<String>(
-                        value: u['_id'],
-                        child: Text(u['name'] ?? 'Unknown'),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('Live Location')),
       body: Column(
         children: [
           if (_sosData != null)

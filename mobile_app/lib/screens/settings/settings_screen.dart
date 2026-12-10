@@ -240,25 +240,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'system', label: Text('System'),
-                          icon: Icon(Icons.phone_android, size: 16)),
-                      ButtonSegment(value: 'light', label: Text('Light'),
-                          icon: Icon(Icons.light_mode_outlined, size: 16)),
-                      ButtonSegment(value: 'dark', label: Text('Dark'),
-                          icon: Icon(Icons.dark_mode_outlined, size: 16)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _themeTile('light', 'Light'),
+                      const SizedBox(width: 10),
+                      _themeTile('system', 'System'),
+                      const SizedBox(width: 10),
+                      _themeTile('dark', 'Dark'),
                     ],
-                    selected: {ThemeController.instance.choice},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (v) async {
-                      await ThemeController.instance.set(v.first);
-                      if (mounted) setState(() {});
-                    },
-                    style: ButtonStyle(
-                      textStyle: WidgetStatePropertyAll(
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    ),
                   ),
                 ),
               ],
@@ -326,12 +316,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Text('Home Location', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                   ]),
                   const SizedBox(height: 8),
-                  Text(
-                    user?['home_location'] != null 
-                      ? 'Saved Location: ${user!['home_location']['lat'].toStringAsFixed(4)}, ${user!['home_location']['lng'].toStringAsFixed(4)}'
-                      : 'No home location saved. Needed for "Take Me Home" feature.',
-                    style: TextStyle(fontSize: 13, color: AppColors.textMuted)
-                  ),
+                  // A present home_location was taken to mean a usable pair
+                  // of numbers, and it does not: this account has the key
+                  // with null coordinates under it, and toStringAsFixed on
+                  // null threw and took the whole Settings screen with it --
+                  // a red error page where the appearance control lives.
+                  // Both numbers, or the empty state; a half-saved location
+                  // is not a location.
+                  Builder(builder: (_) {
+                    final home = user?['home_location'];
+                    final lat = (home is Map ? home['lat'] : null) as num?;
+                    final lng = (home is Map ? home['lng'] : null) as num?;
+                    return Text(
+                      lat != null && lng != null
+                        ? 'Saved Location: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}'
+                        : 'No home location saved. Needed for "Take Me Home" feature.',
+                      style: TextStyle(fontSize: 13, color: AppColors.textMuted)
+                    );
+                  }),
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
@@ -404,6 +406,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 40),
         ],
+      ),
+    );
+  }
+
+  /// One theme choice, shown as a miniature of what it does.
+  ///
+  /// A SegmentedButton named the three options and showed nothing, which on a
+  /// setting whose entire subject is what the app looks like is the one thing
+  /// it could usefully have done. These are the real palettes -- the ground
+  /// and two cards, read from AppPalette rather than written out again -- so
+  /// the preview cannot drift from the thing it previews, and System shows
+  /// both halves because that is what System means.
+  Widget _themeTile(String value, String label) {
+    final selected = ThemeController.instance.choice == value;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: () async {
+            await ThemeController.instance.set(value);
+            if (mounted) setState(() {});
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  height: 64,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.border,
+                      width: selected ? 2 : 1,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _ThemePreview(value: value),
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (selected) ...[
+                      Icon(Icons.check_circle_rounded,
+                          size: 14, color: AppColors.primary),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected
+                              ? AppColors.primaryText
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -526,4 +600,73 @@ class _LinkCaregiverSectionState extends State<_LinkCaregiverSection> {
     _emailCtrl.dispose();
     super.dispose();
   }
+}
+
+/// A phone-shaped scrap of a theme: its page, with two cards on it.
+///
+/// The colours come straight out of AppPalette, so this is the app's real
+/// ground and real card surface at a small size rather than an approximation
+/// of them. Light draws the gradient the web paints, because the flat
+/// midpoint is exactly the thing LocusGround exists to stop showing.
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview({required this.value});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (value) {
+      case 'light':
+        return const _PaletteChip(AppPalette.light);
+      case 'dark':
+        return const _PaletteChip(AppPalette.dark);
+      default:
+        // System is both, split down the middle -- the honest picture of a
+        // setting that is whichever one the phone is on right now.
+        return const Row(
+          children: [
+            Expanded(child: _PaletteChip(AppPalette.light, half: true)),
+            Expanded(child: _PaletteChip(AppPalette.dark, half: true)),
+          ],
+        );
+    }
+  }
+}
+
+class _PaletteChip extends StatelessWidget {
+  const _PaletteChip(this.p, {this.half = false});
+
+  final AppPalette p;
+  final bool half;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = p.brightness == Brightness.light;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: light ? AppColors.pageGradient : null,
+        color: light ? null : p.background,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(half ? 5 : 9, 9, half ? 5 : 9, 9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _bar(10),
+            const SizedBox(height: 5),
+            Expanded(child: _bar(null)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(double? height) => Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: p.border, width: 0.5),
+        ),
+      );
 }

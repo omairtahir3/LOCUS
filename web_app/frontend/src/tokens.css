@@ -10,8 +10,12 @@
    --lc-accent-text. Light theme only; there is no dark set. Status
    colours are never meant to stand alone; pair each with its icon and
    label. */
-/* Type (ui-ux-pro-max typography data, "Tech Startup" pairing): Space Grotesk
-   for display, DM Sans for body. Both have plain zeros, so times read cleanly. */
+/* Type: Space Grotesk for display, DM Sans for body -- the landing page's
+   own pairing, and now the whole product's. Both have plain zeros, so times
+   and doses read cleanly. Outfit (the dashboards) and Manrope (a one-round
+   experiment) are both gone: the landing is what the product looks like
+   before you sign in, so it is the right thing for everything after to
+   match, rather than the other way round. */
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap');
 
 :root {

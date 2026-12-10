@@ -134,7 +134,17 @@ class _ActivityFeedScreenState extends State<ActivityFeedScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          _personBar(),
+          // A title. Hosted as a tab there is no AppBar to carry one, so the
+          // screen opened on a date picker with nothing saying what it was.
+          Text('Activity Feed',
+              style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.pageText)),
+          const SizedBox(height: 2),
+          Text("What the camera recorded, and what LOCUS made of it",
+              style: TextStyle(fontSize: 13, color: AppColors.pageTextMuted)),
+          const SizedBox(height: 14),
           _dateBar(),
           const SizedBox(height: 16),
 
@@ -194,80 +204,11 @@ class _ActivityFeedScreenState extends State<ActivityFeedScreen> {
     );
   }
 
-  /// Whose day this is.
-  ///
-  /// Shown for one person as well as for several. It was hidden below two on
-  /// the reasoning that a single-entry dropdown is furniture -- but the
-  /// question it answers is "whose day am I reading", and that needs answering
-  /// with one person in your care just as much as with five. With one it reads
-  /// as a label; with more it opens.
-  Widget _personBar() {
-    return AnimatedBuilder(
-      animation: SelectedUserService(),
-      builder: (context, _) {
-        final service = SelectedUserService();
-        final people = service.monitoringUsers;
-        if (people.isEmpty) return const SizedBox.shrink();
-        final single = people.length == 1;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.person_outline,
-                    size: 18, color: AppColors.textSecondary),
-                const SizedBox(width: 10),
-                // Expanded, so a long name cannot push the arrow off a narrow
-                // screen once the system font size is turned up.
-                Expanded(
-                  child: single
-                      // Nothing to choose between, so it states the name
-                      // rather than offering a menu that cannot change.
-                      ? Text(
-                          people.first['name']?.toString() ?? 'Unknown',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 14),
-                        )
-                      : DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      value: service.selectedUser?['_id'] as String?,
-                      style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14),
-                      onChanged: (v) {
-                        if (v != null) service.setSelectedUser(v);
-                      },
-                      items: people
-                          .map<DropdownMenuItem<String>>((u) =>
-                              DropdownMenuItem<String>(
-                                value: u['_id'] as String?,
-                                child: Text(u['name']?.toString() ?? 'Unknown',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-
+  // _personBar() used to live here: "whose day am I reading", asked on this
+  // screen. It is asked once now, by PersonSwitcherBar at the top of the
+  // shell, so the answer is the same on Activity, Location, Keyframes,
+  // Medication and Memory instead of five controls over one value. This file
+  // still reads SelectedUserService and so still follows it.
   Widget _dateBar() {
     return Row(
       children: [

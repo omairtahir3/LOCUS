@@ -6,6 +6,7 @@ import '../../services/selected_user_service.dart';
 import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
 import '../../services/voice_call_service.dart';
+import '../chat/chat_screen.dart';
 import 'sos_screen.dart';
 
 class CaregiverHomeScreen extends StatefulWidget {
@@ -315,7 +316,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
               icon: Icons.family_restroom_outlined,
               title: 'Family status',
               child: _users.isEmpty
-                  ? const CardEmpty(
+                  ? CardEmpty(
                       icon: Icons.family_restroom_outlined,
                       text: 'Nobody is linked to this account yet.')
                   : Column(
@@ -334,7 +335,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
               actionLabel: _notifications.isEmpty ? null : 'Clear all',
               onAction: _notifications.isEmpty ? null : _clearRecentActivity,
               child: _notifications.isEmpty
-                  ? const CardEmpty(
+                  ? CardEmpty(
                       icon: Icons.notifications_none,
                       text: 'Nothing has come in recently.')
                   : Column(
@@ -348,44 +349,112 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
     );
   }
 
-      Widget _memberCard(int i, dynamic u) {
+  /// One person in Family status.
+  ///
+  /// Rebuilt as two rows. It was one: avatar, name and email, the adherence
+  /// figure, and then the call and message buttons -- five things competing
+  /// for 360dp minus the card's own padding, which left the name squeezed to
+  /// a couple of words and the email ellipsised mid-domain.
+  ///
+  /// It also sat on --surface inside a BentoCard that is ALSO --surface, so
+  /// card and contents were the same colour and the grouping did not read at
+  /// all. It takes the inner surface now, which is what that token is for.
+  Widget _memberCard(int i, dynamic u) {
     final s = _summaries[u['_id']];
     final adh = (s?['today_adherence']?['adherence_percentage'] ?? 0) as num;
     final colors = [AppColors.primary, AppColors.accent, const Color(0xFFEC4899), const Color(0xFFF59E0B)];
-    
+    final name = u['name']?.toString() ?? '';
+    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surface2,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: colors[i % colors.length],
-            child: Text(u['name']?.toString().substring(0, 1).toUpperCase() ?? '?', 
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(u['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 2),
-                Text(u['email'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text('${adh.toStringAsFixed(0)}%', 
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: adh >= 80 ? AppColors.success : AppColors.warning)),
-              Text('Adherence', style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: colors[i % colors.length],
+                child: Text(initial,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            height: 1.25,
+                            color: AppColors.textPrimary)),
+                    Text(u['email']?.toString() ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13,
+                            height: 1.3,
+                            color: AppColors.textMuted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              // Adherence reads as a labelled figure rather than a number
+              // stacked over a word in a narrow column.
+              Text('${adh.toStringAsFixed(0)}%',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                      // Lightened, because these sit on the teal card:
+                      // --success measured about 1.6:1 on it and --warning
+                      // 2.1. The hue still says good or watch-this.
+                      color: adh >= 80
+                          ? const Color(0xFF8CF0C8)
+                          : const Color(0xFFFFD27A))),
+              const SizedBox(width: 6),
+              Text('adherence',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted)),
+              const Spacer(),
+              _MemberAction(
+                icon: Icons.call_rounded,
+                tooltip: 'Call $name',
+                onTap: () => VoiceCallService().call(
+                    u['_id'].toString(), name.isEmpty ? 'Family member' : name),
+              ),
+              _MemberAction(
+                icon: Icons.chat_bubble_outline_rounded,
+                tooltip: 'Message $name',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatScreen(
+                      recipientId: u['_id'].toString(),
+                      recipientName: name.isEmpty ? 'Family member' : name,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -432,3 +501,34 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen>
   }
 
   }
+
+/// One round action on a Family status card: call, or message.
+class _MemberAction extends StatelessWidget {
+  const _MemberAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: IconButton(
+        onPressed: onTap,
+        icon: Icon(icon, size: 20, color: AppColors.primaryDark),
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.primaryLight,
+          // 44 is the touch floor for this audience; visualDensity would
+          // shrink it below that to fit the row.
+          minimumSize: const Size(44, 44),
+          shape: const CircleBorder(),
+        ),
+      ),
+    );
+  }
+}

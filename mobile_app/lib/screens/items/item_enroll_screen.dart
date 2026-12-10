@@ -197,7 +197,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
     final isReady = count >= minPhotos && _nameController.text.trim().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
       appBar: AppBar(
         title: const Text('Enroll New Item'),
         backgroundColor: Colors.transparent,
@@ -232,7 +232,7 @@ class _ItemEnrollScreenState extends State<ItemEnrollScreen> {
                             child: const Icon(Icons.center_focus_strong, color: Colors.white, size: 20),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               '$minPhotos-$maxPhotos Multi-Angle Photos Required',
                               style: TextStyle(

@@ -29,7 +29,11 @@ import '../../widgets/bento.dart';
 /// sentence is what gets printed -- 0% and "we cannot tell" are different
 /// claims.
 class RoutineScreen extends StatefulWidget {
-  const RoutineScreen({super.key, this.userId});
+  const RoutineScreen({super.key, this.userId, this.embedded = false});
+
+  /// Hosted as a tab, under the shell's own AppBar. A bar here would be
+  /// a second one under the first.
+  final bool embedded;
 
   /// A caregiver viewing one of the people they look after.
   final String? userId;
@@ -77,6 +81,39 @@ class _RoutineScreenState extends State<RoutineScreen> {
     _subjectName = (_subjectId != null && selId == _subjectId) ? selName : null;
 
     _load();
+
+    // Follow the switcher at the top of the shell.
+    //
+    // This screen read the selection ONCE, here, which was fine while it
+    // carried its own picker and was rebuilt on every visit. It no longer
+    // has a picker, and every tab now stays mounted behind the PageView, so
+    // without this listener changing person at the top would leave this
+    // screen captioned and scoped to the previous one indefinitely.
+    SelectedUserService().addListener(_onPersonChanged);
+  }
+
+  @override
+  void dispose() {
+    SelectedUserService().removeListener(_onPersonChanged);
+    super.dispose();
+  }
+
+  /// The person switcher moved. Re-scope and reload.
+  ///
+  /// An explicit `widget.userId` still wins -- a caller that named a subject
+  /// meant that subject, and must not be redirected by a control elsewhere.
+  void _onPersonChanged() {
+    if (!mounted || widget.userId != null) return;
+    if (ApiService.userRole != 'caregiver') return;
+    final sel = SelectedUserService().selectedUser;
+    final id = sel?['_id']?.toString();
+    if (id == _subjectId) return;
+    setState(() {
+      _subjectId = id;
+      _subjectName = sel?['name']?.toString();
+      _loading = true;
+    });
+    _load();
   }
 
   /// The person the sentences on this screen are about.
@@ -84,11 +121,6 @@ class _RoutineScreenState extends State<RoutineScreen> {
 
   /// "your" / "Mohammad Tahir's".
   String get _possessive => _subjectName == null ? 'your' : "$_subjectName's";
-
-  /// A caregiver who has not picked anybody: the screen can only show their
-  /// own empty timeline, and saying so beats a blank.
-  bool get _unscoped =>
-      ApiService.userRole == 'caregiver' && _subjectId == null;
 
   Future<void> _load() async {
     final d = await ApiService.getActivityTimeline(userId: _subjectId)
@@ -123,7 +155,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Routine')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('Routine')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -132,12 +164,28 @@ class _RoutineScreenState extends State<RoutineScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                 children: [
-                  if (_subjectName != null || _unscoped) _subjectBanner(),
+                  // No "ROUTINE BEING MONITORED" banner. It carried a second
+                  // "choose a family member" control directly under
+                  // PersonSwitcherBar -- two pickers for one value, stacked
+                  // and disagreeing on screen ("Showing Mohammad Tahir" above
+                  // "Choose a family member"). Whose routine this is, is
+                  // answered once, at the top of the app, for every screen.
+                  // A title. Embedded as a tab there is no AppBar to carry
+                  // one, so the screen opened straight into a sentence with
+                  // nothing saying what you were looking at.
+                  if (widget.embedded) ...[
+                    Text('Routine',
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.pageText)),
+                    const SizedBox(height: 4),
+                  ],
                   Text(
                     "Today's pattern, and what LOCUS has learned about "
                     '$_possessive normal',
                     style: TextStyle(
-                        fontSize: 14, color: AppColors.textSecondary),
+                        fontSize: 14, color: AppColors.pageTextMuted),
                   ),
                   const SizedBox(height: 14),
 
@@ -165,138 +213,9 @@ class _RoutineScreenState extends State<RoutineScreen> {
   /// pattern -- is about one person, and a caregiver looking after more than
   /// one could otherwise read the whole screen without registering which.
   /// "Nothing unusual" about the wrong person is worse than no answer.
-  /// Look at somebody else's routine.
-  ///
-  /// Writes through SelectedUserService, the same store the Medications,
-  /// Activity, Location, Keyframe and Memory screens switch on, so changing
-  /// person here changes it everywhere rather than only on this screen.
-  Future<void> _switchTo(String userId) async {
-    final service = SelectedUserService();
-    await service.setSelectedUser(userId);
-    if (!mounted) return;
-    final sel = service.selectedUser;
-    setState(() {
-      _subjectId = sel?['_id']?.toString() ?? userId;
-      _subjectName = sel?['name']?.toString();
-      _loading = true;
-    });
-    await _load();
-  }
-
-  Widget _subjectBanner() {
-    final name = _subjectName;
-    final initial =
-        (name == null || name.trim().isEmpty) ? '?' : name.trim()[0].toUpperCase();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: name == null ? AppColors.surface : AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 21,
-            backgroundColor: name == null ? AppColors.border : AppColors.primary,
-            child: Text(
-              initial,
-              style: TextStyle(
-                color: name == null ? AppColors.textMuted : Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ROUTINE BEING MONITORED',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: name == null
-                        ? AppColors.textMuted
-                        : AppColors.primaryText,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                _subjectNameField(name),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The person's name, and -- when the caregiver looks after more than one
-  /// -- the control that changes which one.
-  ///
-  /// The web does not need this: PersonSwitcher sits in the top dock on every
-  /// caregiver page there, so one control serves the whole app. Mobile has no
-  /// such dock, which is why Medications, Activity, Location, Keyframes and
-  /// Memory each carry their own picker. Routine was the only caregiver screen
-  /// without one, so a caregiver with two people could read a routine about
-  /// whichever of them some other screen happened to have selected last, with
-  /// no way to change it from here.
-  ///
-  /// Folded into the banner rather than added beside it: the banner already
-  /// answers "who is this about", and a separate dropdown would ask the same
-  /// question twice in one header.
-  Widget _subjectNameField(String? name) {
-    final people = SelectedUserService().monitoringUsers;
-    final style = TextStyle(
-      fontSize: 17,
-      fontWeight: name == null ? FontWeight.w600 : FontWeight.w700,
-      color: name == null ? AppColors.textMuted : AppColors.textPrimary,
-    );
-
-    // One person, or none: there is nothing to choose between.
-    if (people.length < 2) {
-      return Text(
-        name ?? 'No family member selected',
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      );
-    }
-
-    // DropdownButton asserts if `value` is not among its items, which happens
-    // when this screen was opened with an explicit userId for somebody who is
-    // not on the monitoring list. Null shows the hint instead of crashing.
-    final ids = people.map((u) => u['_id']?.toString()).toSet();
-    final value = ids.contains(_subjectId) ? _subjectId : null;
-
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        isDense: true,
-        isExpanded: true,
-        value: value,
-        hint: Text('Choose a family member', style: style),
-        icon: Icon(Icons.arrow_drop_down,
-            color: AppColors.textSecondary, size: 22),
-        style: style,
-        onChanged: (v) {
-          if (v != null) _switchTo(v);
-        },
-        items: people.map<DropdownMenuItem<String>>((dynamic u) {
-          return DropdownMenuItem<String>(
-            value: u['_id']?.toString(),
-            child: Text(
-              (u['name'] ?? 'Unknown').toString(),
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
+  // _subjectBanner() and _subjectNameField() used to live here: the banner
+  // above and the dropdown inside it. Both are gone with it -- the person is
+  // chosen once in PersonSwitcherBar at the top of the shell.
 
   Widget _findingsBody() {
     return Column(
@@ -401,7 +320,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
             style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
         const SizedBox(height: LocusTokens.space3),
         if (_pattern.isEmpty)
-          const CardEmpty(
+          CardEmpty(
             icon: Icons.home_outlined,
             text: 'Nothing recorded yet today. Room visits and activities '
                 'appear here as the camera recognises them.',

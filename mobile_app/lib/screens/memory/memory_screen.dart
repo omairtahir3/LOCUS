@@ -1027,7 +1027,9 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
+                      // Same indigo as the "Location Logged" chip, so the object
+                      // cards read as one family with it.
+                      border: Border.all(color: const Color(0xFF4F46E5)),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.shadow,
@@ -1151,15 +1153,46 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                       : Icon(m.icon, color: m.color, size: 20),
                   ),
                 ),
-                title: Text(
-                  m.title, 
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600, 
-                    fontSize: 14,
-                    color: m.personId != null ? AppColors.primary : AppColors.textPrimary,
-                    decoration: m.personId != null ? TextDecoration.underline : TextDecoration.none,
-                  ),
-                ),
+                title: m.personId != null
+                    // A person entry reads "Saw <name>". The name is the thing
+                    // worth reading, so it takes the full-strength ink and the
+                    // underline that marks it tappable; "Saw" sits a step back.
+                    // Both must be light: this card is dark teal
+                    // (AppColors.surface), so the old teal link colour
+                    // (AppColors.primary) was teal-on-teal and vanished.
+                    ? Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                            text: m.title.contains(' ')
+                                ? m.title.substring(0, m.title.indexOf(' ') + 1)
+                                : '',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          TextSpan(
+                            text: m.title.contains(' ')
+                                ? m.title.substring(m.title.indexOf(' ') + 1)
+                                : m.title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: AppColors.textPrimary,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ]),
+                      )
+                    : Text(
+                        m.title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1173,7 +1206,7 @@ class _MemoryScreenState extends State<MemoryScreen> with WidgetsBindingObserver
                           decoration: BoxDecoration(
                             color: const Color(0xFF6366F1).withAlpha(20),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF6366F1).withAlpha(50), width: 0.5),
+                            border: Border.all(color: const Color(0xFF4F46E5), width: 0.5),
                           ),
                           child: Text(
                             name,

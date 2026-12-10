@@ -139,7 +139,7 @@ export default function Medications() {
           <div className="empty-state">
             <Pill size={48} />
             <h3>Select a family member</h3>
-            <p>Choose a family member from the dropdown to view their medication schedule.</p>
+            <p>Choose who you are looking at from the bar at the top to see their medication schedule.</p>
           </div>
         </div>
       ) : (

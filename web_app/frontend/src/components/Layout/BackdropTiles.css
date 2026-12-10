@@ -85,7 +85,9 @@
 }
 
 /* The same capability colours the counts and the landing use, from
-   tokens.css. Only the three this product watches for appear here. */
+   tokens.css -- all five, now that all six tiles are here. */
+.backdrop-tile.is-dose { --cap: var(--lc-cap-dose); }
+.backdrop-tile.is-face { --cap: var(--lc-cap-face); }
 .backdrop-tile.is-item { --cap: var(--lc-cap-item); }
 .backdrop-tile.is-place { --cap: var(--lc-cap-place); }
 .backdrop-tile.is-talk { --cap: var(--lc-cap-talk); }
@@ -107,4 +109,36 @@
 @media (max-width: 1560px) {
   .backdrop-tile,
   .backdrop-trace { display: none; }
+}
+
+/* ── Terrain: contours and memory ripples ───────────────────────────────
+   Decoration only, behind everything, and deliberately faint: these have to
+   read as texture at a glance and disappear when you are looking at a card.
+   Pinned to the viewport like the ground itself, so they do not scroll. */
+.backdrop-terrain,
+.backdrop-ripples {
+  position: fixed;
+  overflow: visible;
+  pointer-events: none;
+}
+.backdrop-terrain.is-nw { left: -180px; top: -120px; }
+.backdrop-terrain.is-se { right: -220px; bottom: -200px; }
+.backdrop-ripples { left: 50%; top: 230px; translate: -50% 0; }
+
+.contour { fill: none; stroke-width: 1.4; }
+/* Two weights, so the corners are not the same drawing twice: a light field
+   that lifts the top-left, and a dark one that settles the bottom-right. */
+.contour--light { stroke: #FFFFFF; opacity: .40; }
+.contour--dark  { stroke: #115E59; opacity: .14; }
+.ripple { fill: none; stroke: #115E59; stroke-width: 1.2; opacity: .10; }
+
+/* Dark theme: white contour lines over a near-black page are not texture,
+   they are scratches. Both fields go to the teal and drop further. */
+html[data-theme="dark"] .contour--light { stroke: #5EEAD4; opacity: .07; }
+html[data-theme="dark"] .contour--dark  { stroke: #5EEAD4; opacity: .05; }
+html[data-theme="dark"] .ripple         { stroke: #5EEAD4; opacity: .05; }
+
+/* Narrow viewports have no room for furniture beside the content. */
+@media (max-width: 1100px) {
+  .backdrop-terrain, .backdrop-ripples { display: none; }
 }

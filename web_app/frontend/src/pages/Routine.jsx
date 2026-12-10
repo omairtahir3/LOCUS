@@ -89,17 +89,12 @@ export default function Routine() {
           interchangeable: "nothing unusual" about the wrong person is worse
           than no answer. The PersonSwitcher in the dock sets this; the banner
           states it. */}
-      {isCaregiver(user) && (
-        <div className={`routine-subject${selectedUser ? '' : ' is-empty'}`}>
-          <span className="routine-subject-avatar" aria-hidden="true">
-            {(selectedUser?.name || '?').trim().charAt(0).toUpperCase()}
-          </span>
-          <div className="routine-subject-text">
-            <span className="routine-subject-label">Routine being monitored</span>
-            <strong>{selectedUser?.name || 'No family member selected'}</strong>
-          </div>
-        </div>
-      )}
+      {/* No subject banner here.
+          It named the person whose routine this is, directly under a dock
+          that already names them -- two controls for one value, stacked, and
+          on a narrow screen they disagreed on screen ("Showing Mohammad
+          Tahir" above "Routine being monitored / Mohammad Tahir"). The
+          PersonSwitcher in the dock is the single answer, on every page. */}
 
       {/* ── What has been learned ───────────────────────────────────────── */}
       <section className="card mb-4">

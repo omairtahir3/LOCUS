@@ -137,7 +137,9 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: AppColors.surface,
         elevation: 1,
       ),
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,   // LocusGround paints the page
+      // SafeArea on the bottom, so the input is not also adding the system
+      // inset by hand below -- it was counted twice.
       body: Column(
         children: [
           Expanded(
@@ -238,8 +240,19 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildInputArea() {
-    return Container(
-      padding: const EdgeInsets.all(16).copyWith(bottom: 16 + MediaQuery.of(context).padding.bottom),
+    // 10 vertical, not 16, and the system inset handled by SafeArea rather
+    // than added here.
+    //
+    // In landscape with the keyboard open the body gets about 76px, and this
+    // row wanted 81 -- "A RenderFlex overflowed by 5.0 pixels on the bottom",
+    // which is exactly the arithmetic: 16 top + 16 bottom + the inset, around
+    // a 48px field and a 44px send button. Trimming the padding and dropping
+    // the double-counted inset leaves it inside the budget, and SafeArea
+    // still keeps it clear of the gesture bar.
+    return SafeArea(
+      top: false,
+      child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
@@ -250,6 +263,7 @@ class _ChatScreenState extends State<ChatScreen> {
           IconButton(
             icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
             onPressed: () {},
+            visualDensity: VisualDensity.compact,
           ),
           Expanded(
             child: TextField(
@@ -268,13 +282,15 @@ class _ChatScreenState extends State<ChatScreen> {
           const SizedBox(width: 8),
           CircleAvatar(
             backgroundColor: AppColors.primary,
-            radius: 22,
+            radius: 21,
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white, size: 18),
               onPressed: _sendMessage,
+              visualDensity: VisualDensity.compact,
             ),
           )
         ],
+      ),
       ),
     );
   }

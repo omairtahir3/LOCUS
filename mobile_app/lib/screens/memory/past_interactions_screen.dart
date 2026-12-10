@@ -248,15 +248,22 @@ class _PastInteractionsScreenState extends State<PastInteractionsScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          cell('Times seen', '${_interactions.length}'),
-          VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
-          cell('Last seen', '${_dayLabel(last)}, ${_clock(last)}'),
-          VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
-          cell('Kept', '$spoken'),
-        ],
+      // IntrinsicHeight gives the stretch-Row a bounded height so the hairline
+      // VerticalDividers size to the cells instead of being handed h=Infinity by
+      // the ListView -- the same "forces an infinite height" crash the rows had.
+      // Safe here: the cells are plain text columns (no Wrap), so the whole
+      // subtree has well-defined intrinsics.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            cell('Times seen', '${_interactions.length}'),
+            VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+            cell('Last seen', '${_dayLabel(last)}, ${_clock(last)}'),
+            VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+            cell('Kept', '$spoken'),
+          ],
+        ),
       ),
     );
   }
@@ -417,45 +424,30 @@ class _InteractionRowState extends State<_InteractionRow> {
     final hasWords = c?['has_transcript'] == true;
     final time = DateFormat('h:mm a').format(DateTime.parse(e['timestamp']).toLocal());
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The rail, drawn by the row so the last one can stop it rather than
-          // leaving a stub hanging below the final dot.
-          SizedBox(
-            width: 9,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                if (!widget.isLast)
-                  Positioned(
-                    top: 14,
-                    bottom: 0,
-                    child: SizedBox(width: 1, child: ColoredBox(color: AppColors.border)),
-                  ),
-                Positioned(
-                  top: 5,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.primary, width: 2),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
+    // The rail is the content's left border, so the line is always exactly as
+    // tall as the row. The old timeline wrapped everything in IntrinsicHeight to
+    // size a stretch-Row rail to its sibling -- but IntrinsicHeight queries the
+    // intrinsic height of its whole subtree, and the Wrap of chips below has no
+    // intrinsic height, so it threw "BoxConstraints forces an infinite height".
+    // The day card then failed to lay out and the whole list rendered blank,
+    // even though the interactions had loaded.
+    return Stack(
+      children: [
+        Container(
+          margin: const EdgeInsets.only(left: 4),   // put the 1px line under the dot's centre
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(
+                color: widget.isLast ? Colors.transparent : AppColors.border,
+                width: 1,
+              ),
             ),
           ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: widget.isLast ? 10 : 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          child: Padding(
+            padding: EdgeInsets.only(left: 13, bottom: widget.isLast ? 10 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   Wrap(
                     spacing: 7,
                     runSpacing: 5,
@@ -578,8 +570,21 @@ class _InteractionRowState extends State<_InteractionRow> {
               ),
             ),
           ),
+          // The dot, straddling the line at the top of the row.
+          Positioned(
+            left: 0,
+            top: 5,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.primary, width: 2),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
         ],
-      ),
-    );
+      );
   }
 }

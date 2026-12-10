@@ -65,19 +65,57 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          color: AppColors.surface,
-          child: TabBar(
-            controller: _tabCtrl,
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.textMuted,
-            indicatorColor: AppColors.primary,
-            indicatorWeight: 3,
-            tabs: const [
-              Tab(text: 'Today', icon: Icon(Icons.today, size: 18)),
-              Tab(text: 'All Meds', icon: Icon(Icons.medication, size: 18)),
-              Tab(text: 'History', icon: Icon(Icons.history, size: 18)),
-            ],
+        // A title. Hosted as a tab there is no AppBar to carry one, so this
+        // screen opened straight onto Today / All Meds / History with
+        // nothing saying what you were looking at.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Medication',
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.pageText)),
+                const SizedBox(height: 2),
+                Text('Your doses, and what the camera saw',
+                    style: TextStyle(fontSize: 13, color: AppColors.pageTextMuted)),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        ),
+        // A segmented control, inset from the page.
+        //
+        // This was a full-bleed TabBar filled with --surface, directly under
+        // an AppBar that is ALSO --surface: one unbroken slab of the same
+        // teal from the status bar down, with an underline somewhere in it.
+        // A floating strip of pills separates the two, shows which tab is
+        // on without relying on a 3px line, and matches the Live feed's
+        // filters and the bottom bar -- the same control in three places.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: AnimatedBuilder(
+              animation: _tabCtrl,
+              builder: (context, _) => Row(
+                children: [
+                  _medSegment(0, Icons.today_outlined, 'Today'),
+                  _medSegment(1, Icons.medication_outlined, 'All Meds'),
+                  _medSegment(2, Icons.history, 'History'),
+                ],
+              ),
+            ),
           ),
         ),
         Expanded(
@@ -215,6 +253,28 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
     );
   }
 
+  /// "500 mg - 3:50 AM", with the day when it is not today's.
+  String _doseWhen(Map<String, dynamic> dose) {
+    final dosage = (dose['dosage'] ?? '').toString();
+    final raw = (dose['scheduled_time'] ?? '').toString();
+    final time = _clock(raw);
+    final nextDay = dose['is_next_day'] == true;
+    final when = nextDay ? 'Tomorrow, $time' : time;
+    return dosage.isEmpty ? when : '$dosage • $when';
+  }
+
+  /// "03:50" as "3:50 AM". The API speaks 24-hour; this audience does not.
+  String _clock(String hhmm) {
+    final parts = hhmm.split(':');
+    if (parts.length < 2) return hhmm;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return hhmm;
+    final suffix = h < 12 ? 'AM' : 'PM';
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:${m.toString().padLeft(2, '0')} $suffix';
+  }
+
   Widget _doseCard(Map<String, dynamic> dose) {
     final status = dose['status'] ?? 'scheduled';
     Color statusColor;
@@ -249,7 +309,13 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                   Text(dose['medication_name'] ?? dose['name'] ?? 'Medication',
                       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                   const SizedBox(height: 3),
-                  Text('${dose['dosage'] ?? ''} • ${dose['scheduled_time'] ?? ''}',
+                  // "500 mg - 3:50 AM" or "500 mg - Tomorrow, 3:50 AM".
+                  //
+                  // The day matters. A slot whose time passed today rolls to
+                  // tomorrow (see /schedule/today), and without saying so a
+                  // 3:50 AM row read as something due now when it is due in
+                  // seven hours' time.
+                  Text(_doseWhen(dose),
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                 ],
               ),
@@ -324,7 +390,13 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(10)),
+        // A pale fill with the dark glyph on it. `color.withAlpha(25)` was
+        // a 10% wash: on a teal card the button had no edge at all.
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(235),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color),
+        ),
         child: Icon(icon, size: 18, color: color),
       ),
     );
@@ -393,13 +465,17 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Add New Medicine', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                          SizedBox(height: 2),
-                          Text('Set name, dosage, times & frequency', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          // This card sits on AppColors.primaryLight, whose
+                          // paired ink is primaryText. The default text colour
+                          // (textPrimary) is white here and vanished on the
+                          // pale card in the light theme.
+                          Text('Add New Medicine', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primaryText)),
+                          const SizedBox(height: 2),
+                          Text('Set name, dosage, times & frequency', style: TextStyle(color: AppColors.primaryText, fontSize: 13)),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textMuted),
+                    Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.primaryText),
                   ],
                 ),
               ),
@@ -751,6 +827,116 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
 
   // ─── HISTORY TAB ───────────────────────────────────────────────────────
 
+
+  /// A status pill, matching the caregiver screen and the web's .badge set.
+  ///
+  /// The old one was `colour.withAlpha(25)` -- a 10% wash barely a shade
+  /// from the teal card -- with the mid-tone FILL colour as ink and the
+  /// label in capitals. On screen that read as a grey ghost of a word.
+  /// Pale fill, dark ink, sentence case, one line.
+  Widget _historyBadge(String status) {
+    const labels = {
+      'taken': 'Taken',
+      'missed': 'Missed',
+      'camera_off': 'Camera was off',
+      'snoozed': 'Snoozed',
+      'scheduled': 'Scheduled',
+      'needs_verification': 'Awaiting caregiver',
+    };
+    const fills = {
+      'taken': Color(0xFFD1FAE5),
+      'missed': Color(0xFFFEE2E2),
+      'snoozed': Color(0xFFFEF3C7),
+      'needs_verification': Color(0xFFFEF3C7),
+    };
+    const inks = {
+      'taken': Color(0xFF065F46),
+      'missed': Color(0xFF7F1D1D),
+      'snoozed': Color(0xFF4E3304),
+      'needs_verification': Color(0xFF4E3304),
+    };
+    const marks = {
+      'taken': Icons.check_circle,
+      'missed': Icons.cancel,
+      'camera_off': Icons.videocam_off,
+      'snoozed': Icons.snooze,
+      'needs_verification': Icons.hourglass_bottom,
+    };
+    final fill = fills[status] ?? const Color(0xFFE8F4F1);
+    final ink = inks[status] ?? const Color(0xFF15423E);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The marker the history was missing: taken and missed now say so
+          // with a glyph as well as a word.
+          Icon(marks[status] ?? Icons.circle_outlined, size: 13, color: ink),
+          const SizedBox(width: 4),
+          Text(
+            labels[status] ?? status.replaceAll('_', ' '),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: ink, fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One pill in the medication strip.
+  Widget _medSegment(int index, IconData icon, String label) {
+    final active = _tabCtrl.index == index;
+    return Expanded(
+      child: Semantics(
+        selected: active,
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: () => _tabCtrl.animateTo(index),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              // A darkened well, not a lighter one: the strip is already
+              // --surface, so a --surface pill would be invisible on it.
+              color: active ? Colors.black.withAlpha(46) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: active ? Colors.white.withAlpha(56) : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 17,
+                    color: active ? Colors.white : Colors.white.withAlpha(168)),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                        color: active ? Colors.white : Colors.white.withAlpha(168),
+                      )),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHistoryTab() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_history.isEmpty) {
@@ -803,23 +989,29 @@ class MedicationScreenState extends State<MedicationScreen> with SingleTickerPro
                 _formatDate(h['scheduled_time'] ?? h['createdAt'] ?? ''),
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
-              trailing: (status == 'needs_verification' && !_isElderly)
+              // Confirm by hand, for any dose the camera could not settle.
+              //
+              // The gate was `status == 'needs_verification'`, which is the
+              // one status this history almost never holds: a camera that
+              // was off produces 'camera_off', and a window that closed
+              // unseen produces 'missed'. So a normal user looking at a
+              // column of "Camera was off" had nothing to press, which is
+              // exactly the case the manual route exists for. Any
+              // unconfirmed dose now carries it.
+              trailing: (!_isElderly &&
+                      const ['needs_verification', 'camera_off', 'missed', 'scheduled']
+                          .contains(status))
                   ? Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _actionBtn(Icons.check, AppColors.success, () => _logDose({'log_id': h['_id']}, 'taken')),
+                        _actionBtn(Icons.check, const Color(0xFF059669),
+                            () => _logDose({'log_id': h['_id']}, 'taken')),
                         const SizedBox(width: 6),
-                        _actionBtn(Icons.refresh, AppColors.warning, () => _logDose({'log_id': h['_id']}, 'scheduled')),
+                        _actionBtn(Icons.close, const Color(0xFFB91C1C),
+                            () => _logDose({'log_id': h['_id']}, 'missed')),
                       ],
                     )
-                  : Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(6)),
-                      child: Text(
-                        status == 'needs_verification' ? 'AWAITING CAREGIVER' : status.replaceAll('_', ' ').toUpperCase(),
-                        style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700),
-                      ),
-                    ),
+                  : _historyBadge(status),
             ),
           );
         },

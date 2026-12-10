@@ -126,9 +126,16 @@ class _ActivityScreenState extends State<ActivityScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                // "Activity Summary" is the heading and always was -- an
+                // "Activity" title added above it just said the word twice.
+                // It only looked missing because it had no colour and so
+                // inherited the card's white onto the mint page.
+                Expanded(
                   child: Text('Activity Summary',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.pageText)),
                 ),
                 IconButton(
                   onPressed: () => _shiftDay(-1),
@@ -137,7 +144,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 ),
                 Text(
                   _isToday ? 'Today' : DateFormat('d MMM').format(_date),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: AppColors.pageText),
                 ),
                 IconButton(
                   onPressed: _isToday ? null : () => _shiftDay(1),
@@ -147,7 +157,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               ],
             ),
             Text('What the camera recorded on this day',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: TextStyle(color: AppColors.pageTextMuted, fontSize: 13)),
             const SizedBox(height: 20),
 
             if (_loading)
@@ -191,8 +201,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
               ],
               const SizedBox(height: 24),
 
-              const Text('Daily Timeline',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text('Daily Timeline',
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.pageText)),
               const SizedBox(height: 12),
               if (items.isEmpty)
                 _empty('Nothing was recorded on this day.')
@@ -201,16 +214,22 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
               if (anomalies.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                const Text('Anomalies',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text('Anomalies',
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.pageText)),
                 const SizedBox(height: 12),
                 ...anomalies.map((a) => _anomaly(Map<String, dynamic>.from(a as Map))),
               ],
 
               if (insights.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                const Text('Behavioural Insights',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text('Behavioural Insights',
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.pageText)),
                 const SizedBox(height: 12),
                 ...insights.map((i) => _insight(Map<String, dynamic>.from(i as Map))),
               ],
@@ -368,17 +387,28 @@ class _ActivityScreenState extends State<ActivityScreen> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.warning_amber, color: AppColors.warning, size: 20),
+            // A LIGHT amber tint, so its ink is dark. Neither of these
+            // carried a colour, which meant they inherited the card's white
+            // and vanished on the pale fill -- the same rule as a heading on
+            // the mint page, inverted: light behind, dark in front.
+            Icon(Icons.warning_amber, color: AppColors.warningText, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(a['title']?.toString() ?? 'Anomaly',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          height: 1.35,
+                          color: AppColors.warningText)),
                   if ((a['detail']?.toString() ?? '').isNotEmpty)
                     Text(a['detail'].toString(),
-                        style: const TextStyle(fontSize: 13)),
+                        style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: AppColors.warningText)),
                 ],
               ),
             ),
@@ -402,14 +432,31 @@ class _ActivityScreenState extends State<ActivityScreen> {
     if (raw == null) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
+        // These rows are drawn on the page, not inside a card, so they take
+        // the page's dark ink. The label also needs Expanded: unconstrained
+        // beside a Flexible value, a long label pushed the value off the
+        // right edge instead of the two sharing the width.
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-            Flexible(
+            Expanded(
+              flex: 3,
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.pageText)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
               child: Text(detail.isEmpty ? 'No data' : detail,
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: AppColors.pageTextMuted)),
             ),
           ],
         ),
@@ -430,9 +477,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+              // Page ink: these rows sit on the mint ground, like the
+              // "no data" variant above. "Routine Adherence / 0 of 1 doses"
+              // was the card's white here.
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.pageText)),
+              ),
               Text('${percent.toInt()}%',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
             ],
           ),
           const SizedBox(height: 6),
@@ -451,7 +507,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(detail,
-                    style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                    style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.pageTextMuted)),
               ),
             ),
         ],
