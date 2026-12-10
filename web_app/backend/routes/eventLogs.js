@@ -550,7 +550,16 @@ router.get('/timeline', auth, async (req, res) => {
           keyframe_id: e.keyframe_id || null });
       }
     }
+    // These findings are addressed to the caregiver watching over the wearer:
+    // "Mohammad's doses haven't been confirmed", the camera went dark, the
+    // person has been still for hours. They belong on the caregiver's Today
+    // page, not on the wearer's own dashboard, where a note about themselves in
+    // the third person is confusing and a little alarming. Shown only when a
+    // caregiver is the one looking. The wearer still sees their own findings --
+    // a belonging left behind, the idle check-in -- which are written to them.
+    const CAREGIVER_ONLY_FINDINGS = new Set(['medication_gap', 'inactivity', 'camera_off', 'deviation']);
     for (const f of findings) {
+      if (!viewingOther && CAREGIVER_ONLY_FINDINGS.has(f.kind)) continue;
       // Findings are stored in the wearer's own voice ("You left your wallet
       // behind"); a caregiver reading the feed sees the person named instead.
       items.push({ at: f.createdAt, kind: 'anomaly', title: reframe(f.title), detail: reframe(f.message),
