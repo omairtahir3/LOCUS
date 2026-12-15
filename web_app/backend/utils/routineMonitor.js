@@ -47,6 +47,12 @@ const { dateWords, timeWords, hourWords, distanceWords, item: itemWords, firstNa
 // alarms, not a latency bug, and is left alone.
 const MONITOR_INTERVAL_MS = Number(process.env.MONITOR_INTERVAL_MS || 30 * 1000);
 
+// How many passes a conversation summary may fail transiently before it is
+// given up as 'failed'. At one pass per MONITOR_INTERVAL_MS this spans a few
+// minutes -- long enough to ride out a rate-limited provider or a run of bad
+// free-router draws, short enough not to retry a truly dead setup for ever.
+const SUMMARY_MAX_ATTEMPTS = Number(process.env.SUMMARY_MAX_ATTEMPTS || 6);
+
 // ── Medication gap (elderly) ────────────────────────────────────────────────
 // Alert when this many consecutive days end with no verified dose. Re-alert only
 // each time the gap grows by another MED_GAP_DAYS, so a 10-day gap produces
@@ -680,17 +686,27 @@ async function summarisePendingConversations(user, limit = 5) {
       personName = rel?.person_name ? String(rel.person_name).trim().split(/\s+/)[0] : null;
     }
     const r = await summariseConversation(convo.transcript, personName);
+    // A transient failure (rate-limited provider, a free router that returned
+    // junk this pass) is left 'pending' so the next pass retries it, up to a
+    // cap -- otherwise one bad draw while the primary is over quota would mark
+    // the conversation 'failed' for ever and its summary would never appear,
+    // which is exactly the stuck "the summary is being written" we are fixing.
+    // A permanent failure, and success, are written straight through.
+    const attempts = (convo.summary_attempts || 0) + 1;
+    const keepPending = r.status === 'failed' && r.transient && attempts < SUMMARY_MAX_ATTEMPTS;
     await EventLog.updateOne({ _id: ev._id }, {
       $set: {
         'details.conversation.summary': r.summary,
         'details.conversation.topics': r.topics,
-        'details.conversation.summary_status': r.status,
-        'details.conversation.summarised_at': new Date(),
+        'details.conversation.summary_status': keepPending ? 'pending' : r.status,
+        'details.conversation.summary_attempts': attempts,
+        ...(keepPending ? {} : { 'details.conversation.summarised_at': new Date() }),
         ...(r.reason ? { 'details.conversation.summary_reason': r.reason } : {}),
       },
     });
     if (r.status === 'done') done++;
     else console.log(`[RoutineMonitor] conversation ${ev._id}: ${r.status}` +
+      (keepPending ? ` (will retry, attempt ${attempts}/${SUMMARY_MAX_ATTEMPTS})` : '') +
       (r.reason ? ` (${r.reason})` : ''));
   }
   return done;

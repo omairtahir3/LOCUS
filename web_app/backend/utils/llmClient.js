@@ -107,6 +107,16 @@ const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RETRIES_ON_429 = 3;
 const BREAKER_FAILURES = 5;
 const BREAKER_OPEN_MS = 5 * 60 * 1000;
+// A 429 can carry a Retry-After of many minutes (a daily-quota hit returns
+// hundreds of seconds). Sleeping that out on the primary blocks the caller and
+// the fallback that is sitting right there, idle -- which is exactly how a
+// conversation summary got stuck for a quarter of an hour. Past this cap we do
+// not wait: the provider shelves itself for the stated window and the request
+// fails over immediately. Shelving is a timestamp, not a timer, so a long
+// window costs nothing; cap it at a day so a bogus header cannot bench a
+// provider for ever.
+const MAX_INLINE_BACKOFF_MS = 15000;
+const MAX_SHELF_MS = 24 * 60 * 60 * 1000;
 // Keep a margin under the published RPM so bursts from other processes (the
 // nightly pre-generation, a manual test) do not push us over.
 const RPM_SAFETY = 0.8;
@@ -201,11 +211,18 @@ class ProviderClient {
         const status = err.response?.status;
         if (status === 429) {
           this.stats.rate_limited++;
-          if (attempt === MAX_RETRIES_ON_429) return { ok: false, reason: 'rate_limited' };
           const retryAfter = Number(err.response?.headers?.['retry-after']);
           const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
             ? retryAfter * 1000
             : Math.min(60000, 2000 * 2 ** attempt);
+          // A long window means this provider is spent for a while. Do not sit
+          // on it: shelve it so every following call skips it, and bow out now
+          // so the fallback runs this turn instead of 864s from now.
+          if (waitMs > MAX_INLINE_BACKOFF_MS || attempt === MAX_RETRIES_ON_429) {
+            this.breakerOpenUntil = Date.now() + Math.min(waitMs, MAX_SHELF_MS);
+            console.warn(`[LLM:${this.name}] 429, unavailable for ${Math.round(Math.min(waitMs, MAX_SHELF_MS) / 1000)}s; falling over`);
+            return { ok: false, reason: 'rate_limited' };
+          }
           console.warn(`[LLM:${this.name}] 429, retrying in ${Math.round(waitMs / 1000)}s (attempt ${attempt + 1}/${MAX_RETRIES_ON_429})`);
           await new Promise(r => setTimeout(r, waitMs));
           continue;

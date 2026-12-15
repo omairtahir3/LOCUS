@@ -108,14 +108,19 @@ async function summariseConversation(transcript, personName = null) {
 Transcript of what was heard (imperfect machine transcription, write only from this):
 ${String(transcript).trim()}`;
 
+  // `transient` marks a failure that is about the providers, not the content:
+  // it may well succeed on the next attempt (a rate-limited primary, a free
+  // router that returned junk this time). The caller keeps these retryable
+  // rather than burning the conversation to a terminal 'failed'. Content-guard
+  // failures below carry no such flag: they would fail identically on a retry.
   let out;
   try {
     out = await completeJSON(RULES, prompt, SCHEMA, { temperature: 0.3 });
   } catch (e) {
-    return { summary: null, topics: null, status: 'failed', reason: `llm threw: ${e.message}` };
+    return { summary: null, topics: null, status: 'failed', transient: true, reason: `llm threw: ${e.message}` };
   }
   if (!out) {
-    return { summary: null, topics: null, status: 'failed',
+    return { summary: null, topics: null, status: 'failed', transient: true,
       reason: 'no provider returned valid JSON' };
   }
 

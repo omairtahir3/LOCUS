@@ -2440,32 +2440,30 @@ class MedicationDetectionPipeline:
                                  if analyzed[i]["pill_in_hand"])
             min_in_hand = int(os.environ.get("MED_MIN_IN_HAND_FRAMES", 2))
 
-            # One in-hand frame is the noise floor -- UNLESS that frame is the
-            # swallow itself. This wearer's detector is too weak to catch the
-            # tablet more than once per dose: 10 Dec was two separate intakes
-            # (F4 and F37), each with a single in-hand frame, and the >=2 rule
-            # rejected both. The tell that separates them from the noise floor
-            # is WHERE the hand is. The 9 Dec false doses were blobs in a hand
-            # resting at desk level (bottom-edge, high hand_y); a real swallow
-            # has the pill confirmed IN the palm with the hand already RAISED
-            # to the face. So a lone in-hand frame counts when the anchor is at
-            # the mouth -- near_top AND hand_y under MED_MOUTH_HAND_Y -- and a
-            # resting-hand blob still needs two frames and stays rejected.
-            mouth_y = float(os.environ.get("MED_MOUTH_HAND_Y", 0.15))
-            anchor_hand_y = p1_data.get("hand_y", 1.0)
-            anchor_at_mouth = bool(p1_data.get("near_top")) and anchor_hand_y < mouth_y
-            if in_hand_frames < min_in_hand and not anchor_at_mouth:
+            # One in-hand frame is the noise floor, full stop. Because the model
+            # cannot see this wearer's tablets, "pill in hand" is a pale-round-
+            # blob heuristic that fires on ~3% of ordinary frames (a knuckle, a
+            # cuff edge, a highlight on skin), so a LONE in-hand frame carries no
+            # weight on its own. A real tablet held and raised stays in the palm
+            # across several frames; a blob is there for one.
+            #
+            # There used to be an exception: a single in-hand frame was accepted
+            # when the anchor sat at the mouth (near_top AND low hand_y). It was
+            # added so genuine doses this weak detector catches only once would
+            # still log -- but it is also exactly how a blob created a dose with
+            # no real pill (16 Dec, 0.822 needs_verification: one blob at F49,
+            # hand gone at F51, empty at F55). With no detector fix available,
+            # the honest trade is to require the pill to be seen on >=2 frames
+            # and accept that a one-frame real dose now falls to manual confirm
+            # / the scheduled reminder, rather than let every one-frame blob
+            # raise a verification the wearer cannot answer. MED_MIN_IN_HAND_FRAMES
+            # is the single knob; set it to 1 to restore the old leniency.
+            if in_hand_frames < min_in_hand:
                 print(f"[BatchAnalysis] ✗ Pill in hand on {in_hand_frames} frame(s) "
                       f"across frames {lo}-{p3_idx}, under the {min_in_hand} needed "
-                      f"and the anchor is not at the mouth "
-                      f"(near_top={p1_data.get('near_top')}, hand_y={anchor_hand_y:.2f}) "
                       f"— a lone palm-shape blob is the noise floor, rejecting")
                 search_start = p1_idx + 1
                 continue
-            if in_hand_frames < min_in_hand:
-                print(f"[BatchAnalysis] OK single in-hand frame accepted — pill "
-                      f"confirmed in the palm with the hand at the mouth "
-                      f"(frame {p1_idx}, hand_y={anchor_hand_y:.2f}, near_top=True)")
 
             # ── ALL 3 PHASES FOUND — compute confidence ───────────────
             # Every number below is the pill that was ON THE HAND. Using the
