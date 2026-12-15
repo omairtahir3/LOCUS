@@ -1462,6 +1462,11 @@ class MedicationDetectionPipeline:
         best_pill_frame = -1
         hand_with_pill = False
         best_in_hand_count = 0
+        # How many frames actually had a pill IN a hand. A real pill being taken
+        # is in the hand across several frames; a detector flicker on an empty
+        # hand is in one. Auto-verify gates on this below so a single false
+        # detection cannot confirm a dose on gesture strength alone.
+        pill_in_hand_frames = 0
 
         for i in range(n):
             det = batch_detections[i]
@@ -1474,6 +1479,8 @@ class MedicationDetectionPipeline:
             pill_in_hand, overlap, in_hand_count, in_hand_conf = self.is_pill_in_hand(
                 det["detections"], gest
             )
+            if pill_in_hand:
+                pill_in_hand_frames += 1
 
             if pill_in_hand:
                 # Pill is IN a hand — full score + hand bonus.
@@ -1643,8 +1650,34 @@ class MedicationDetectionPipeline:
         if min_phase < 0.35:
             confidence = min(confidence, 0.64)   # block needs_confirmation
 
+        # ── Real pill evidence gate for AUTO-VERIFY ──────────────────────────
+        #
+        # Auto-verify ('taken', >= 0.85) used to ride on the gesture score alone.
+        # On 15 Dec 2026 an empty hand raised toward a laptop, during a Panadol
+        # window, was auto-confirmed as a dose taken: P1 "pill in hand" was an
+        # open hand with no pill (one flickered detection at 0.81), P2 "hand to
+        # mouth" scored 0.90 on a frame looking down at the desk, and the blended
+        # 0.882 cleared the bar -- while the dose that actually showed a pill
+        # scored 0.82 and only asked for confirmation. The decisive phase is the
+        # pill in the hand, so auto-verify now needs that evidence to be real:
+        # the pill clearly in hand AND seen across at least two frames. A true
+        # pill being taken is in the hand over several frames; a false detection
+        # is in one. Short of that the dose is not rejected -- it drops to
+        # needs_verification for the wearer or caregiver to confirm, which is the
+        # safe direction for a medication the record says was taken.
+        AUTO_PILL_SCORE = float(os.environ.get("MED_AUTO_MIN_PILL_SCORE", 0.75))
+        AUTO_PILL_FRAMES = int(os.environ.get("MED_AUTO_MIN_IN_HAND_FRAMES", 2))
+        if best_pill < AUTO_PILL_SCORE or pill_in_hand_frames < AUTO_PILL_FRAMES:
+            if confidence >= 0.85:
+                print(f"  [Confidence] pill evidence too weak to auto-verify "
+                      f"(best_pill={best_pill:.3f} < {AUTO_PILL_SCORE} or "
+                      f"in_hand_frames={pill_in_hand_frames} < {AUTO_PILL_FRAMES}); "
+                      f"dropping to needs_verification")
+            confidence = min(confidence, 0.84)   # needs human confirmation
+
         print(f"  [Confidence] weighted_avg={weighted_avg:.3f} min_phase={min_phase:.3f} "
-              f"-> blended={confidence:.3f} phases_passed={phases_passed}/3")
+              f"-> blended={confidence:.3f} phases_passed={phases_passed}/3 "
+              f"pill_in_hand_frames={pill_in_hand_frames} best_pill={best_pill:.3f}")
 
         phase_details = {
             "phase1_medicine_visible": {
@@ -1655,6 +1688,7 @@ class MedicationDetectionPipeline:
                 "pill_frame": int(best_pill_frame),
                 "pill_in_hand": bool(hand_with_pill),
                 "in_hand_count": int(best_in_hand_count),
+                "in_hand_frames": int(pill_in_hand_frames),
             },
             "phase2_grip_and_motion": {
                 "score": float(round(phase2_score, 3)),
