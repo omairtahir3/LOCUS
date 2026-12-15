@@ -5172,7 +5172,12 @@ img {
 .day-line-said {
   margin-top: 3px;
   font-size: var(--text-sm);
-  color: var(--primary-dark);
+  /* The summary reads off the container's ink, not a fixed teal. It sits in
+     .day-line-card, which is a teal --surface panel in the web's light theme,
+     so the old --primary-dark (dark teal) was teal-on-teal and barely legible.
+     --text-primary is redeclared to white on that container and stays light on
+     a dark card, so the summary is readable in both themes. */
+  color: var(--text-primary);
   line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;

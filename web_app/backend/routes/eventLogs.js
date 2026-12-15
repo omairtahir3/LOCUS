@@ -342,7 +342,7 @@ async function buildInsights({ idForms, start, end, items, anomalies, steps, min
  */
 // Moved to utils/conversationView.js, now that one person's interaction
 // history answers with conversations too and all three must agree.
-const { conversationFields } = require('../utils/conversationView');
+const { conversationFields, toThirdPerson } = require('../utils/conversationView');
 
 router.get('/timeline', auth, async (req, res) => {
   try {
@@ -477,13 +477,14 @@ router.get('/timeline', auth, async (req, res) => {
             : 'Recognised, but not yet named',
           person_name: name,
           // What was SAID, which the pipeline has been transcribing and the
-          // summariser writing all along with nothing reading it back.
-          ...conversationFields(d.conversation),
+          // summariser writing all along with nothing reading it back. A
+          // caregiver reads it in the third person; the wearer keeps "you".
+          ...conversationFields(d.conversation, viewingOther ? toThirdPerson : null),
           keyframe_id: e.keyframe_id || null });
       } else if (e.event_type === 'unknown_face') {
         items.push({ at: e.timestamp, kind: 'social', title: 'An unfamiliar face',
           detail: `Not matched to anyone ${voice.subjLow} ${voice.knows}`,
-          ...conversationFields(d.conversation),
+          ...conversationFields(d.conversation, viewingOther ? toThirdPerson : null),
           keyframe_id: e.keyframe_id || null });
       } else if (e.event_type === 'object' && d.action === 'item_seen') {
         // An item in the wearer's own hand is not a memory of where they left
@@ -649,6 +650,9 @@ function idFormsOf(userId) {
 router.get('/conversations', auth, async (req, res) => {
   try {
     const userId = await scopedUserId(req);
+    // A caregiver reads someone else's conversations in the third person, the
+    // same as the timeline; the wearer reading their own keeps "you".
+    const viewingOther = String(userId) !== String(req.user.id);
     const day = req.query.date ? new Date(req.query.date) : new Date();
     if (Number.isNaN(day.getTime())) return res.status(400).json({ error: 'invalid date' });
     const start = new Date(day); start.setHours(0, 0, 0, 0);
@@ -677,7 +681,7 @@ router.get('/conversations', auth, async (req, res) => {
           person_name: e.person_id?.person_name || e.details.person_name || null,
           relationship_type: e.person_id?.relationship_type || e.details.relationship_type || null,
           keyframe_id: e.keyframe_id || null,
-          ...conversationFields(convo).conversation,
+          ...conversationFields(convo, viewingOther ? toThirdPerson : null).conversation,
         };
       }),
     });
