@@ -532,7 +532,8 @@ def get_keyframe_owner(keyframe_id: str):
     authorising an image needs none of it.
     """
     img_path = _resolve_frame(keyframe_id, [
-        KEYFRAME_STORAGE_DIR, SOCIAL_STORAGE_DIR, ACTIVITY_STORAGE_DIR, ITEMS_STORAGE_DIR,
+        KEYFRAME_STORAGE_DIR, MEDICATION_EVIDENCE_STORAGE_DIR,
+        SOCIAL_STORAGE_DIR, ACTIVITY_STORAGE_DIR, ITEMS_STORAGE_DIR,
     ])
     if not img_path:
         raise HTTPException(status_code=404, detail="Keyframe not found")
@@ -558,7 +559,8 @@ def get_keyframe_image(keyframe_id: str, request: Request, w: int | None = None)
     not in THUMB_WIDTHS is ignored and the full frame is sent.
     """
     img_path = _resolve_frame(keyframe_id, [
-        KEYFRAME_STORAGE_DIR, SOCIAL_STORAGE_DIR, ACTIVITY_STORAGE_DIR, ITEMS_STORAGE_DIR,
+        KEYFRAME_STORAGE_DIR, MEDICATION_EVIDENCE_STORAGE_DIR,
+        SOCIAL_STORAGE_DIR, ACTIVITY_STORAGE_DIR, ITEMS_STORAGE_DIR,
     ])
     if not img_path:
         raise HTTPException(status_code=404, detail="Keyframe image not found")
