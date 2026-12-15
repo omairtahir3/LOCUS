@@ -416,7 +416,16 @@ class MedicationDetectionPipeline:
     # a dose writes medication_intake, a face writes social_interaction, an
     # activity writes activity_session. Writing a frame-level record for them
     # too would show the same moment twice in memory search.
-    FRAME_EVENT_KINDS = {"scene_change", "coverage"}
+    #
+    # 'coverage' is deliberately NOT here any more. The "Routine check" floor
+    # frame fires every two minutes of quiet and recorded no memory -- just that
+    # the camera was awake while nothing happened -- which filled a still day
+    # with near-identical rows. It is no longer written to the DB as an event at
+    # all. The FRAME is still captured and still feeds the room/item scene
+    # tracker (that is a separate path, enqueue_keyframe, not this one); only the
+    # memory-event row is dropped. The Camera Coverage metric is unaffected: it
+    # counts camera_heartbeat and camera_online, never coverage events.
+    FRAME_EVENT_KINDS = {"scene_change"}
 
     def _log_scene_to_db(self, keyframe_id, motion_score, meta=None):
         """

@@ -64,12 +64,15 @@ router.get('/memory-search', auth, async (req, res) => {
       // bookkeeping written every minute with NO image, so it would flood the
       // day with entries that have nothing to show.
       //
-      // 'coverage' is NOT excluded. It is the deliberate every-two-minutes
-      // frame, captured precisely so a stretch where nothing was recognised
-      // still leaves the person something to look at. A whole eight-minute
-      // recording in the wearer's own bedroom produced no memory at all
-      // because every frame it saved was filed as a raw motion burst.
-      'details.action': { $nin: ['scene_change', 'camera_heartbeat',
+      // 'coverage' is excluded here too, on purpose. It is the every-two-minutes
+      // "Routine check" floor that fires only when nothing else was saved for
+      // 120s, so on a quiet day it fills the timeline with near-identical rows
+      // that record no memory — the wearer did not do anything, the camera just
+      // proved it was still running. That liveness proof still matters, so these
+      // frames are STILL WRITTEN and the Camera Coverage metric still reads them;
+      // they are only kept out of Memory Search, which is a log of what the
+      // person did, not of when the camera was awake.
+      'details.action': { $nin: ['scene_change', 'camera_heartbeat', 'coverage',
         // Camera transitions are bookkeeping too, and carry no image.
         // They belong to the Camera Coverage metric, which reports the
         // downtime, not to a timeline of what the person did.
@@ -404,7 +407,11 @@ router.get('/timeline', auth, async (req, res) => {
       // are once-a-minute liveness bookkeeping with no image. Neither is a
       // timeline entry, and a day holds ~1440 heartbeats, so excluding them
       // here keeps the payload to real events. Coverage counts them separately.
-      'details.action': { $nin: ['scene_change', 'camera_heartbeat',
+      //
+      // 'coverage' is excluded here too: the every-two-minutes "Routine check"
+      // floor recorded no memory, only that the camera was awake, and it filled
+      // a quiet day with near-identical rows. Dropped everywhere in the web app.
+      'details.action': { $nin: ['scene_change', 'camera_heartbeat', 'coverage',
         // Camera transitions are bookkeeping too, and carry no image.
         // They belong to the Camera Coverage metric, which reports the
         // downtime, not to a timeline of what the person did.
@@ -425,12 +432,6 @@ router.get('/timeline', auth, async (req, res) => {
           title: `${d.scene ? d.scene[0].toUpperCase() + d.scene.slice(1) : 'Room'} activity`,
           detail: mins ? `${mins} minute${mins === 1 ? '' : 's'}` : 'Brief visit',
           keyframe_id: e.keyframe_id || null });
-      } else if (e.event_type === 'activity' && d.action === 'coverage') {
-        // A periodic frame from a stretch we could not name. Worth showing:
-        // "nothing was recognised here" and "nothing happened here" are
-        // different, and only one of them should look empty.
-        items.push({ at: e.timestamp, kind: 'moment', title: 'A moment from the day',
-          detail: 'No room or activity recognised', keyframe_id: e.keyframe_id || null });
       } else if (e.event_type === 'activity' && d.action === 'activity_session') {
         // A confirmed stretch of one activity, not a guess about one frame.
         // Per-frame activity labels were removed because they hallucinated;
