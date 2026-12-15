@@ -101,23 +101,33 @@ router.get('/memory-search', auth, async (req, res) => {
         // to render for it. Only the ones that never had a frame are dropped.
         { event_type: 'object', keyframe_id: { $in: [null, ''] } },
         { event_type: 'object', keyframe_id: { $exists: false } },
-        // An item in the wearer's own hand is not a memory of where they left
-        // something, and `unknown` is the indexer saying it could not tell.
-        // Neither has a picture any more either, so without this they appeared
-        // here as a "Spotted Phone" row with nothing to show.
+        // An item in the wearer's own HAND is not a memory of where they left
+        // something, so a sighting whose items are ALL in_hand is dropped.
         //
-        // Written as "has a non-placed item AND has no placed item", so a frame
-        // that caught one thing put down and another in hand is still kept. The
-        // $ne on an array field matches documents where NO element equals it,
-        // which is the "none of them" this needs.
+        // `unknown` is NOT dropped any more. It used to be, on the belief that
+        // "neither has a picture any more either" -- but the indexer was since
+        // changed to KEEP the frame when placement is uncertain (it is a hand
+        // off the frame edge, or a thing close to the chest, that it cannot
+        // call), so an `unknown` sighting now has a real picture of where the
+        // item is. A phone resting on the bed, no hand anywhere in view, was
+        // logged `unknown` with a perfectly good keyframe and then hidden here,
+        // which is the opposite of a memory aid's job. The genuinely
+        // picture-less sightings are already removed by the keyframe_id guards
+        // above, so `unknown`-with-a-frame is kept and `unknown`-without-one is
+        // not.
+        //
+        // Written as "has an in_hand item AND has no placed or unknown item",
+        // so a frame that caught one thing put down (or uncertain) and another
+        // in hand is still kept. $in / $nin on an array field match on ANY /
+        // NO element, which is the "all of them are in_hand" this needs.
         //
         // Deliberately NOT "placement must be placed": 317 of 321 historical
         // sightings predate the field entirely, and requiring it would erase
         // every memory recorded before this was added.
         {
           event_type: 'object',
-          'details.items.placement': { $in: ['in_hand', 'unknown'] },
-          $and: [{ 'details.items.placement': { $ne: 'placed' } }],
+          'details.items.placement': 'in_hand',
+          $and: [{ 'details.items.placement': { $nin: ['placed', 'unknown'] } }],
         },
       ],
     };
@@ -482,15 +492,16 @@ router.get('/timeline', auth, async (req, res) => {
         // records held sightings because the routine monitor needs them to tell
         // "you carried it away" from "you left it" -- they are evidence, not
         // timeline entries.
-        // Only what was actually PUT DOWN. in_hand is the wearer holding their
-        // own phone, and unknown is the indexer saying it could not tell --
-        // neither is a memory of where something was left, and showing either
-        // as "Spotted" is the complaint this answers.
-        // Drop what we KNOW is not a put-down, rather than requiring proof that
-        // it is. 317 of 321 historical sightings carry no placement at all, and
-        // demanding 'placed' would have erased every memory older than the
-        // field itself.
-        const notPutDown = (i) => ['in_hand', 'unknown'].includes(i.placement || d.placement);
+        // Only in_hand is dropped. `unknown` used to be dropped here too, but it
+        // is NOT the wearer holding their phone -- it is the indexer keeping the
+        // frame when it cannot be sure a hand is on a thing it can plainly see
+        // (a phone on the bed with no hand in view reads `unknown`). That frame
+        // is exactly the "where did I leave it" memory this page is for, so it
+        // stays, matching Memory Search. Drop only what we KNOW is in a hand,
+        // rather than requiring proof of a put-down: 317 of 321 historical
+        // sightings carry no placement at all, and demanding 'placed' would have
+        // erased every memory older than the field itself.
+        const notPutDown = (i) => (i.placement || d.placement) === 'in_hand';
         const recognised = (d.items || []).filter(i => i.matched_item);
         // The GATE is still "something was actually put down". A frame of the
         // wearer holding their own phone is not a memory of where anything was
