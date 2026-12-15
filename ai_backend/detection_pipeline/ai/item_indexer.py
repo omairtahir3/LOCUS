@@ -1756,9 +1756,38 @@ class DailyItemIndexer:
         # of the visit had been saved. No new image is written -- the frame
         # already exists under the earlier event, within its retention window.
         if item_keyframe_id is None and reused_scene_kf:
-            item_keyframe_id = reused_scene_kf
-            print(f"[DailyItemIndexer] sighting reuses stored frame "
-                  f"{reused_scene_kf[:8]} so the memory keeps its picture")
+            # The sighting matched a frame stored EARLIER in this visit, but that
+            # frame is an older moment of the same sighting. The memory should
+            # show the item where it is NOW, so store the CURRENT frame and point
+            # the event at that instead of reusing the stale one. The event is
+            # written either way -- only the picture it carries changes -- so no
+            # extra row appears; the old picture is simply not what a current log
+            # keeps. Falling back to the old frame only if the save fails keeps
+            # the memory in search (a null keyframe_id is filtered out).
+            placed_or_unknown = sorted({
+                d.get("matched_item", d["name"]) for d in detections
+                if d.get("placement") in ("placed", "unknown")})
+            try:
+                storage = self._get_item_storage()
+                if storage is not None:
+                    fresh_kf = str(uuid.uuid4())
+                    storage.save(fresh_kf, image, {
+                        **(metadata or {}),
+                        "user_id": user_key,
+                        "type": "item_detection",
+                        "items": placed_or_unknown,
+                        "matched_count": len(placed_or_unknown),
+                    })
+                    item_keyframe_id = fresh_kf
+                    print(f"[DailyItemIndexer] stored the current frame "
+                          f"{fresh_kf[:8]} for this sighting instead of the "
+                          f"older {reused_scene_kf[:8]}")
+                else:
+                    item_keyframe_id = reused_scene_kf
+            except Exception as e:
+                print(f"[DailyItemIndexer] could not store current frame "
+                      f"({e}); kept older {reused_scene_kf[:8]}")
+                item_keyframe_id = reused_scene_kf
 
         # Persist to MongoDB referencing the exact item_keyframe_id
         self._persist_to_db(item_keyframe_id, detections, item_names, metadata)
