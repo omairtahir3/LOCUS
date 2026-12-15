@@ -1524,11 +1524,22 @@ class DailyItemIndexer:
             # kitchen can.
             scene = self._scene_key(user_key)
             last_scene = self._last_item_scene.get(k)
+            # Only a move BETWEEN TWO RECOGNISED ROOMS counts here. "nowhere" is
+            # not a place, it is the classifier saying it could not name one, and
+            # _scene_key returns it most of the time on this camera. Treating a
+            # flip to or from "nowhere" as a move logged the same earbuds on the
+            # same desk four times in five minutes: the room session opened and
+            # closed under a stationary item (nowhere -> 77c3c2d0 -> nowhere) and
+            # every flip wrote a new "carried to a different scene" sighting. An
+            # unrecognised stretch is ONE continuous sighting, exactly as the
+            # _scene_key docstring says; what ends it is the hand, above, not the
+            # room classifier waking up and going quiet again.
             if not moved and placement != "in_hand" and last is not None \
-                    and last_scene is not None and scene != last_scene:
+                    and last_scene is not None and last_scene != "nowhere" \
+                    and scene != "nowhere" and scene != last_scene:
                 moved = True
                 print(f"[Items] {d.get('matched_item', d['name'])} is in a "
-                      f"different scene from where it was recorded; "
+                      f"different room from where it was recorded; "
                       f"treating it as a new sighting")
 
             # Held sightings cost no keyframe and no disk, so they stay rate
