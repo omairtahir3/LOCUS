@@ -1,9 +1,21 @@
-import { defineConfig } from 'vite'
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Smoke tests: render the key screens in jsdom and assert the important text
+  // and shape, with the network and browser-only bits (axios, contexts, the
+  // Leaflet map) stubbed. Not end-to-end; this just catches a screen that
+  // throws on mount or stops showing what it is for.
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './vitest.setup.js',
+    include: ['src/**/*.{test,spec}.{js,jsx}'],
+    css: false,
+  },
   build: {
     rollupOptions: {
       output: {
